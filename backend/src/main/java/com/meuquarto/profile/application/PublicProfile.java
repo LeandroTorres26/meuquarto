@@ -5,8 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * What an anonymous visitor may see (FR-04), assembled from local data only. Immutable, so it can be
- * cached and shared. It deliberately holds no e-mail, user id, hidden or adult item.
+ * What an anonymous visitor may see (FR-04), assembled from local data only. Immutable. It deliberately holds no e-mail, user id, hidden or adult item.
  * {@code displayName} is the owner's name, or the slug until one is set; {@code bio} and {@code avatarUrl}
  * are null when empty; {@code avatarUrl} is a same-origin path served by this API; {@code theme} is the
  * {@code data-theme} id;

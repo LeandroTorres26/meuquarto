@@ -17,19 +17,16 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The profile editor (S6, FR-05): read and change the signed-in owner's name, bio, slug and theme.
  * The owner is a parameter taken from the session by the controller, never from the request body.
- * The public profile of the old and the new slug is dropped from the cache once the change commits.
  */
 @Service
 public class ProfileEditor {
 
     private final ProfileRepository profiles;
     private final SlugAvailability availability;
-    private final PublicProfileCache cache;
 
-    public ProfileEditor(ProfileRepository profiles, SlugAvailability availability, PublicProfileCache cache) {
+    public ProfileEditor(ProfileRepository profiles, SlugAvailability availability) {
         this.profiles = profiles;
         this.availability = availability;
-        this.cache = cache;
     }
 
     @Transactional(readOnly = true)
@@ -65,10 +62,6 @@ public class ProfileEditor {
             profiles.saveAndFlush(profile);
         } catch (DataIntegrityViolationException raceWithAnotherChange) {
             throw new SlugUnavailableException(SlugAvailability.Reason.TAKEN);
-        }
-        cache.evictAfterCommit(oldSlug);
-        if (slugChanges) {
-            cache.evictAfterCommit(newSlug);
         }
         return editable(profile);
     }

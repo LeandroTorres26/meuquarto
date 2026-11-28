@@ -21,8 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The owner's "Agora" settings (S10, FR-15, BR-06). The owner always comes from the session; an item that
- * is not in the owner's collection behaves exactly like one that does not exist. Every change evicts the
- * public profile, since "Agora" is part of it.
+ * is not in the owner's collection behaves exactly like one that does not exist.
  */
 @Service
 public class ProfileNow {
@@ -31,15 +30,13 @@ public class ProfileNow {
     private final CollectionItemRepository items;
     private final NowEntryRepository entries;
     private final NowBlocks blocks;
-    private final PublicProfileCache publicProfiles;
 
     public ProfileNow(ProfileRepository profiles, CollectionItemRepository items, NowEntryRepository entries,
-            NowBlocks blocks, PublicProfileCache publicProfiles) {
+            NowBlocks blocks) {
         this.profiles = profiles;
         this.items = items;
         this.entries = entries;
         this.blocks = blocks;
-        this.publicProfiles = publicProfiles;
     }
 
     /** One entry per category, in the order of {@link MediaCategory}, with what the profile shows now. */
@@ -58,7 +55,6 @@ public class ProfileNow {
         long profileId = profileIdOf(userId);
         // Same lock as the collection and the highlights: hiding an item cannot interleave with pinning it.
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new NowException(Problem.NOT_IN_COLLECTION));
-        publicProfiles.evictAfterCommit(profile);
         CollectionItem item = collectionItemId == null ? null
                 : items.findByIdAndProfileId(collectionItemId, profileId)
                         .orElseThrow(() -> new NowException(Problem.NOT_IN_COLLECTION));

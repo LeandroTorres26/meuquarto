@@ -29,8 +29,7 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
  *   <li>the dimensions are read from the header and refused above {@link #MAX_SIDE} before anything is
  *       decoded, so a tiny file that expands to gigabytes (a decompression bomb) never gets decoded;</li>
  *   <li>the picture is decoded (already shrunk while decoding when it is much bigger than the avatar),
- *       cropped to a centered square and resized to {@link #OUTPUT_SIZE}, turned upright by its EXIF
- *       orientation;</li>
+ *       cropped to a centered square and resized to {@link #OUTPUT_SIZE};</li>
  *   <li>re-encoded as a new JPEG on a white background. Nothing of the original file survives: not its
  *       metadata (EXIF, GPS, comments), not trailing bytes, not an embedded second format.</li>
  * </ol>
@@ -60,8 +59,7 @@ public final class AvatarProcessor {
                 .orElseThrow(() -> new AvatarException(Problem.AVATAR_UNSUPPORTED_TYPE));
         try {
             BufferedImage decoded = decode(upload, type);
-            int orientation = type == ImageType.JPEG ? ExifOrientation.of(upload) : 1;
-            return new Result(encode(square(decoded, orientation)), OUTPUT_TYPE);
+            return new Result(encode(square(decoded)), OUTPUT_TYPE);
         } catch (AvatarException refused) {
             throw refused;
         } catch (IOException | RuntimeException e) {
@@ -105,8 +103,8 @@ public final class AvatarProcessor {
         }
     }
 
-    /** Centered square crop, scaled to {@link #OUTPUT_SIZE}, on white, turned upright. */
-    private BufferedImage square(BufferedImage source, int orientation) {
+    /** Centered square crop, scaled to {@link #OUTPUT_SIZE}, on white. */
+    private BufferedImage square(BufferedImage source) {
         int side = Math.min(source.getWidth(), source.getHeight());
         int left = (source.getWidth() - side) / 2;
         int top = (source.getHeight() - side) / 2;
@@ -118,7 +116,6 @@ public final class AvatarProcessor {
             g.fillRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.transform(ExifOrientation.upright(orientation, OUTPUT_SIZE));
             g.drawImage(source, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE, left, top, left + side, top + side, null);
         } finally {
             g.dispose();

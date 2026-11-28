@@ -82,10 +82,9 @@ class AccountApiTests {
     }
 
     @Test
-    void deletedAccountStopsBeingServedFromThePublicCacheAtOnce() throws Exception {
+    void deletedAccountStopsBeingServedAtOnce() throws Exception {
         Cookie session = signUp("leandro@example.com", "gone-fast");
         mvc.perform(get("/api/public/profiles/gone-fast")).andExpect(status().isOk());
-        mvc.perform(get("/api/public/profiles/gone-fast")).andExpect(status().isOk()); // from the cache
 
         post(session, "/api/account/delete", "{\"password\":\"%s\"}".formatted(PASSWORD)).andExpect(status().isNoContent());
 

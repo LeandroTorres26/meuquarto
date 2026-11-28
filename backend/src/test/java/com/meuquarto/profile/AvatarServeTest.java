@@ -16,7 +16,7 @@ class AvatarServeTest {
 
     private final InMemoryObjectStorage storage = new InMemoryObjectStorage();
     // serve() only uses storage; the other collaborators belong to the write paths.
-    private final Avatars avatars = new Avatars(null, storage, null, null);
+    private final Avatars avatars = new Avatars(null, storage, null);
 
     @Test
     void namesThatAreNotOurKeysAreNotFoundAndStorageIsNeverAsked() {
