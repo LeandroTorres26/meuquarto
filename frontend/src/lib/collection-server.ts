@@ -1,26 +1,19 @@
 import "server-only";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { apiUrl } from "@/lib/api";
 import { collectionQuery, type CollectionPage, type HighlightOverview } from "@/lib/collection";
-import { apiRequestHeaders, trustProxyHeaders } from "@/lib/forwarded-headers";
 import type { NowEntry } from "@/lib/now";
 import type { OwnProfile } from "@/lib/profile-editor";
 import type { Category, PublicProfileData } from "@/lib/profile-view";
 
-/** GET `path` on the API as the signed-in owner: session cookie and visitor address forwarded (ADR 0017). Null on any failure. */
+/** GET `path` on the API as the signed-in owner: session cookie forwarded. Null on any failure. */
 async function getAsOwner<T>(path: string): Promise<T | null> {
   const cookie = (await cookies()).toString();
-  const forwarded = apiRequestHeaders(
-    await headers(),
-    trustProxyHeaders(process.env.TRUST_PROXY_HEADERS),
-  );
-  const address = forwarded.get("x-forwarded-for");
   try {
     const res = await fetch(`${apiUrl()}${path}`, {
       headers: {
         cookie,
         accept: "application/json",
-        ...(address ? { "x-forwarded-for": address } : {}),
       },
       cache: "no-store",
       redirect: "manual",
@@ -54,14 +47,9 @@ export const fetchCollectionPage = (category: Category) =>
  * medium's shape; null (or a missing id) falls back to the poster shape.
  */
 export async function fetchFavoriteCategories(slug: string): Promise<Record<number, Category>> {
-  const forwarded = apiRequestHeaders(
-    await headers(),
-    trustProxyHeaders(process.env.TRUST_PROXY_HEADERS),
-  );
-  const address = forwarded.get("x-forwarded-for");
   try {
     const res = await fetch(`${apiUrl()}/api/public/profiles/${encodeURIComponent(slug)}`, {
-      headers: { accept: "application/json", ...(address ? { "x-forwarded-for": address } : {}) },
+      headers: { accept: "application/json" },
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(5000),

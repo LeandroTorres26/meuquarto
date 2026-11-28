@@ -38,7 +38,7 @@ O professor disse que recursos do Spring Boot não contam como POO do projeto. N
 - `AccountPrincipal` implementar `UserDetails` (identity/infra): é interface do Spring Security.
 - `UserRepository` e `ProfileRepository` estenderem `JpaRepository` (ou similar): é herança de interface do Spring Data.
 - Anotações: `@Service`, `@RestController`, `@Entity`, `@Transactional`, `@ExceptionHandler`, `@RestControllerAdvice`. São metadados do framework, não herança nem polimorfismo.
-- `OncePerRequestFilter` e qualquer classe de `shared/ratelimit` ou `shared/security` que estenda ou implemente tipos do Spring.
+- `OncePerRequestFilter` e qualquer classe de `shared/security` que estenda ou implemente tipos do Spring.
 - Injeção de dependência (o Spring escolhe o objeto): não é a mesma coisa que polimorfismo escrito por você.
 
 Regra de bolso: se o `extends` ou `implements` aponta para um tipo que você não escreveu (`org.springframework...`, `jakarta...`), não é exemplo. Os exemplos válidos são os das hierarquias 3 e 4 abaixo, mais `RuntimeException` como superclasse da `DomainException`, que é a base normal da linguagem (e mesmo assim o foco é a `DomainException`, que é nossa).

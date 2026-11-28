@@ -1,7 +1,9 @@
 # 0017. Real client address behind the web proxy and Caddy
 
-- Status: Accepted
+- Status: Superseded in practice (see Amendment 2026-11-28)
 - Date: 2026-10-27
+
+> **Amendment 2026-11-28.** With the per-IP rate limits removed (amendment to ADR 0015), nothing needs the client address, so everything decided here was removed: `server.forward-headers-strategy` and the Tomcat remote-ip settings, `TRUST_PROXY_HEADERS`, and `src/lib/forwarded-headers.ts` with its use in `proxy.ts` and the server-side fetches. The login throttle is now keyed by the normalized e-mail only. The text below is historical.
 
 ## Context
 Since ADR 0016 every browser request reaches the API through the Next.js proxy, so the API's socket peer is the web container. The per-IP limits (ADR 0015) and the per-account+address login throttle used `getRemoteAddr()` and therefore acted site-wide (for example 10 sign-ups per hour for everyone). Forwarding the client address fixes that, but a forwarded header is only as trustworthy as the hop that wrote it: a client can send any `X-Forwarded-For`, and picking its own value means picking its own rate-limit bucket.

@@ -1,8 +1,6 @@
 import "server-only";
-import { headers } from "next/headers";
 import { cache } from "react";
 import { apiUrl } from "@/lib/api";
-import { apiRequestHeaders, trustProxyHeaders } from "@/lib/forwarded-headers";
 import { listingApiQuery, type ListingState, type PublicListing } from "@/lib/category-listing";
 import type { Category, PublicProfileData } from "@/lib/profile-view";
 
@@ -26,19 +24,12 @@ function isProfile(value: unknown): value is PublicProfileData {
 
 /**
  * Server components: the public profile from the API, once per request (React `cache`, shared by
- * generateMetadata and the page). The visitor's address goes along as X-Forwarded-For, rebuilt by the
- * same helper as the /api proxy (ADR 0017), so the API's per-IP read limit counts the visitor and
- * not the web container. Anonymous: no cookie is forwarded.
+ * generateMetadata and the page). Anonymous: no cookie is forwarded.
  */
 export const getPublicProfile = cache(async (slug: string): Promise<ProfileResult> => {
-  const forwarded = apiRequestHeaders(
-    await headers(),
-    trustProxyHeaders(process.env.TRUST_PROXY_HEADERS),
-  );
-  const address = forwarded.get("x-forwarded-for");
   try {
     const res = await fetch(`${apiUrl()}/api/public/profiles/${encodeURIComponent(slug)}`, {
-      headers: { accept: "application/json", ...(address ? { "x-forwarded-for": address } : {}) },
+      headers: { accept: "application/json" },
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(5000),
@@ -67,24 +58,18 @@ function isListing(value: unknown): value is PublicListing {
 
 /**
  * Server components: one page of a category (S18) from GET /api/public/profiles/{slug}/collection.
- * Same rules as the profile: anonymous, the visitor's address forwarded for the per-IP limit, local
+ * Same rules as the profile: anonymous, local
  * data only. The query string is built from validated state (category enum, bounded page, trimmed
  * and encoded search), never from raw request text.
  */
 export const getPublicListing = cache(
   async (slug: string, category: Category, state: ListingState): Promise<ListingResult> => {
-    const forwarded = apiRequestHeaders(
-      await headers(),
-      trustProxyHeaders(process.env.TRUST_PROXY_HEADERS),
-    );
-    const address = forwarded.get("x-forwarded-for");
     try {
       const res = await fetch(
         `${apiUrl()}/api/public/profiles/${encodeURIComponent(slug)}/collection?${listingApiQuery(category, state)}`,
         {
           headers: {
             accept: "application/json",
-            ...(address ? { "x-forwarded-for": address } : {}),
           },
           cache: "no-store",
           redirect: "manual",

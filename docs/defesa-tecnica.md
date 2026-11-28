@@ -19,7 +19,7 @@ Um formato que funciona para qualquer tecnologia: **o que é, por que está aqui
 |---|---|---|
 | 1. Saber bem | Vai ser perguntado. Explicar, mostrar no código, responder o "por quê". | Java e POO (ver `poo-no-projeto.md`), Spring Boot, JPA/Hibernate, PostgreSQL, Flyway, Docker e Docker Compose, API REST + frontend separado (Next.js) |
 | 2. Duas ou três frases | O que é, por que está, onde fica. | Spring Security (login, sessão, CSRF, Argon2), Spring Session JDBC, Bean Validation, testes (JUnit e Testcontainers), tarefa agendada (`@Scheduled`), chamadas HTTP às plataformas, GitHub Actions |
-| 3. Uma frase pronta | Infraestrutura que quase ninguém pergunta. | ArchUnit, gitleaks, limite de requisições, cabeçalhos de segurança, IP real atrás do proxy, virtual threads, Actuator, Cache Components do Next.js |
+| 3. Uma frase pronta | Infraestrutura que quase ninguém pergunta. | ArchUnit, gitleaks, trava de tentativas de login, cabeçalhos de segurança, virtual threads, Actuator, Cache Components do Next.js |
 
 ---
 
@@ -29,7 +29,7 @@ Um formato que funciona para qualquer tecnologia: **o que é, por que está aqui
 
 1. **Tela** (`app/entrar/page.tsx`, `components/LoginForm.tsx`): o formulário manda e-mail e senha com `fetch` para `/api/auth/login`. Quem envia é o `lib/api-client.ts`, que antes pega o token CSRF e o coloca no cabeçalho `X-XSRF-TOKEN`.
 2. **Proxy do Next** (`proxy.ts`): o navegador só conversa com o servidor do Next. Toda chamada a `/api/*` é repassada para a API Java (endereço em `API_URL`).
-3. **Spring Security** (`shared/security/SecurityConfig.java`): confere o token CSRF e o limite de tentativas. A rota de login é uma das poucas liberadas sem sessão.
+3. **Spring Security** (`shared/security/SecurityConfig.java`): confere o token CSRF e quem pode acessar cada rota. A rota de login é uma das poucas liberadas sem sessão.
 4. **Controller** (`identity/api/AuthController.java`, método `login` com `@PostMapping("/login")`): o `@Valid` valida o corpo da requisição e chama o serviço.
 5. **Serviço** (`identity/application/Accounts.java`, método `signIn`): pede ao `AuthenticationManager` do Spring Security que confira a senha. A senha nunca é guardada; só o hash Argon2 (`identity/infra/IdentitySecurityConfig.java`).
 6. **Sessão**: o controller cria a sessão e troca o id dela (proteção contra *session fixation*). A sessão é gravada no PostgreSQL pelo Spring Session (tabelas criadas pela migration `V4__create_spring_session.sql`). O navegador recebe o cookie `SESSION`, marcado `HttpOnly` (JavaScript não lê), `Secure` e `SameSite=Lax`.
@@ -220,9 +220,8 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 - **ArchUnit** (`backend/src/test/java/com/meuquarto/architecture/`): testes que conferem a organização do código; por exemplo, que o `domain` não depende do Spring e que um módulo não usa o repositório de outro.
 - **gitleaks**: procura senhas e chaves esquecidas no histórico do git a cada PR.
 - **Versões fixas das dependências**: cada biblioteca tem a versão travada no `pom.xml` e no `package-lock.json`, e o projeto fica nelas até a entrega; só atualizamos à mão se aparecer um alerta de segurança.
-- **Limite de requisições** (`shared/ratelimit/`): limita quantas vezes alguém tenta, por exemplo, logar num intervalo de tempo, para dificultar adivinhar senhas.
+- **Trava de tentativas de login** (`LoginThrottle`, em `identity/domain/`): se alguém erra a senha de um e-mail 5 vezes em 15 minutos, as tentativas seguintes para esse e-mail são recusadas até a mais antiga sair da janela de 15 minutos; acertar a senha zera a contagem. Fica na memória da API e dificulta adivinhar senhas. Não temos limite geral de requisições por IP: foi tirado para ter menos coisas a explicar. A contrapartida é que alguém pode travar o login de um e-mail de propósito por 15 minutos.
 - **Cabeçalhos de segurança** (no `SecurityConfig` e no `frontend/next.config.ts`): instruções ao navegador, como não deixar a página ser aberta dentro de outra (proteção contra *clickjacking*) e de onde scripts podem ser carregados (CSP).
-- **IP real atrás do proxy** (`server.tomcat.remoteip` no `application.yml`, ADR 0017): em produção a API fica atrás de outros servidores, e isso faz o limite de requisições contar o IP de quem acessa, não o do servidor intermediário.
 - **Virtual threads** (`spring.threads.virtual.enabled`): uma linha que faz o Java usar threads leves para atender requisições; não muda nada no código.
 - **Actuator** (`/api/health`): uma rota que responde se a API está de pé; o Docker usa para o `HEALTHCHECK`.
 - **Cache Components do Next.js**: o Next guarda as partes fixas da página prontas e preenche só o que depende de quem está vendo; é por isso que as partes de sessão ficam dentro de `<Suspense>`.
