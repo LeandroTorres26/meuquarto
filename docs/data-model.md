@@ -5,7 +5,6 @@ Categories enum: `MOVIE, SERIES, ANIME, MANGA, BOOK, GAME, MUSIC`. Providers enu
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | id, email (unique), password_hash, created_at | identity |
-| `password_reset_tokens` | id, user_id (FK, cascade), token_hash (SHA-256 hex, unique), created_at, expires_at, used_at | single-use, 30 min (ADR 0012, V13). The raw token exists only in the e-mailed link; rows are purged a day after they expire |
 | `spring_session`, `spring_session_attributes` | managed by Spring Session JDBC | created by its schema script through a Flyway migration |
 | `profiles` | id, user_id (unique FK), slug (unique), display_name, bio, avatar_key, theme_id, created_at | 1:1 with user. V12 (#15): `display_name` (max 40, null = the slug stands in), `bio` (max 160, null = none), `avatar_key` (only `avatars/<uuid>.jpg`, the key of the picture in `stored_objects`, never a URL or the uploaded file name), `theme_id` (text, default `noite`; the ids of `themes` since V14). The photo caption and handwritten tagline of the prototype have no column and are not built |
 | `stored_objects` | key (PK), content (bytea), content_type, created_at | V20: files kept in the database; today only avatars, under the key `avatars/<uuid>.jpg` that `profiles.avatar_key` points to. Written and read only through `ObjectStorage` (`DatabaseObjectStorage`); no foreign key, the application deletes the old row when an avatar is replaced or removed. |
