@@ -29,18 +29,6 @@ public final class TestImages {
         return image;
     }
 
-    /** A picture with the top half in {@code top} and the bottom half in {@code bottom}. */
-    public static BufferedImage stacked(int width, int height, Color top, Color bottom) {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = image.createGraphics();
-        g.setColor(top);
-        g.fillRect(0, 0, width, height / 2);
-        g.setColor(bottom);
-        g.fillRect(0, height / 2, width, height - height / 2);
-        g.dispose();
-        return image;
-    }
-
     public static byte[] png(BufferedImage image) {
         return write(image, "png");
     }

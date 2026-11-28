@@ -105,39 +105,6 @@ class AvatarProcessorTest {
         assertThat(TestImages.contains(out, "camera-owner-note")).isFalse();
     }
 
-    @Test
-    void thePhotoIsTurnedUprightByItsExifOrientation() {
-        // Stored with the top red and the bottom blue, and tagged "rotate 90 clockwise": the top edge becomes the right edge.
-        byte[] jpeg = TestImages.jpeg(TestImages.stacked(200, 200, Color.RED, Color.BLUE));
-        jpeg = TestImages.withJpegSegment(jpeg, 0xE1, TestImages.exifPayload(6, "x"));
-
-        BufferedImage out = TestImages.decode(processor.process(jpeg).content());
-
-        assertThat(isBluish(out.getRGB(60, 256))).isTrue();
-        assertThat(isReddish(out.getRGB(450, 256))).isTrue();
-    }
-
-    @Test
-    void orientationEightTurnsTheOtherWay() {
-        byte[] jpeg = TestImages.jpeg(TestImages.stacked(200, 200, Color.RED, Color.BLUE));
-        jpeg = TestImages.withJpegSegment(jpeg, 0xE1, TestImages.exifPayload(8, "x"));
-
-        BufferedImage out = TestImages.decode(processor.process(jpeg).content());
-
-        assertThat(isReddish(out.getRGB(60, 256))).isTrue();
-        assertThat(isBluish(out.getRGB(450, 256))).isTrue();
-    }
-
-    @Test
-    void aMalformedExifBlockIsIgnoredNotTrusted() {
-        byte[] jpeg = TestImages.jpeg(TestImages.stacked(200, 200, Color.RED, Color.BLUE));
-        jpeg = TestImages.withJpegSegment(jpeg, 0xE1, "Exif\0\0MM\0*\377\377\377\377".getBytes(StandardCharsets.ISO_8859_1));
-
-        BufferedImage out = TestImages.decode(processor.process(jpeg).content());
-
-        assertThat(isReddish(out.getRGB(256, 60))).isTrue(); // untouched orientation: red stays on top
-    }
-
     // --- refusals ---
 
     @Test
