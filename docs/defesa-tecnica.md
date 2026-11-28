@@ -17,7 +17,7 @@ Um formato que funciona para qualquer tecnologia: **o que é, por que está aqui
 
 | Nível | O que significa | Tecnologias |
 |---|---|---|
-| 1. Saber bem | Vai ser perguntado. Explicar, mostrar no código, responder o "por quê". | Java e POO (ver `poo-no-projeto.md`), Spring Boot, JPA/Hibernate, PostgreSQL, Flyway, Docker e Docker Compose, API REST + frontend separado (Next.js) |
+| 1. Saber bem | Vai ser perguntado. Explicar, mostrar no código, responder o "por quê". | Java e POO (ver `poo-no-projeto.md`), Spring Boot, JPA/Hibernate, PostgreSQL, Flyway, Docker e Docker Compose, hospedagem (Vercel, Render e Neon), API REST + frontend separado (Next.js) |
 | 2. Duas ou três frases | O que é, por que está, onde fica. | Spring Security (login, sessão, CSRF, Argon2), Spring Session JDBC, Bean Validation, testes (JUnit e Testcontainers), tarefa agendada (`@Scheduled`), chamadas HTTP às plataformas, GitHub Actions |
 | 3. Uma frase pronta | Infraestrutura que quase ninguém pergunta. | ArchUnit, gitleaks, trava de tentativas de login, cabeçalhos de segurança, virtual threads, Actuator, Cache Components do Next.js |
 
@@ -174,8 +174,24 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 - **Perguntas**:
   - "Qual a diferença entre imagem e container?" A imagem é o molde (programa e dependências, só leitura); o container é uma execução dessa imagem.
   - "O que é um volume?" Uma pasta gerenciada pelo Docker que guarda os dados fora do container. Apagar o container não apaga o volume.
-  - "O que o Docker faz que o PostgreSQL instalado não faria?" Sobe o banco, o armazenamento, a API e o site juntos, com as mesmas versões em qualquer computador, com um comando só.
+  - "O que o Docker faz que o PostgreSQL instalado não faria?" Sobe o banco, a API e o site juntos, com as mesmas versões em qualquer computador, com um comando só.
   - "Como a API acha o banco?" Pelo nome do serviço. Dentro da rede do compose, o endereço do banco é o host `postgres`, passado para a API como variável de ambiente.
+
+### Hospedagem (Vercel, Render e Neon)
+
+- **O que é**: o site no ar fica em três serviços, cada um cuidando de uma peça, todos com plano gratuito e HTTPS automático (ADR 0025, passo a passo em `docs/deploy.md`).
+  - **Vercel**: hospeda o frontend Next.js (pasta `frontend/`). É da mesma empresa que faz o Next.
+  - **Render**: roda a API como container, a partir do mesmo `backend/Dockerfile` usado no computador.
+  - **Neon**: um PostgreSQL na nuvem. Na primeira vez que a API sobe, o Flyway cria as tabelas lá.
+- **Por que não um servidor próprio (VPS)?** Teria que instalar e manter o servidor, o firewall, as atualizações e o certificado HTTPS. Os três serviços fazem isso sozinhos, e cada merge na `main` já publica a versão nova.
+- **Por que precisa de HTTPS?** O cookie da sessão é `Secure`: o navegador só o guarda em HTTPS (o localhost é exceção). Sem HTTPS, ninguém conseguiria entrar na conta.
+- **Detalhes que mostram que você entende**:
+  - O navegador só fala com o endereço da Vercel. O Next repassa as chamadas `/api/*` para a API no Render (o mesmo `proxy.ts` de sempre), então não tem CORS e o cookie é do site.
+  - As senhas e chaves ficam só nos painéis dos serviços, como variáveis de ambiente; nada disso vai para o GitHub.
+  - No plano gratuito, o Render desliga a API depois de 15 minutos sem uso; a primeira visita depois disso demora cerca de um minuto, enquanto o Spring sobe de novo.
+- **Perguntas**:
+  - "Onde está o banco de produção?" No Neon. A API recebe o endereço pelas variáveis `DB_URL`, `DB_USER` e `DB_PASSWORD`.
+  - "Por que o site demorou para abrir?" A API estava dormindo (plano gratuito do Render) e precisou subir de novo.
 
 ### API REST + frontend separado (Next.js)
 

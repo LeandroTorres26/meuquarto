@@ -40,7 +40,7 @@ Labels: `feature bug chore docs`, `backend frontend infra`, `P0 P1 P2`. Project 
 - Monorepo skeleton: Spring Boot (Java 21, Maven), Next.js, `infra/docker-compose`
 - Flyway baseline + Testcontainers test harness
 - GitHub Actions CI (build, test, lint) for backend and frontend
-- VPS provisioning, domain `.com.br`, HTTPS, deploy workflow on merge
+- VPS provisioning, domain `.com.br`, HTTPS, deploy workflow on merge (replaced on 2026-11-28 by Vercel, Render and Neon, ADR 0025)
 - Issue/PR templates, labels, Project board and automations
 - `docs/` + ADR 1-4 committed
 - API terms review (TMDB, AniList, IGDB, Deezer, Last.fm, Steam, Open Library) → ADR 10
