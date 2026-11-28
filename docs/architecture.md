@@ -13,13 +13,13 @@ Browser ── Next.js (TypeScript, SSR for /{slug} + Open Graph)
    │           │  slug)     │ sync jobs)  │          │
    └───────────┴────────────┴─────────────┴──────────┘
         │ PostgreSQL (Flyway)      │ avatars: `stored_objects` table
-        │ cache (Caffeine)         │ external APIs: TMDB, AniList, Letterboxd RSS,
+        │                          │ external APIs: TMDB, AniList, Letterboxd RSS,
                                    │ Last.fm, MyAnimeList, Goodreads RSS, Open Library, IGDB, Deezer
 ```
 Runs with Docker Compose (web, api, postgres). Deploy is not built (issues #5, #6).
 
 ## Stack
-Java 21, Spring Boot 4.x (3.x left open-source support), Maven, Spring Security, Spring Data JPA, Flyway, springdoc-openapi, Caffeine cache, Testcontainers. Front: Next.js 16 + TypeScript. Monorepo: `backend/`, `frontend/`, `docs/`, `infra/`.
+Java 21, Spring Boot 4.x (3.x left open-source support), Maven, Spring Security, Spring Data JPA, Flyway, springdoc-openapi, Testcontainers. Front: Next.js 16 + TypeScript. Monorepo: `backend/`, `frontend/`, `docs/`, `infra/`.
 
 ## Modules and boundaries
 Package by module (`com.meuquarto.<module>`), each with four light layers inside (`api`, `application`, `domain`, `infra`, ADR 0014). Other modules call only a module's `application` services; no module reads another's tables directly. Enforced with ArchUnit (#48).
@@ -44,7 +44,7 @@ interface ActivityProvider { Category category(); ProviderId id();
 - Path to a queue later: job body already an idempotent `SyncAccountCommand`.
 
 ## Read model
-Public profile is served from a pre-assembled view (profile + highlights + now) cached with Caffeine and evicted on any change; external APIs are never called while rendering.
+The public profile view (profile + highlights + now) is built from PostgreSQL on every request (`PublicProfiles`); there is no cache. External APIs are never called while rendering. If the load ever needs one, a cache comes back as a new decision (see the amendment in ADR 0006).
 
 ## Decisions
 Recorded in [`docs/adr/`](adr/README.md) (0001 and following). [0013](adr/0013-room-rendering-technology.md) chose CSS 3D in React for the room.

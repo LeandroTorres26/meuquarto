@@ -18,7 +18,7 @@ Um formato que funciona para qualquer tecnologia: **o que é, por que está aqui
 | Nível | O que significa | Tecnologias |
 |---|---|---|
 | 1. Saber bem | Vai ser perguntado. Explicar, mostrar no código, responder o "por quê". | Java e POO (ver `poo-no-projeto.md`), Spring Boot, JPA/Hibernate, PostgreSQL, Flyway, Docker e Docker Compose, API REST + frontend separado (Next.js) |
-| 2. Duas ou três frases | O que é, por que está, onde fica. | Spring Security (login, sessão, CSRF, Argon2), Spring Session JDBC, Bean Validation, testes (JUnit e Testcontainers), cache (Caffeine), tarefa agendada (`@Scheduled`), chamadas HTTP às plataformas, GitHub Actions |
+| 2. Duas ou três frases | O que é, por que está, onde fica. | Spring Security (login, sessão, CSRF, Argon2), Spring Session JDBC, Bean Validation, testes (JUnit e Testcontainers), tarefa agendada (`@Scheduled`), chamadas HTTP às plataformas, GitHub Actions |
 | 3. Uma frase pronta | Infraestrutura que quase ninguém pergunta. | ArchUnit, gitleaks, limite de requisições, cabeçalhos de segurança, IP real atrás do proxy, virtual threads, Actuator, Cache Components do Next.js |
 
 ---
@@ -68,9 +68,8 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 1. **Página** (`app/[slug]/page.tsx`): é um componente de servidor do Next. O HTML já sai pronto do servidor, o que ajuda buscadores e a prévia do link em redes sociais.
 2. **Busca dos dados** (`lib/public-profile.ts`): o servidor do Next chama `GET /api/public/profiles/{slug}` direto na API.
 3. **Controller** (`profile/api/PublicProfileController.java`): é uma das rotas liberadas sem login, só para leitura.
-4. **Serviço** (`profile/application/PublicProfiles.java`): monta o perfil com o que está **no banco**, e nunca chama Letterboxd, AniList ou outra plataforma durante a montagem. As obras vêm da tabela `media_items`, uma cópia (snapshot) guardada na sincronização.
-5. **Cache** (`profile/application/PublicProfileCache.java`): o perfil montado fica em memória por 60 segundos (Caffeine, até 2.000 perfis). É apagado na hora quando o dono muda algo.
-6. **Partes que dependem de quem está vendo** (os botões do topo, por exemplo): ficam em `components/SessionActions.tsx` e `SessionSlots.tsx`, cada uma dentro de um `<Suspense>`. O resto da página pode ser pré-gerado (veja Cache Components no nível 3).
+4. **Serviço** (`profile/application/PublicProfiles.java`): monta o perfil com o que está **no banco** a cada visita (sem cache), e nunca chama Letterboxd, AniList ou outra plataforma durante a montagem. As obras vêm da tabela `media_items`, uma cópia (snapshot) guardada na sincronização.
+5. **Partes que dependem de quem está vendo** (os botões do topo, por exemplo): ficam em `components/SessionActions.tsx` e `SessionSlots.tsx`, cada uma dentro de um `<Suspense>`. O resto da página pode ser pré-gerado (veja Cache Components no nível 3).
 
 ### Fluxo 5: sincronização automática
 
@@ -203,8 +202,6 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 **Bean Validation** (`@Valid` nos controllers, `@NotNull` e `@Size` nos DTOs; por exemplo, `identity/api/AccountController.java`). Confere o formato do que chega antes de chegar ao serviço. As regras de negócio mais ricas ficam na hierarquia `ValidationRule` (POO).
 
 **Testes com JUnit e Testcontainers**. São cerca de mil testes, rodados com `./mvnw verify`. Testes de regra (como `BR02HighlightLimitTest`) rodam sem Spring. Testes que usam banco sobem um PostgreSQL de verdade num container descartável (Testcontainers, em `backend/src/test/java/com/meuquarto/support/TestcontainersConfiguration.java`), em vez de um banco falso. As plataformas externas são sempre simuladas nos testes.
-
-**Cache em memória (Caffeine)** (`profile/application/PublicProfileCache.java`). Guarda o perfil público montado por 60 segundos, para não remontar a cada visita. É apagado na hora quando o dono muda algo.
 
 **Tarefa agendada (`@Scheduled`)** (`media/application/SyncScheduler.java`). O Spring roda o método a cada 15 minutos para sincronizar as contas vinculadas (ADR 0007).
 

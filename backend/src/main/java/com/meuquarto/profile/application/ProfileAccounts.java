@@ -15,14 +15,11 @@ public class ProfileAccounts {
 
     private final ProfileRepository profiles;
     private final SlugAvailability availability;
-    private final PublicProfileCache cache;
     private final Avatars avatars;
 
-    public ProfileAccounts(ProfileRepository profiles, SlugAvailability availability, PublicProfileCache cache,
-            Avatars avatars) {
+    public ProfileAccounts(ProfileRepository profiles, SlugAvailability availability, Avatars avatars) {
         this.profiles = profiles;
         this.availability = availability;
-        this.cache = cache;
         this.avatars = avatars;
     }
 
@@ -41,14 +38,12 @@ public class ProfileAccounts {
     }
 
     /**
-     * Called by the account deletion, in its transaction (LGPD, FR-02): once it commits, the user's public
-     * profile is dropped from the cache so it stops being served at once, not when the TTL ends, and the
+     * Called by the account deletion, in its transaction (LGPD, FR-02): once it commits, the
      * avatar picture is deleted from storage (best effort, after the commit).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void forgetPublicProfile(long userId) {
         profiles.findByUserId(userId).ifPresent(profile -> {
-            cache.evictAfterCommit(profile.slug());
             profile.avatarKey().ifPresent(avatars::deleteAfterCommit);
         });
     }

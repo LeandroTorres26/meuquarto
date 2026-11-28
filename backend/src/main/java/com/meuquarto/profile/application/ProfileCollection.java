@@ -44,20 +44,18 @@ public class ProfileCollection {
     private final NowEntryRepository nowEntries;
     private final MediaSnapshots snapshots;
     private final MediaSummaries summaries;
-    private final PublicProfileCache publicProfiles;
     private final TransactionTemplate transaction;
     private final Clock clock = Clock.systemUTC();
 
     public ProfileCollection(ProfileRepository profiles, CollectionItemRepository items,
             HighlightListRepository highlightLists, NowEntryRepository nowEntries, MediaSnapshots snapshots, MediaSummaries summaries,
-            PublicProfileCache publicProfiles, PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager) {
         this.profiles = profiles;
         this.items = items;
         this.highlightLists = highlightLists;
         this.nowEntries = nowEntries;
         this.snapshots = snapshots;
         this.summaries = summaries;
-        this.publicProfiles = publicProfiles;
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
@@ -75,7 +73,6 @@ public class ProfileCollection {
         }
         return transaction.execute(status -> {
             Profile profile = profiles.lockById(profileId).orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
-            publicProfiles.evictAfterCommit(profile);
             Instant now = clock.instant();
             Optional<CollectionItem> existing = items.findByProfileIdAndMediaItemId(profileId, work.id());
             if (existing.isPresent()) {
@@ -103,7 +100,6 @@ public class ProfileCollection {
     public void recordSyncedItem(long profileId, MediaCategory category, long mediaItemId, String provider,
             Long linkedAccountId, Instant occurredAt) {
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
-        publicProfiles.evictAfterCommit(profile);
         Instant now = clock.instant();
         Optional<CollectionItem> existing = items.findByProfileIdAndMediaItemId(profileId, mediaItemId);
         if (existing.isPresent()) {
@@ -122,7 +118,6 @@ public class ProfileCollection {
     @Transactional
     public void releaseLinkedAccount(long profileId, long linkedAccountId) {
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
-        publicProfiles.evictAfterCommit(profile);
         Instant now = clock.instant();
         for (CollectionItem item : items.findFromAccount(profileId, linkedAccountId)) {
             boolean highlighted = !highlightLists.findContainingItem(item.id(), profileId).isEmpty();
@@ -216,8 +211,6 @@ public class ProfileCollection {
         long profileId = profileIdOf(userId);
         // Same lock as highlighting: hiding or deleting cannot interleave with "Destacar" of the same item.
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
-        // Every caller changes the item (note, hidden flag, removal), which changes the public page.
-        publicProfiles.evictAfterCommit(profile);
         return items.findByIdAndProfileId(itemId, profileId)
                 .orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
     }

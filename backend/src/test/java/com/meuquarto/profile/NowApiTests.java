@@ -184,7 +184,7 @@ class NowApiTests {
     }
 
     @Test
-    void aNewSyncChangesTheAutomaticItemAndTheCachedProfileFollows_BR06() throws Exception {
+    void aNewSyncChangesTheAutomaticItemAndTheProfileFollows_BR06() throws Exception {
         signUp("a@example.com", "leandro");
         synced("leandro", MediaCategory.MOVIE, "first", T1);
         publicProfile("leandro").andExpect(jsonPath("$.now[0].title").value("Title first"));
@@ -233,7 +233,6 @@ class NowApiTests {
 
         synced("leandro", MediaCategory.MOVIE, "adult", Instant.parse("2026-10-09T10:00:00Z"));
         jdbc.update("update media_items set adult = true where external_id = 'adult'");
-        // the profile is cached for a short time: a change by the owner evicts it
         change(session, "MOVIE", "AUTOMATIC", null).andExpect(status().isOk());
 
         publicProfile("leandro").andExpect(jsonPath("$.now[0].title").value("Title kept"));
