@@ -23,9 +23,9 @@ The GitHub issue being worked on is the spec for the task. If an issue conflicts
 
 - `backend/`: Java 21, Spring Boot 4, Maven, Spring Security (session cookie, CSRF), Spring Data JPA, PostgreSQL, Flyway, Caffeine, Testcontainers.
 - `frontend/`: Next.js 16 + TypeScript (Cache Components). Public profile pages are server-rendered (SEO and Open Graph). Calls the backend REST API; never holds secrets.
-- `infra/`: Docker Compose (web, api, postgres, storage).
+- `infra/`: Docker Compose (web, api, postgres).
 - Payments: none in the P2 (no store, no Stripe, no paid plans; ADR 0024). The store is roadmap for the TCC.
-- Object storage: S3-compatible (R2 or MinIO).
+- Avatars (profile photos): stored in PostgreSQL (`stored_objects` table) behind the `ObjectStorage` interface; there is no object storage service.
 
 ## Security (every issue)
 
@@ -78,7 +78,7 @@ This is the P2 project of the POO course: the professor requires inheritance, ab
 - One GitHub issue at a time. Branch `<type>/<issue-number>-<short-slug>` (types: `feat`, `fix`, `chore`, `docs`), from `main`.
 - Commits in Conventional Commits style (`feat(profile): ...`). Small, focused commits.
 - Open a PR linked to the issue (`Closes #n`) using the PR template. The owner reviews and merges every PR; never merge, force-push to `main` or enable auto-merge.
-- A PR is ready only when: CI passes (`.github/workflows/ci.yml`: backend verify, frontend lint/typecheck/format/build/audit, Docker image builds; `.github/workflows/security.yml`: gitleaks over the whole history and CodeQL for Java, TypeScript and workflows), new behavior has tests, migrations run on a clean database, and the docs that changed (API, decisions, rules) are updated in the same PR.
+- A PR is ready only when: CI passes (`.github/workflows/ci.yml`: backend verify, frontend lint/typecheck/format/build/audit, Docker image builds; `.github/workflows/security.yml`: gitleaks over the whole history), new behavior has tests, migrations run on a clean database, and the docs that changed (API, decisions, rules) are updated in the same PR.
 - A new architectural decision gets a new ADR in `docs/adr/` (next number, same template).
 - Don't add features outside the issue. Out-of-scope findings become a note in the PR or a new issue suggestion.
 

@@ -18,8 +18,8 @@ Um formato que funciona para qualquer tecnologia: **o que é, por que está aqui
 | Nível | O que significa | Tecnologias |
 |---|---|---|
 | 1. Saber bem | Vai ser perguntado. Explicar, mostrar no código, responder o "por quê". | Java e POO (ver `poo-no-projeto.md`), Spring Boot, JPA/Hibernate, PostgreSQL, Flyway, Docker e Docker Compose, API REST + frontend separado (Next.js) |
-| 2. Duas ou três frases | O que é, por que está, onde fica. | Spring Security (login, sessão, CSRF, Argon2), Spring Session JDBC, Bean Validation, testes (JUnit e Testcontainers), cache (Caffeine), tarefa agendada (`@Scheduled`), armazenamento S3 (RustFS), chamadas HTTP às plataformas, GitHub Actions |
-| 3. Uma frase pronta | Infraestrutura que quase ninguém pergunta. | ArchUnit, gitleaks, CodeQL, limite de requisições, cabeçalhos de segurança, IP real atrás do proxy, virtual threads, Actuator, Cache Components do Next.js |
+| 2. Duas ou três frases | O que é, por que está, onde fica. | Spring Security (login, sessão, CSRF, Argon2), Spring Session JDBC, Bean Validation, testes (JUnit e Testcontainers), cache (Caffeine), tarefa agendada (`@Scheduled`), chamadas HTTP às plataformas, GitHub Actions |
+| 3. Uma frase pronta | Infraestrutura que quase ninguém pergunta. | ArchUnit, gitleaks, limite de requisições, cabeçalhos de segurança, IP real atrás do proxy, virtual threads, Actuator, Cache Components do Next.js |
 
 ---
 
@@ -163,7 +163,6 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
   ```
 - **Os serviços do compose**:
   - `postgres`: o banco. Os dados ficam no volume `pgdata`, que sobrevive quando o container é recriado.
-  - `storage`: um armazenamento compatível com o S3 da Amazon (RustFS), para a foto do perfil. Os arquivos ficam no volume `storagedata`.
   - `api`: o backend Java, construído pelo `backend/Dockerfile`.
   - `web`: o frontend Next.js, construído pelo `frontend/Dockerfile`.
 - **Detalhes que mostram que você entende**:
@@ -209,7 +208,7 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 
 **Tarefa agendada (`@Scheduled`)** (`media/application/SyncScheduler.java`). O Spring roda o método a cada 15 minutos para sincronizar as contas vinculadas (ADR 0007).
 
-**Armazenamento compatível com S3** (`shared/storage/S3ObjectStorage.java`, ADR 0009 e 0021). A foto do perfil não vai para o banco, vai para um armazenamento de arquivos. Localmente é o RustFS (no compose); em produção será o Cloudflare R2. O código fala a mesma língua (a API do S3) com os dois.
+**Foto do perfil no banco** (`shared/storage/DatabaseObjectStorage.java`, tabela `stored_objects`, migração V20). A foto fica numa linha do PostgreSQL (coluna `bytea`), e o perfil guarda só a chave dela. A interface `ObjectStorage` (guardar, ler, apagar) esconde onde os bytes ficam; a foto já chega pequena, porque é redimensionada e limitada a 2 MB antes de ser guardada.
 
 **Chamadas às plataformas** (as classes em `media/infra/`, como `LetterboxdProvider` e `AniListProvider`). Usam o cliente HTTP do Java com tempo limite e sem seguir redirecionamentos. Uma plataforma fora do ar não derruba as outras. Os nomes de usuário são validados e codificados antes de ir na URL.
 
@@ -223,7 +222,6 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 
 - **ArchUnit** (`backend/src/test/java/com/meuquarto/architecture/`): testes que conferem a organização do código; por exemplo, que o `domain` não depende do Spring e que um módulo não usa o repositório de outro.
 - **gitleaks**: procura senhas e chaves esquecidas no histórico do git a cada PR.
-- **CodeQL**: análise do GitHub que procura padrões de falha de segurança no código Java e TypeScript.
 - **Versões fixas das dependências**: cada biblioteca tem a versão travada no `pom.xml` e no `package-lock.json`, e o projeto fica nelas até a entrega; só atualizamos à mão se aparecer um alerta de segurança.
 - **Limite de requisições** (`shared/ratelimit/`): limita quantas vezes alguém tenta, por exemplo, logar num intervalo de tempo, para dificultar adivinhar senhas.
 - **Cabeçalhos de segurança** (no `SecurityConfig` e no `frontend/next.config.ts`): instruções ao navegador, como não deixar a página ser aberta dentro de outra (proteção contra *clickjacking*) e de onde scripts podem ser carregados (CSP).
