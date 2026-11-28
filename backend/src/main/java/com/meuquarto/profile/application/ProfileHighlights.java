@@ -32,15 +32,13 @@ public class ProfileHighlights {
     private final CollectionItemRepository items;
     private final HighlightListRepository lists;
     private final MediaSummaries summaries;
-    private final PublicProfileCache publicProfiles;
 
     public ProfileHighlights(ProfileRepository profiles, CollectionItemRepository items, HighlightListRepository lists,
-            MediaSummaries summaries, PublicProfileCache publicProfiles) {
+            MediaSummaries summaries) {
         this.profiles = profiles;
         this.items = items;
         this.lists = lists;
         this.summaries = summaries;
-        this.publicProfiles = publicProfiles;
     }
 
     /** Every list (favorites first, then one per category, empty ones included) and the limit. */
@@ -118,8 +116,6 @@ public class ProfileHighlights {
     private long lockedProfileIdOf(long userId) {
         long profileId = profileIdOf(userId);
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new HighlightException(Problem.NOT_IN_COLLECTION));
-        // Every caller changes a list (add, remove, reorder), which changes the public page.
-        publicProfiles.evictAfterCommit(profile);
         return profileId;
     }
 

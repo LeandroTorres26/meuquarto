@@ -81,7 +81,7 @@ class ProfileEditorApiTests {
     void theOwnerChangesNameBioAndThemeAndThePublicProfileFollows() throws Exception {
         Cookie session = signUp("a@example.com", "editor-one");
         mvc.perform(get("/api/public/profiles/editor-one")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.displayName").value("editor-one")); // primes the cache
+                .andExpect(jsonPath("$.displayName").value("editor-one"));
 
         save(session, "  Leandro Torres ", "Dev de dia,\ncinéfilo de noite.", "editor-one", "dia")
                 .andExpect(status().isOk())
@@ -109,7 +109,7 @@ class ProfileEditorApiTests {
     @Test
     void changingTheSlugMovesThePublicProfileAndFreesTheOldOne_BR01() throws Exception {
         Cookie session = signUp("a@example.com", "editor-two");
-        mvc.perform(get("/api/public/profiles/editor-two")).andExpect(status().isOk()); // cached under the old slug
+        mvc.perform(get("/api/public/profiles/editor-two")).andExpect(status().isOk());
 
         save(session, "Leandro", "", "Novo-Nome", "noite").andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value("novo-nome"));

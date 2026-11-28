@@ -21,7 +21,7 @@ The GitHub issue being worked on is the spec for the task. If an issue conflicts
 
 ## Stack
 
-- `backend/`: Java 21, Spring Boot 4, Maven, Spring Security (session cookie, CSRF), Spring Data JPA, PostgreSQL, Flyway, Caffeine, Testcontainers.
+- `backend/`: Java 21, Spring Boot 4, Maven, Spring Security (session cookie, CSRF), Spring Data JPA, PostgreSQL, Flyway, Testcontainers.
 - `frontend/`: Next.js 16 + TypeScript (Cache Components). Public profile pages are server-rendered (SEO and Open Graph). Calls the backend REST API; never holds secrets.
 - `infra/`: Docker Compose (web, api, postgres).
 - Payments: none in the P2 (no store, no Stripe, no paid plans; ADR 0024). The store is roadmap for the TCC.
@@ -50,7 +50,7 @@ Security is a requirement of every issue, not a later phase. Read `docs/security
 - Schema changes only through new Flyway migrations in `backend/src/main/resources/db/migration` (`V<n>__snake_case_description.sql`); never edit an applied migration. Hibernate only validates the schema (`ddl-auto: validate`).
 - Integration tests that touch the database use `@Import(TestcontainersConfiguration.class)` (`com.meuquarto.support`); never H2 or mocks for persistence.
 - State-changing requests in tests use `.with(RealCsrf.token(mvc))` (`com.meuquarto.support`), the same cookie-to-header flow as the web app. Never spring-security-test's `csrf()`: it swaps the token repository inside the shared CsrfFilter and breaks later tests in the same context.
-- External APIs are never called while rendering a public profile; the profile reads local data (snapshot in `media_items`) and a cache.
+- External APIs are never called while rendering a public profile; the profile reads local data (snapshot in `media_items`).
 - External calls have timeouts, respect rate limits and fail per provider (one provider down never breaks the others). Tests mock providers; no test hits a real external API.
 - Secrets only from environment variables. Never commit keys; `.env.example` lists the names.
 

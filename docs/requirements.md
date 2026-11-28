@@ -57,7 +57,7 @@ The store and paid plans are not part of the P2. These requirements and rules ar
 
 ## Non-functional requirements
 - NFR-01 Modular monolith; each external platform is one `MediaProvider` implementation (Strategy/Adapter).
-- NFR-02 Public profile p95 < 500 ms (cached read model); external APIs never called on profile render.
+- NFR-02 Public profile p95 < 500 ms, built from the database on every request (no cache); external APIs never called on profile render.
 - NFR-03 External API calls: cached, rate-limit aware, timeouts, graceful failure (one provider down must not break others).
 - NFR-04 Versioned migrations (Flyway); OpenAPI documentation generated.
 - NFR-05 Unit tests for business rules; integration tests with Testcontainers (PostgreSQL); providers mocked. CI required on every PR.

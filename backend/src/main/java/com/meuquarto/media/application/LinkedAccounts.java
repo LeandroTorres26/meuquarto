@@ -47,10 +47,7 @@ public class LinkedAccounts {
                 ? linkOnlyUsername(providerId, rawUsername, profileId)
                 : checkedUsername(providerId, rawUsername, profileId);
         try {
-            LinkedAccount linked = accounts.saveAndFlush(
-                    LinkedAccount.link(profileId, providerId, username, clock.instant()));
-            owners.platformLinksChanged(profileId);
-            return linked;
+            return accounts.saveAndFlush(LinkedAccount.link(profileId, providerId, username, clock.instant()));
         } catch (DataIntegrityViolationException race) {
             // Two requests at once: the unique (profile, provider) constraint decides who wins.
             if (accounts.existsByProfileIdAndProvider(profileId, providerId)) {

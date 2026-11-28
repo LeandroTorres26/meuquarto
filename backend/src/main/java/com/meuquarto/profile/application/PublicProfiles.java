@@ -60,13 +60,11 @@ public class PublicProfiles {
     private final PlatformLinks platformLinks;
     private final NowBlocks nowBlocks;
     private final NowEntryRepository nowEntries;
-    private final PublicProfileCache cache;
     private final TransactionTemplate readOnly;
 
     public PublicProfiles(ProfileRepository profiles, CollectionItemRepository items, HighlightListRepository lists,
             MediaSummaries summaries, PlatformLinks platformLinks, NowBlocks nowBlocks,
-            NowEntryRepository nowEntries,
-            PublicProfileCache cache, PlatformTransactionManager transactionManager) {
+            NowEntryRepository nowEntries, PlatformTransactionManager transactionManager) {
         this.profiles = profiles;
         this.items = items;
         this.lists = lists;
@@ -74,18 +72,17 @@ public class PublicProfiles {
         this.platformLinks = platformLinks;
         this.nowBlocks = nowBlocks;
         this.nowEntries = nowEntries;
-        this.cache = cache;
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
     }
 
-    /** The profile home (S4), from the cache when it is there. */
+    /** The profile home (S4), built from the database. */
     public PublicProfile profile(String rawSlug) {
         String slug = Slug.normalize(rawSlug);
         if (slug.length() > Slug.MAX_LENGTH) {
             throw new PublicProfileException(Problem.PROFILE_NOT_FOUND);
         }
-        return cache.get(slug, () -> readOnly.execute(status -> build(profileBySlug(slug))));
+        return readOnly.execute(status -> build(profileBySlug(slug)));
     }
 
     /** The item dialog (S17). The item must be visible, not adult and in this profile. */

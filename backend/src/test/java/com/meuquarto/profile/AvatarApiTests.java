@@ -123,7 +123,7 @@ class AvatarApiTests {
     @Test
     void thePublicProfileCarriesTheAvatarUrlAndFollowsChanges() throws Exception {
         Cookie session = signUp("a@example.com", "avatar-one");
-        mvc.perform(get("/api/public/profiles/avatar-one")).andExpect(jsonPath("$.avatarUrl").doesNotExist()); // primes the cache
+        mvc.perform(get("/api/public/profiles/avatar-one")).andExpect(jsonPath("$.avatarUrl").doesNotExist());
 
         String url = urlOf(uploadPhoto(session));
 

@@ -30,15 +30,13 @@ public class Avatars {
 
     private final ProfileRepository profiles;
     private final ObjectStorage storage;
-    private final PublicProfileCache cache;
     private final TransactionTemplate transaction;
     private final AvatarProcessor processor = new AvatarProcessor();
 
-    public Avatars(ProfileRepository profiles, ObjectStorage storage, PublicProfileCache cache,
+    public Avatars(ProfileRepository profiles, ObjectStorage storage,
             PlatformTransactionManager transactionManager) {
         this.profiles = profiles;
         this.storage = storage;
-        this.cache = cache;
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
@@ -57,7 +55,6 @@ public class Avatars {
                 Profile profile = lockedProfileOf(userId);
                 Optional<String> previous = profile.avatarKey();
                 profile.useAvatar(key.value());
-                cache.evictAfterCommit(profile);
                 previous.ifPresent(this::deleteAfterCommit);
             });
         } catch (RuntimeException e) {
@@ -73,7 +70,6 @@ public class Avatars {
             Profile profile = lockedProfileOf(userId);
             Optional<String> previous = profile.avatarKey();
             profile.removeAvatar();
-            cache.evictAfterCommit(profile);
             previous.ifPresent(this::deleteAfterCommit);
         });
     }

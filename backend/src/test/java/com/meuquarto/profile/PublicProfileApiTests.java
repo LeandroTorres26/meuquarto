@@ -37,8 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * The public read API (S4, S17, S18) against a real PostgreSQL. Each test uses its own slug because
- * the read model is cached by slug for the life of the context.
+ * The public read API (S4, S17, S18) against a real PostgreSQL.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -260,11 +259,9 @@ class PublicProfileApiTests {
         jdbc.update("""
                 insert into linked_accounts (profile_id, provider, username)
                 select p.id, 'LETTERBOXD', 'ana_l' from profiles p where p.slug = 'platforms'""");
-        mvc.perform(get("/api/public/profiles/platforms")).andExpect(status().isOk()); // caches the model
         send(post("/api/linked-accounts"), owner, "{\"provider\":\"BACKLOGGD\",\"username\":\"ana\"}")
                 .andExpect(status().isCreated());
 
-        // the profile is rebuilt at once: linking evicts the cached model
         mvc.perform(get("/api/public/profiles/platforms")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.platforms.length()").value(3))
                 .andExpect(jsonPath("$.platforms[0].platform").value("LETTERBOXD"))
@@ -557,30 +554,26 @@ class PublicProfileApiTests {
         listing("params", "category=MOVIE&size=48&q=" + "x".repeat(100)).andExpect(status().isOk());
     }
 
-    // --- cache (NFR-02) ---
+    // --- fresh reads (NFR-02) ---
 
     @Test
-    void homeIsServedFromTheCacheUntilTheOwnerChangesSomething() throws Exception {
-        Cookie owner = signUp("cached");
+    void homeIsBuiltFromTheDatabaseOnEveryRequest() throws Exception {
+        Cookie owner = signUp("fresh");
         long id = add(owner, "MOVIE", "heat_1995");
         send(patch("/api/collection/" + id), owner, "{\"note\":\"first\"}").andExpect(status().isOk());
-        assertThat(JsonPath.<String>read(profileJson("cached"), "$.categories[0].items[0].note")).isEqualTo("first");
+        assertThat(JsonPath.<String>read(profileJson("fresh"), "$.categories[0].items[0].note")).isEqualTo("first");
 
-        // behind the application's back: only a cache hit can still answer "first"
-        jdbc.update("update collection_items set note = 'sneaky' where id = ?", id);
-        assertThat(JsonPath.<String>read(profileJson("cached"), "$.categories[0].items[0].note")).isEqualTo("first");
+        // a change made behind the application's back is visible at once: nothing sits between the page and the table
+        jdbc.update("update collection_items set note = 'direct' where id = ?", id);
+        assertThat(JsonPath.<String>read(profileJson("fresh"), "$.categories[0].items[0].note")).isEqualTo("direct");
 
-        // an owner's change goes through the use case, which evicts
-        send(patch("/api/collection/" + id), owner, "{\"note\":\"second\"}").andExpect(status().isOk());
-        assertThat(JsonPath.<String>read(profileJson("cached"), "$.categories[0].items[0].note")).isEqualTo("second");
-
-        // so do highlights, adding a work and hiding one
+        // so does what the owner does: highlights, adding a work and hiding one
         long other = add(owner, "MOVIE", "ran_1985");
-        assertThat(JsonPath.<Integer>read(profileJson("cached"), "$.categories[0].total")).isEqualTo(2);
+        assertThat(JsonPath.<Integer>read(profileJson("fresh"), "$.categories[0].total")).isEqualTo(2);
         highlight(owner, "MOVIE", other);
-        assertThat(JsonPath.<List<String>>read(profileJson("cached"), "$.categories[0].items[*].title")).containsExactly("ran");
+        assertThat(JsonPath.<List<String>>read(profileJson("fresh"), "$.categories[0].items[*].title")).containsExactly("ran");
         send(patch("/api/collection/" + other), owner, "{\"hidden\":true}").andExpect(status().isOk());
-        String json = profileJson("cached");
+        String json = profileJson("fresh");
         assertThat(JsonPath.<Integer>read(json, "$.categories[0].total")).isEqualTo(1);
         assertThat(JsonPath.<List<String>>read(json, "$.categories[0].items[*].title")).containsExactly("heat");
     }
