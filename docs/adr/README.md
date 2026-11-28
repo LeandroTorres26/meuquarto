@@ -28,6 +28,7 @@ One file per decision, numbered, never rewritten: a changed decision gets a new 
 | [0022](0022-site-wide-theme-from-a-cookie.md) | Site-wide theme from a cookie read before the first paint | Accepted |
 | [0023](0023-every-platform-is-a-profile-link.md) | Every platform is a profile link; sync where the platform allows | Accepted |
 | [0024](0024-no-monetization-in-p2.md) | No store and no paid plans in the P2 | Accepted |
+| [0025](0025-hosting-vercel-render-neon.md) | Hosting on Vercel, Render and Neon | Accepted |
 
 ## Template
 

@@ -16,7 +16,7 @@ Browser ── Next.js (TypeScript, SSR for /{slug} + Open Graph)
         │                          │ external APIs: TMDB, AniList, Letterboxd RSS,
                                    │ Last.fm, MyAnimeList, Goodreads RSS, Open Library, IGDB, Deezer
 ```
-Runs with Docker Compose (web, api, postgres). Deploy is not built (issues #5, #6).
+Runs locally with Docker Compose (web, api, postgres). Online: web on Vercel, API on Render, PostgreSQL on Neon (ADR 0025, `docs/deploy.md`).
 
 ## Stack
 Java 21, Spring Boot 4.x (3.x left open-source support), Maven, Spring Security, Spring Data JPA, Flyway, springdoc-openapi, Testcontainers. Front: Next.js 16 + TypeScript. Monorepo: `backend/`, `frontend/`, `docs/`, `infra/`.
