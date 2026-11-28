@@ -60,23 +60,22 @@ public class Accounts {
     }
 
     /**
-     * Checks the password with Spring Security. Refused while the e-mail and client address are
-     * throttled; every failure counts, a success clears the counter.
+     * Checks the password with Spring Security. Refused while the e-mail is throttled; every failure
+     * counts, a success clears the counter.
      */
-    public Authentication signIn(String rawEmail, String password, String clientAddress) {
+    public Authentication signIn(String rawEmail, String password) {
         String email = rawEmail == null ? "" : rawEmail.strip().toLowerCase(java.util.Locale.ROOT);
-        String key = email + "|" + clientAddress;
-        Optional<Duration> wait = throttle.retryAfter(key);
+        Optional<Duration> wait = throttle.retryAfter(email);
         if (wait.isPresent()) {
             throw new TooManyAttemptsException(wait.get());
         }
         try {
             Authentication result = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(email, password));
-            throttle.recordSuccess(key);
+            throttle.recordSuccess(email);
             return result;
         } catch (AuthenticationException e) {
-            throttle.recordFailure(key);
+            throttle.recordFailure(email);
             throw e;
         }
     }

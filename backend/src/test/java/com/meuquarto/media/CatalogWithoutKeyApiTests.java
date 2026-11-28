@@ -18,8 +18,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** The real wiring with no TMDB token (the default until the owner has a key), plus the per-IP limit. */
-@SpringBootTest(properties = {"meuquarto.catalog.tmdb.token=", "meuquarto.rate-limit.catalog-search.limit=3"})
+/** The real wiring with no TMDB token (the default until the owner has a key). */
+@SpringBootTest(properties = "meuquarto.catalog.tmdb.token=")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class CatalogWithoutKeyApiTests {
@@ -37,7 +37,7 @@ class CatalogWithoutKeyApiTests {
     }
 
     @Test
-    void withoutATmdbKeySearchAnswersEmptyAndUnavailableThenTheRateLimitApplies() throws Exception {
+    void withoutATmdbKeySearchAnswersEmptyAndUnavailable() throws Exception {
         Cookie session = mvc.perform(MockMvcRequestBuilders.post("/api/auth/signup").with(RealCsrf.token(mvc))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"a@example.com\",\"password\":\"cavalo bateria grampo\",\"slug\":\"leandro\"}"))
@@ -49,9 +49,5 @@ class CatalogWithoutKeyApiTests {
                     .andExpect(jsonPath("$.available").value(false))
                     .andExpect(jsonPath("$.results.length()").value(0));
         }
-        mvc.perform(get("/api/catalog/search").cookie(session).param("category", "MOVIE").param("q", "matrix"))
-                .andExpect(status().isOk());
-        mvc.perform(get("/api/catalog/search").cookie(session).param("category", "MOVIE").param("q", "matrix"))
-                .andExpect(status().isTooManyRequests());
     }
 }

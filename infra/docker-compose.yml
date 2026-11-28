@@ -41,8 +41,6 @@ services:
     build: ../frontend
     environment:
       API_URL: http://api:8080
-      # false unless a reverse proxy that overwrites X-Forwarded-For is in front (ADR 0017).
-      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
       SITE_URL: ${SITE_URL:-}
     depends_on:
       api:

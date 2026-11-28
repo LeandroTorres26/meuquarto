@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Slows down password guessing: after {@code maxFailures} failed sign-ins for the same key
- * (e-mail and client address) inside {@code window}, further attempts are refused until the oldest
+ * (the normalized e-mail) inside {@code window}, further attempts are refused until the oldest
  * failure leaves the window. A success clears the key. In memory: one API instance (ADR 0007).
  */
 public class LoginThrottle {

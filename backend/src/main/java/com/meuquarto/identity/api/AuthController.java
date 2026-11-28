@@ -61,7 +61,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public MeResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        Authentication authentication = accounts.signIn(body.email(), body.password(), request.getRemoteAddr());
+        Authentication authentication = accounts.signIn(body.email(), body.password());
         startSession(authentication, request, response);
         AccountPrincipal principal = (AccountPrincipal) authentication.getPrincipal();
         return new MeResponse(principal.getUsername(), accounts.slugOf(principal.userId()).orElse(null));

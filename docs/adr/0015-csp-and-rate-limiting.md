@@ -1,7 +1,9 @@
 # 0015. CSP without nonce and in-memory rate limiting
 
-- Status: Accepted
+- Status: Accepted (rate limiting part removed, see Amendment 2026-11-28)
 - Date: 2026-10-27
+
+> **Amendment 2026-11-28.** The in-memory per-IP rate limiting (`shared/ratelimit`, `RateLimitFilter`, `meuquarto.rate-limit.*`) was removed to leave fewer technologies to explain in the P2. The CSP decisions below are unchanged. Sign-in brute force is slowed only by `LoginThrottle` (per e-mail); abuse of the other endpoints is no longer throttled in the app, and an edge limit (Caddy or the host) is a TCC item. The Rate limiting bullet and the limiter consequences below are historical.
 
 ## Context
 Issue #52 asks for a strict CSP on the web app and rate limits on the abuse-prone endpoints. The frontend uses Cache Components with partial prerendering so public profiles are fast and SEO friendly. The Next.js CSP guide says a nonce-based CSP needs fully dynamic rendering and is incompatible with partial prerendering. The API runs as a single container.

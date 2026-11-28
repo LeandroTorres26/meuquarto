@@ -1,8 +1,5 @@
 package com.meuquarto.shared.security;
 
-import com.meuquarto.shared.ratelimit.FixedWindowLimiter;
-import com.meuquarto.shared.ratelimit.RateLimitFilter;
-import com.meuquarto.shared.ratelimit.RateLimitProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -10,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -50,8 +46,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository,
-            FixedWindowLimiter limiter, RateLimitProperties rateLimits) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository) throws Exception {
         return http
                 // No cors(): the browser only talks to the Next.js origin, which proxies /api, so no cross-origin
                 // request is ever allowed (no Access-Control-Allow-* headers are sent).
@@ -62,8 +57,6 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", "camera=(), microphone=(), geolocation=()")))
-                // After the session is loaded (to tell anonymous traffic apart), before CSRF.
-                .addFilterBefore(new RateLimitFilter(limiter, rateLimits), CsrfFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/slugs/*/availability").permitAll()
