@@ -206,12 +206,6 @@ export const changeNow = (category: Category, mode: NowMode, collectionItemId?: 
     ...(collectionItemId === undefined ? {} : { collectionItemId }),
   });
 
-// Profile editor (S6). The avatar goes up as multipart; the server validates by content, not by name.
+// Profile editor (S6). Name, bio, slug and theme (no photo in the P2).
 export const getOwnProfile = (deps?: ClientDeps) => getJson<OwnProfile>("/api/profile", deps);
 export const saveProfile = (change: ProfileChange) => putJson<OwnProfile>("/api/profile", change);
-export function uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
-  const form = new FormData();
-  form.append("file", file);
-  return postJson<{ avatarUrl: string }>("/api/profile/avatar", form);
-}
-export const removeAvatar = () => deleteRequest("/api/profile/avatar");

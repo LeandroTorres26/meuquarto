@@ -26,7 +26,7 @@ The GitHub issue being worked on is the spec for the task. If an issue conflicts
 - `infra/`: Docker Compose (web, api, postgres).
 - Hosting: web on Vercel, API on Render (Docker), PostgreSQL on Neon (ADR 0025, steps in `docs/deploy.md`).
 - Payments: none in the P2 (no store, no Stripe, no paid plans; ADR 0024). The store is roadmap for the TCC.
-- Avatars (profile photos): stored in PostgreSQL (`stored_objects` table) behind the `ObjectStorage` interface; there is no object storage service.
+- Profile photos: none in the P2. The profile header always shows the initial of the display name; photo upload is roadmap (no file storage of any kind, no `stored_objects`).
 
 ## Security (every issue)
 

@@ -119,7 +119,7 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 
 - **O que é**: JPA é a especificação Java para mapear classes em tabelas; Hibernate é a implementação usada pelo Spring Data JPA. Uma classe com `@Entity` vira uma tabela, e cada objeto, uma linha.
 - **Por que aqui**: menos SQL repetitivo. O `save`, o `findById` e as buscas pelo nome do método vêm prontos, e o código trabalha com objetos.
-- **Onde**: as entidades ficam nas pastas `domain/` (por exemplo, `media/domain/LinkedAccount.java` e `profile/domain/HighlightList.java`) e os repositórios nas pastas `infra/` (por exemplo, `media/infra/LinkedAccountRepository.java`). São 11 entidades e 10 repositórios. Todo o acesso ao banco é JPA.
+- **Onde**: as entidades ficam nas pastas `domain/` (por exemplo, `media/domain/LinkedAccount.java` e `profile/domain/HighlightList.java`) e os repositórios nas pastas `infra/` (por exemplo, `media/infra/LinkedAccountRepository.java`). São 10 entidades e 9 repositórios. Todo o acesso ao banco é JPA.
 - **Configuração** (`application.yml`): `ddl-auto: validate` (o Hibernate só confere se as classes batem com as tabelas, e nunca cria nem altera tabela) e `open-in-view: false` (a conexão com o banco não fica aberta enquanto a resposta é montada).
 - **O que saber explicar**:
   - `@Entity`, `@Table`, `@Id`, `@Column`: ligam a classe e os campos à tabela e às colunas.
@@ -207,7 +207,7 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 
 ## Nível 2: duas ou três frases
 
-**Spring Security** (`shared/security/SecurityConfig.java`). Toda rota exige login, exceto uma lista pequena de rotas públicas: login, cadastro, recuperação de senha, perfil público, avatar e o teste de endereço livre. Quem não está logado recebe `401`. Ninguém consegue mexer em dados de outra pessoa, porque o dono vem sempre da sessão (`@CurrentUserId`) e nunca da requisição.
+**Spring Security** (`shared/security/SecurityConfig.java`). Toda rota exige login, exceto uma lista pequena de rotas públicas: login, cadastro, recuperação de senha, perfil público e o teste de endereço livre. Quem não está logado recebe `401`. Ninguém consegue mexer em dados de outra pessoa, porque o dono vem sempre da sessão (`@CurrentUserId`) e nunca da requisição.
 
 **Senha com Argon2** (`identity/infra/IdentitySecurityConfig.java`). A senha nunca é guardada, só um hash Argon2id com os parâmetros mínimos recomendados pela OWASP. Hash é de mão única: dá para conferir uma senha, mas não para descobrir a original (ADR 0012).
 
@@ -220,8 +220,6 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 **Testes com JUnit e Testcontainers**. São cerca de mil testes, rodados com `./mvnw verify`. Testes de regra (como `BR02HighlightLimitTest`) rodam sem Spring. Testes que usam banco sobem um PostgreSQL de verdade num container descartável (Testcontainers, em `backend/src/test/java/com/meuquarto/support/TestcontainersConfiguration.java`), em vez de um banco falso. As plataformas externas são sempre simuladas nos testes.
 
 **Tarefa agendada (`@Scheduled`)** (`media/application/SyncScheduler.java`). O Spring roda o método a cada 15 minutos para sincronizar as contas vinculadas (ADR 0007).
-
-**Foto do perfil no banco** (`shared/storage/DatabaseObjectStorage.java`, tabela `stored_objects`, migração V20). A foto fica numa linha do PostgreSQL (coluna `bytea`), e o perfil guarda só a chave dela. A interface `ObjectStorage` (guardar, ler, apagar) esconde onde os bytes ficam; a foto já chega pequena, porque é redimensionada e limitada a 2 MB antes de ser guardada.
 
 **Chamadas às plataformas** (as classes em `media/infra/`, como `LetterboxdProvider` e `AniListProvider`). Usam o cliente HTTP do Java com tempo limite e sem seguir redirecionamentos. Uma plataforma fora do ar não derruba as outras. Os nomes de usuário são validados e codificados antes de ir na URL.
 

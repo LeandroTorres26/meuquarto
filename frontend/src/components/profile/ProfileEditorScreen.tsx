@@ -1,22 +1,19 @@
 "use client";
 
-import { Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { AlertBox } from "@/components/AlertBox";
 import { FieldError } from "@/components/FieldError";
-import { ApiError, removeAvatar, saveProfile, uploadAvatar } from "@/lib/api-client";
+import { ApiError, saveProfile } from "@/lib/api-client";
 import { ThemePreview } from "@/components/profile/ThemePreview";
 import { normalizeSlug } from "@/lib/slug";
 import { applyTheme } from "@/lib/theme";
 import {
-  AVATAR_TYPES,
   BIO_MAX,
   NAME_MAX,
   NETWORK_DOWN,
   THEME_LABELS,
-  avatarFileProblem,
   charCount,
   profileMessage,
   type EditorError,
@@ -29,7 +26,7 @@ type Toast = { kind: "ok" | "bad"; text: string };
 const toError = (e: unknown): EditorError =>
   e instanceof ApiError ? profileMessage(e.code, e.status, e.retryAfterSeconds) : NETWORK_DOWN;
 
-/** S6 (docs/design/telas/painel-perfil.html): photo, name, bio, address and theme. */
+/** S6 (docs/design/telas/painel-perfil.html): name, bio, address and theme. */
 export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
@@ -46,71 +43,14 @@ export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
   const themeRequest = useRef(0);
   // True after a save failed in a way that may pass by itself (server restarting, connection lost).
   const [canRetrySave, setCanRetrySave] = useState(false);
-  // What the polaroid shows: the chosen file as a data URL while it uploads, else the saved avatar.
-  const [preview, setPreview] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState(initial.avatarUrl);
-  const [busyAvatar, setBusyAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<EditorField, string>>>({});
   const [toast, setToast] = useState<Toast | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const shown = preview ?? avatarUrl;
 
   function fail(error: EditorError, fromSave = false) {
     setErrors({ [error.field]: error.message });
     setCanRetrySave(fromSave && Boolean(error.retry));
     if (error.field === "form") setToast({ kind: "bad", text: error.message });
-  }
-
-  function onPick(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // choosing the same file again must fire onChange
-    if (!file) return;
-    setToast(null);
-    const problem = avatarFileProblem(file);
-    if (problem) {
-      setErrors({ avatar: problem });
-      return;
-    }
-    setErrors({});
-    // A data URL (not a blob URL) so the preview needs nothing new in the page's CSP.
-    const reader = new FileReader();
-    reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : null);
-    reader.readAsDataURL(file);
-    void send(file);
-  }
-
-  async function send(file: File) {
-    setBusyAvatar(true);
-    try {
-      const { avatarUrl: next } = await uploadAvatar(file);
-      setAvatarUrl(next);
-      setPreview(null);
-      setToast({ kind: "ok", text: "Foto atualizada." });
-      router.refresh();
-    } catch (e) {
-      setPreview(null);
-      fail(toError(e));
-    } finally {
-      setBusyAvatar(false);
-    }
-  }
-
-  async function onRemove() {
-    setBusyAvatar(true);
-    setErrors({});
-    try {
-      await removeAvatar();
-      setAvatarUrl(null);
-      setPreview(null);
-      setToast({ kind: "ok", text: "Foto removida." });
-      router.refresh();
-    } catch (e) {
-      fail(toError(e));
-    } finally {
-      setBusyAvatar(false);
-    }
   }
 
   function pickTheme(id: string) {
@@ -189,59 +129,7 @@ export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
         {errors.form && <AlertBox>{errors.form}</AlertBox>}
 
         <fieldset className="fieldset">
-          <legend className="t-h3">Foto e nome</legend>
-          <div className="row row--nowrap" style={{ gap: "var(--space-6)" }}>
-            <div
-              className="mq-polaroid"
-              style={{ width: 104, flex: "none", padding: "6px 6px 4px" }}
-            >
-              <span className="mq-tape" aria-hidden="true" />
-              {shown ? (
-                // eslint-disable-next-line @next/next/no-img-element -- same-origin avatar or a local data URL preview
-                <img className="mq-art" src={shown} alt="Sua foto atual" width={512} height={512} />
-              ) : (
-                <div className="mq-art mq-art--initial" role="img" aria-label="Sem foto ainda">
-                  {Array.from(saved.displayName)[0]?.toUpperCase() ?? "?"}
-                </div>
-              )}
-            </div>
-            <div className="pair-2">
-              <div className="row" style={{ gap: "var(--space-2)" }}>
-                <button
-                  type="button"
-                  className="mq-btn mq-btn--secondary mq-btn--sm self-start"
-                  onClick={() => fileRef.current?.click()}
-                  disabled={busyAvatar}
-                  aria-busy={busyAvatar}
-                >
-                  <Upload className="icon" aria-hidden="true" />
-                  {avatarUrl ? "Trocar foto" : "Enviar foto"}
-                </button>
-                {avatarUrl && (
-                  <button
-                    type="button"
-                    className="mq-btn mq-btn--ghost mq-btn--sm"
-                    onClick={onRemove}
-                    disabled={busyAvatar}
-                  >
-                    Remover foto
-                  </button>
-                )}
-              </div>
-              <input
-                ref={fileRef}
-                id="foto"
-                type="file"
-                accept={AVATAR_TYPES.join(",")}
-                className="sr"
-                tabIndex={-1}
-                aria-label="Escolher arquivo de foto"
-                onChange={onPick}
-              />
-              <p className="help">JPG ou PNG, até 2 MB. Vira um quadrado de 512 px.</p>
-              <FieldError id="foto-erro">{errors.avatar}</FieldError>
-            </div>
-          </div>
+          <legend className="t-h3">Nome</legend>
           <div className="field">
             <label className="label" htmlFor="nome">
               Nome

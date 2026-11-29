@@ -72,14 +72,14 @@ public class ProfileEditor {
 
     private static Editable editable(Profile profile) {
         return new Editable(profile.slug(), profile.displayName().orElse(profile.slug()), profile.bio().orElse(""),
-                profile.avatarKey().map(Avatars::urlPath).orElse(null), profile.theme().id(),
+                profile.theme().id(),
                 Arrays.stream(ProfileTheme.values()).map(ProfileTheme::id).toList());
     }
 
     /**
-     * What S6 shows. {@code displayName} falls back to the slug until the owner picks one; {@code avatarUrl} is null
-     * without avatar. {@code themes} are the ids of the picker, in display order.
+     * What S6 shows. {@code displayName} falls back to the slug until the owner picks one. {@code themes} are the ids
+     * of the picker, in display order.
      */
-    public record Editable(String slug, String displayName, String bio, String avatarUrl, String theme,
+    public record Editable(String slug, String displayName, String bio, String theme,
             List<String> themes) {}
 }

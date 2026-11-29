@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
 
-/** One profile per user, reachable at its slug, with the name, bio, avatar and theme the owner edits (FR-05). */
+/** One profile per user, reachable at its slug, with the name, bio and theme the owner edits (FR-05). */
 @Entity
 @Table(name = "profiles")
 public class Profile {
@@ -29,10 +29,6 @@ public class Profile {
 
     @Column(length = Bio.MAX_LENGTH)
     private String bio;
-
-    /** Object key of the avatar in storage, never a URL or a file name. */
-    @Column(name = "avatar_key", length = 80)
-    private String avatarKey;
 
     @Column(name = "theme_id", nullable = false, length = 30)
     private String themeId = ProfileTheme.DEFAULT.id();
@@ -71,10 +67,6 @@ public class Profile {
         return Optional.ofNullable(bio);
     }
 
-    public Optional<String> avatarKey() {
-        return Optional.ofNullable(avatarKey);
-    }
-
     public ProfileTheme theme() {
         return ProfileTheme.find(themeId).orElse(ProfileTheme.DEFAULT);
     }
@@ -98,13 +90,5 @@ public class Profile {
 
     public void changeTheme(ProfileTheme newTheme) {
         this.themeId = newTheme.id();
-    }
-
-    public void useAvatar(String key) {
-        this.avatarKey = key;
-    }
-
-    public void removeAvatar() {
-        this.avatarKey = null;
     }
 }

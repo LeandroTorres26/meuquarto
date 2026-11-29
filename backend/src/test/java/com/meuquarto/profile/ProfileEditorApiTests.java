@@ -68,7 +68,6 @@ class ProfileEditorApiTests {
                 .andExpect(jsonPath("$.slug").value("leandro"))
                 .andExpect(jsonPath("$.displayName").value("leandro"))
                 .andExpect(jsonPath("$.bio").value(""))
-                .andExpect(jsonPath("$.avatarUrl").doesNotExist())
                 .andExpect(jsonPath("$.theme").value("noite"))
                 .andExpect(jsonPath("$.themes[0]").value("noite"))
                 .andExpect(jsonPath("$.themes[1]").value("dia"))
@@ -92,8 +91,7 @@ class ProfileEditorApiTests {
         mvc.perform(get("/api/public/profiles/editor-one")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Leandro Torres"))
                 .andExpect(jsonPath("$.bio").value("Dev de dia,\ncinéfilo de noite."))
-                .andExpect(jsonPath("$.theme").value("dia"))
-                .andExpect(jsonPath("$.avatarUrl").doesNotExist());
+                .andExpect(jsonPath("$.theme").value("dia"));
     }
 
     @Test

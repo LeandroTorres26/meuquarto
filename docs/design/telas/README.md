@@ -114,7 +114,7 @@ Rules shown as fixed content: S9 CSV import is disabled ("Em breve", roadmap); S
 | a8c5fd5d29d8bf39d9cef883e6113a8b | covers/c05.svg |
 | 02e37164133096b15c2c84b1dc01a73f | covers/c06.svg |
 | 0548b88cfdd9e4e714dcfa4f4d42597d | covers/c07.svg |
-| ace28a3483353ead5822972c8084c6d0 | covers/c08.svg (avatar) |
+| ace28a3483353ead5822972c8084c6d0 | covers/c08.svg |
 | aa8309afd7b3a04e4d8e1bb62bd644b6 | covers/c09.svg |
 | fa9635153e9465cb18f95e21b1d7285d | covers/c10.svg |
 | b9dbe28d95e64b1008ebe105d0d014b5 | covers/c11.svg |
