@@ -15,12 +15,10 @@ public class ProfileAccounts {
 
     private final ProfileRepository profiles;
     private final SlugAvailability availability;
-    private final Avatars avatars;
 
-    public ProfileAccounts(ProfileRepository profiles, SlugAvailability availability, Avatars avatars) {
+    public ProfileAccounts(ProfileRepository profiles, SlugAvailability availability) {
         this.profiles = profiles;
         this.availability = availability;
-        this.avatars = avatars;
     }
 
     /** Runs inside the caller's transaction, so a failed sign-up leaves no profile behind. */
@@ -35,17 +33,6 @@ public class ProfileAccounts {
         } catch (DataIntegrityViolationException raceWithAnotherSignUp) {
             throw new SlugUnavailableException(SlugAvailability.Reason.TAKEN);
         }
-    }
-
-    /**
-     * Called by the account deletion, in its transaction (LGPD, FR-02): once it commits, the
-     * avatar picture is deleted from storage (best effort, after the commit).
-     */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void forgetPublicProfile(long userId) {
-        profiles.findByUserId(userId).ifPresent(profile -> {
-            profile.avatarKey().ifPresent(avatars::deleteAfterCommit);
-        });
     }
 
     @Transactional(readOnly = true)

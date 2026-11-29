@@ -245,7 +245,7 @@ final SlugLengthRule  final PasswordLengthRule
 final AccountRuleException  final InvalidSlugException  final SlugUnavailableException  final TooManyAttemptsException  final CollectionException
 ```
 
-- Issue #15: `ProfileException` (nome, bio, tema) e `AvatarException` (arquivo vazio, grande, tipo não aceito, dimensões, ilegível, não encontrado, armazenamento fora do ar) seguem o mesmo molde das outras: enum `Problem` com o `ErrorKind` de cada um e `super(problem.name(), kind)`. O `DomainErrors` atende as duas sem saber qual é. O armazenamento fora do ar usa `ErrorKind.UNAVAILABLE` (503).
+- Issue #15: `ProfileException` (nome, bio, tema) segue o mesmo molde das outras: enum `Problem` com o `ErrorKind` de cada um e `super(problem.name(), kind)`; o `DomainErrors` atende todas sem saber qual é. A `AvatarException` (que existia aqui, para o upload de foto) saiu em 2026-11-29, junto com o upload de foto do perfil (roadmap); a hierarquia `DomainException` continua com as outras folhas.
 - Arquivos: `shared/domain/DomainException.java`, `shared/domain/ErrorKind.java`, as cinco subclasses (a quinta, `profile/domain/CollectionException.java`, cobre os erros da coleção: `ITEM_NOT_FOUND`, `CANNOT_REMOVE_SYNCED`, `CATALOG_UNAVAILABLE`, `NOTE_TOO_LONG`...), e `shared/api/DomainErrors.java`. Testes: `shared/domain/DomainExceptionTest.java`, `shared/api/DomainErrorsTest.java`, mais os testes de API existentes em `identity/` e `profile/` que conferem códigos e status.
 - Roteiro para explicar: (1) todo erro de regra de negócio é uma `DomainException` com código e tipo; (2) o tipo (`ErrorKind`) é nosso, o mapeamento para HTTP fica na API; (3) um handler só atende todos; (4) o caso especial (`Retry-After`) é um método sobrescrito, não um `if`.
 - Perguntas:

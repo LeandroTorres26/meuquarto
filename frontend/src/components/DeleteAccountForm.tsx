@@ -57,7 +57,7 @@ export function DeleteAccountForm({ address }: { address: string }) {
           gap: "var(--space-1)",
         }}
       >
-        <li>Apagamos perfil, foto, destaques e contas vinculadas.</li>
+        <li>Apagamos perfil, destaques e contas vinculadas.</li>
       </ul>
       {error && !wrong && <AlertBox>{error.message}</AlertBox>}
       <div className="field">

@@ -216,7 +216,7 @@ public class PublicProfiles {
         List<PublicProfile.NowItem> now = List.copyOf(
                 nowBlocks.resolve(profile.id(), nowEntries.findByProfileId(profile.id())).values());
         return new PublicProfile(profile.slug(), profile.displayName().orElse(profile.slug()),
-                profile.bio().orElse(null), profile.avatarKey().map(Avatars::urlPath).orElse(null),
+                profile.bio().orElse(null), 
                 profile.theme().id(), now, favorites, List.copyOf(sections),
                 platformLinks.forProfile(profile.id()).stream()
                         .map(link -> new PublicProfile.PlatformLink(link.platform(), link.url())).toList());

@@ -9,9 +9,9 @@ import { PlatformLinks } from "./PlatformLinks";
 const PUBLIC_HOST = "meuquarto.com.br";
 
 /**
- * ProfileHeader (design system): taped polaroid avatar (an initial when there is no photo), slug, name and
- * bio. The photo caption and the handwritten tagline of the prototype are not built: the profile has no
- * data for them (docs/data-model.md). The stickers show how many works each category holds. "Ver quarto"
+ * ProfileHeader (design system): taped polaroid with the initial of the name (there are no profile photos in the P2),
+ * slug, name and bio. The handwritten tagline of the prototype is not built: the profile has no
+ * data for it (docs/data-model.md). The stickers show how many works each category holds. "Ver quarto"
  * opens the room (S5); it is not prefetched, so the profile never pays for the room.
  */
 export function ProfileHeader({ profile }: { profile: PublicProfileData }) {
@@ -20,24 +20,13 @@ export function ProfileHeader({ profile }: { profile: PublicProfileData }) {
     <header className="mq-profile">
       <div className="mq-polaroid">
         <span className="mq-tape" aria-hidden="true" />
-        {profile.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- same-origin avatar already resized to 512 px by the API
-          <img
-            className="mq-art"
-            src={profile.avatarUrl}
-            alt={`Foto de ${profile.displayName}`}
-            width={512}
-            height={512}
-          />
-        ) : (
-          <div
-            className="mq-art mq-art--initial"
-            role="img"
-            aria-label={`${profile.displayName}, sem foto`}
-          >
-            {Array.from(profile.displayName)[0]?.toUpperCase() ?? "?"}
-          </div>
-        )}
+        <div
+          className="mq-art mq-art--initial"
+          role="img"
+          aria-label={`${profile.displayName}, sem foto`}
+        >
+          {Array.from(profile.displayName)[0]?.toUpperCase() ?? "?"}
+        </div>
       </div>
       <div style={{ minWidth: 0 }}>
         <p className="mq-profile__slug">

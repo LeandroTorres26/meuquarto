@@ -48,13 +48,11 @@ public class AccountSettings {
 
     /**
      * Deletes the account (FR-02). The database cascades to the profile and everything under it;
-     * orders, once they exist (#38), are kept anonymized by their own foreign key rule. The avatar picture
-     * is deleted from storage right after the commit.
+     * orders, once they exist (#38), are kept anonymized by their own foreign key rule.
      */
     @Transactional
     public void deleteAccount(long userId, String password) {
         User user = confirmed(userId, password);
-        profiles.forgetPublicProfile(userId); // needs the profile, so before the delete
         users.delete(user);
         sessions.endAllExcept(user.email(), null);
     }

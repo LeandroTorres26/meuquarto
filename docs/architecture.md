@@ -12,7 +12,7 @@ Browser ── Next.js (TypeScript, SSR for /{slug} + Open Graph)
    │           │  now, theme│ providers,  │          │
    │           │  slug)     │ sync jobs)  │          │
    └───────────┴────────────┴─────────────┴──────────┘
-        │ PostgreSQL (Flyway)      │ avatars: `stored_objects` table
+        │ PostgreSQL (Flyway)      │ no file storage: no uploads in the P2
         │                          │ external APIs: TMDB, AniList, Letterboxd RSS,
                                    │ Last.fm, MyAnimeList, Goodreads RSS, Open Library, IGDB, Deezer
 ```

@@ -16,12 +16,6 @@ spring:
   flyway:
     locations: classpath:db/migration
   # Sessions in PostgreSQL (ADR 0012); tables come from Flyway (V4), never auto-created.
-  # Avatar upload (FR-05): Tomcat refuses anything bigger before it reaches our code, and the avatar
-  # use case checks the size again. A little headroom over the 2 MB file limit is for the multipart framing.
-  servlet:
-    multipart:
-      max-file-size: 2MB
-      max-request-size: 3MB
   session:
     timeout: 30d
     jdbc:

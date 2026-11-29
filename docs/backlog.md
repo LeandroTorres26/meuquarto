@@ -2,7 +2,7 @@
 
 ## Scope: MVP (P2) vs roadmap
 **In P2:** everything in `requirements.md` FR-01..FR-20 (room as minimal prototype).
-**Roadmap (TCC):** full room (inventory, layout editor, paid objects), taste compatibility, embeddable widgets, story cards, yearly recap, "recommend me something", mixed collections, spoiler/private profile, visit stats, subscriptions, dedicated item page `/{slug}/item/{id}` and global work page `/obra/{id}` ("who else has it"), more integrations (see table below), CSV import (Skoob etc.), OAuth account linking, account export, admin panel, Google login, queue-based sync.
+**Roadmap (TCC):** profile photo upload (re-encoded, size limited), full room (inventory, layout editor, paid objects), taste compatibility, embeddable widgets, story cards, yearly recap, "recommend me something", mixed collections, spoiler/private profile, visit stats, subscriptions, dedicated item page `/{slug}/item/{id}` and global work page `/obra/{id}` ("who else has it"), more integrations (see table below), CSV import (Skoob etc.), OAuth account linking, account export, admin panel, Google login, queue-based sync.
 
 ### Roadmap: future integrations (each = one new `ActivityProvider`)
 Feasibility is a first guess and must be checked per platform (API availability and terms) before committing.
@@ -52,7 +52,7 @@ Labels: `feature bug chore docs`, `backend frontend infra`, `P0 P1 P2`. Project 
 
 ### E2 Profile (M1)
 - Profile entity + slug rule (BR-01) + reserved words
-- Edit profile; avatar upload (kept in PostgreSQL)
+- Edit profile (name, bio, slug, theme). Profile photo upload was dropped from the P2 on 2026-11-29 (roadmap): the header shows the initial of the name
 - Public profile page read straight from the database (NFR-02)
 - Open Graph metadata and image
 - Item details modal (S17) with `?item=` URL state and external links

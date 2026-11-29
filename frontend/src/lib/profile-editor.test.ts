@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarFileProblem, charCount, profileMessage } from "./profile-editor";
+import { charCount, profileMessage } from "./profile-editor";
 
 describe("profileMessage", () => {
   it("puts each backend code under its field in pt-BR", () => {
@@ -10,12 +10,10 @@ describe("profileMessage", () => {
       message: "Esse endereço já está em uso.",
     });
     expect(profileMessage("THEME_UNKNOWN").field).toBe("theme");
-    expect(profileMessage("AVATAR_UNSUPPORTED_TYPE").message).toContain("JPG ou PNG");
-    expect(profileMessage("AVATAR_DIMENSIONS_TOO_LARGE").field).toBe("avatar");
   });
 
   it("keeps the specific message of a known code even on a 5xx", () => {
-    expect(profileMessage("AVATAR_UNREADABLE", 503).field).toBe("avatar");
+    expect(profileMessage("SLUG_TAKEN", 503).field).toBe("slug");
   });
 
   it("offers a retry for a 5xx without a known code", () => {
@@ -31,20 +29,6 @@ describe("profileMessage", () => {
     expect(unknown.field).toBe("form");
     expect(unknown.message.length).toBeGreaterThan(0);
     expect(profileMessage(undefined, 429, 120).message).toContain("2 minutos");
-  });
-});
-
-describe("avatarFileProblem", () => {
-  it("accepts JPEG and PNG up to 2 MB", () => {
-    expect(avatarFileProblem({ size: 1000, type: "image/jpeg" })).toBeNull();
-    expect(avatarFileProblem({ size: 2 * 1024 * 1024, type: "image/png" })).toBeNull();
-  });
-
-  it("refuses empty, big and other types", () => {
-    expect(avatarFileProblem({ size: 0, type: "image/png" })).toContain("Escolha");
-    expect(avatarFileProblem({ size: 2 * 1024 * 1024 + 1, type: "image/png" })).toContain("2 MB");
-    expect(avatarFileProblem({ size: 10, type: "image/webp" })).toContain("JPG ou PNG");
-    expect(avatarFileProblem({ size: 10, type: "" })).toContain("JPG ou PNG");
   });
 });
 

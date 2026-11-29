@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/public-profile";
 import { nameFontSize } from "@/lib/og-name";
 
 // The share image (Open Graph and Twitter card) drawn with next/og. Text only: no cover and no
-// avatar, so the server never downloads an image from a platform or from storage to draw it.
+// photo, so the server never downloads an image from a platform to draw it.
 
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 export const TAGLINE = "Seu gosto num quarto só";

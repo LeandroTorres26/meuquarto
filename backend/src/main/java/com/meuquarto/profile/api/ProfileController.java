@@ -32,7 +32,7 @@ public class ProfileController {
         return ProfileResponse.of(editor.view(userId));
     }
 
-    /** Replaces name, bio, slug and theme; the avatar has its own routes. */
+    /** Replaces name, bio, slug and theme. */
     @PutMapping
     public ProfileResponse update(@CurrentUserId long userId, @Valid @RequestBody UpdateRequest body) {
         return ProfileResponse.of(editor.update(userId, body.displayName(), body.bio(), body.slug(), body.theme()));
@@ -44,12 +44,12 @@ public class ProfileController {
             @NotNull @Size(max = 64) String slug,
             @NotNull @Size(max = 30) String theme) {}
 
-    /** {@code avatarUrl} is null without an avatar; {@code themes} are the picker ids, in display order. */
-    public record ProfileResponse(String slug, String displayName, String bio, String avatarUrl, String theme,
+    /** {@code themes} are the picker ids, in display order. */
+    public record ProfileResponse(String slug, String displayName, String bio, String theme,
             List<String> themes) {
 
         static ProfileResponse of(ProfileEditor.Editable editable) {
-            return new ProfileResponse(editable.slug(), editable.displayName(), editable.bio(), editable.avatarUrl(),
+            return new ProfileResponse(editable.slug(), editable.displayName(), editable.bio(),
                     editable.theme(), editable.themes());
         }
     }
