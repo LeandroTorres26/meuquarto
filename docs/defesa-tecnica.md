@@ -119,7 +119,7 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 
 - **O que é**: JPA é a especificação Java para mapear classes em tabelas; Hibernate é a implementação usada pelo Spring Data JPA. Uma classe com `@Entity` vira uma tabela, e cada objeto, uma linha.
 - **Por que aqui**: menos SQL repetitivo. O `save`, o `findById` e as buscas pelo nome do método vêm prontos, e o código trabalha com objetos.
-- **Onde**: as entidades ficam nas pastas `domain/` (por exemplo, `media/domain/LinkedAccount.java` e `profile/domain/HighlightList.java`) e os repositórios nas pastas `infra/` (por exemplo, `media/infra/LinkedAccountRepository.java`). São 11 entidades e 10 repositórios. Todo o acesso ao banco é JPA.
+- **Onde**: as entidades ficam nas pastas `domain/` (por exemplo, `media/domain/LinkedAccount.java` e `profile/domain/HighlightList.java`) e os repositórios nas pastas `infra/` (por exemplo, `media/infra/LinkedAccountRepository.java`). São 12 entidades e 11 repositórios (contando `shared/infra/StoredObjectEntity`, a foto do perfil). Todo o acesso ao banco é JPA.
 - **Configuração** (`application.yml`): `ddl-auto: validate` (o Hibernate só confere se as classes batem com as tabelas, e nunca cria nem altera tabela) e `open-in-view: false` (a conexão com o banco não fica aberta enquanto a resposta é montada).
 - **O que saber explicar**:
   - `@Entity`, `@Table`, `@Id`, `@Column`: ligam a classe e os campos à tabela e às colunas.
@@ -221,7 +221,7 @@ Pergunta provável: "por que a regra está no domínio e não no controller?" Re
 
 **Tarefa agendada (`@Scheduled`)** (`media/application/SyncScheduler.java`). O Spring roda o método a cada 15 minutos para sincronizar as contas vinculadas (ADR 0007).
 
-**Foto do perfil no banco** (`shared/storage/DatabaseObjectStorage.java`, tabela `stored_objects`, migração V20). A foto fica numa linha do PostgreSQL (coluna `bytea`), e o perfil guarda só a chave dela. A interface `ObjectStorage` (guardar, ler, apagar) esconde onde os bytes ficam; a foto já chega pequena, porque é redimensionada e limitada a 2 MB antes de ser guardada.
+**Foto do perfil no banco** (`shared/infra/DatabaseObjectStorage.java`, tabela `stored_objects`, migração V20). A tabela é mapeada pela entidade `StoredObjectEntity` e lida pelo `StoredObjectRepository` (JPA, como o resto). O `delete` tem `@Transactional(propagation = REQUIRES_NEW)`: a foto antiga é apagada depois que a transação do perfil terminou, e sem uma transação nova o JPA não gravaria a exclusão. A foto fica numa linha do PostgreSQL (coluna `bytea`), e o perfil guarda só a chave dela. A interface `ObjectStorage` (guardar, ler, apagar) esconde onde os bytes ficam; a foto já chega pequena, porque é redimensionada e limitada a 2 MB antes de ser guardada.
 
 **Chamadas às plataformas** (as classes em `media/infra/`, como `LetterboxdProvider` e `AniListProvider`). Usam o cliente HTTP do Java com tempo limite e sem seguir redirecionamentos. Uma plataforma fora do ar não derruba as outras. Os nomes de usuário são validados e codificados antes de ir na URL.
 
