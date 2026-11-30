@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import { AlertBox } from "@/components/AlertBox";
 import { ApiError, logIn } from "@/lib/api-client";
 import { messageFor, networkError } from "@/lib/auth-errors";
@@ -14,6 +14,14 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<{ message: string; credentials: boolean } | null>(null);
   const [sending, setSending] = useState(false);
+  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  useLayoutEffect(
+    () => () => {
+      setPassword("");
+      setSending(false);
+    },
+    [],
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

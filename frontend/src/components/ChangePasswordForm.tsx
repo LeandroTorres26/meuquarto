@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import { AlertBox } from "@/components/AlertBox";
 import { FieldError } from "@/components/FieldError";
 import {
@@ -19,6 +19,15 @@ export function ChangePasswordForm() {
   const [error, setError] = useState<AccountError | null>(null);
   const [saved, setSaved] = useState(false);
   const [sending, setSending] = useState(false);
+  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  useLayoutEffect(
+    () => () => {
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    },
+    [],
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

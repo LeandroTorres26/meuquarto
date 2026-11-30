@@ -3,7 +3,7 @@
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { AlertBox } from "@/components/AlertBox";
 import { FieldError } from "@/components/FieldError";
 import { ApiError, checkSlug, signUp } from "@/lib/api-client";
@@ -24,6 +24,15 @@ export function SignupForm() {
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
+  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  useLayoutEffect(
+    () => () => {
+      setPassword("");
+      setSending(false);
+    },
+    [],
+  );
+
   const [result, setResult] = useState<SlugResult | null>(null);
   const slugRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
