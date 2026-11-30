@@ -1,6 +1,7 @@
 package com.meuquarto.media.application;
 
 import com.meuquarto.media.domain.ActivityEntry;
+import com.meuquarto.media.domain.ActivityType;
 import com.meuquarto.media.domain.ActivityProvider;
 import com.meuquarto.media.domain.ActivityRegistry;
 import com.meuquarto.media.domain.ActivitySnapshot;
@@ -161,7 +162,7 @@ public class SyncService {
             int inserted = entries.insertIfNew(account.id(), media.id(), entry.type().name(), entry.occurredAt());
             if (inserted == 1) {
                 owners.recordSyncedItem(account.profileId(), account.id(), account.provider().name(),
-                        work.category(), media.id(), entry.occurredAt());
+                        work.category(), media.id(), entry.occurredAt(), entry.type() == ActivityType.IN_PROGRESS);
             }
             applied++;
         }

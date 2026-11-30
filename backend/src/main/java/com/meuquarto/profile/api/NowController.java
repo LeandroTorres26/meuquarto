@@ -51,11 +51,11 @@ public class NowController {
     }
 
     public record ShownResponse(long collectionItemId, String title, String artist, Integer year,
-            String imageUrl, String source, Instant at) {
+            String imageUrl, String source, Instant at, boolean inProgress) {
 
         static ShownResponse of(PublicProfile.NowItem item) {
             return new ShownResponse(item.ref(), item.title(), item.artist(), item.year(), item.imageUrl(),
-                    item.source(), item.at());
+                    item.source(), item.at(), item.inProgress());
         }
     }
 }

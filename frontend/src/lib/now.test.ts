@@ -4,6 +4,7 @@ import {
   entryCaption,
   NOW_VERB,
   nowMessage,
+  nowVerb,
   nowStatus,
   pickerLabel,
   withEntry,
@@ -20,6 +21,7 @@ const shown = (source: string) => ({
   imageUrl: null,
   source,
   at: "2026-10-08T12:00:00Z",
+  inProgress: false,
 });
 
 const entry = (patch: Partial<NowEntry>): NowEntry => ({
@@ -39,6 +41,25 @@ describe("NOW_VERB", () => {
     expect(NOW_VERB.MANGA).toBe("Lendo");
     expect(NOW_VERB.MUSIC).toBe("Ouvindo");
     expect(NOW_VERB.GAME).toBe("Jogando");
+  });
+});
+
+describe("nowVerb", () => {
+  it("uses the present tense only for work in progress", () => {
+    expect(nowVerb("MOVIE", true)).toBe("Assistindo");
+    expect(nowVerb("BOOK", true)).toBe("Lendo");
+    expect(nowVerb("GAME", true)).toBe("Jogando");
+    expect(nowVerb("MUSIC", true)).toBe("Ouvindo");
+  });
+
+  it("uses the past tense otherwise", () => {
+    expect(nowVerb("MOVIE", false)).toBe("Assistiu");
+    expect(nowVerb("SERIES", false)).toBe("Assistiu");
+    expect(nowVerb("ANIME", false)).toBe("Assistiu");
+    expect(nowVerb("MANGA", false)).toBe("Leu");
+    expect(nowVerb("BOOK", false)).toBe("Leu");
+    expect(nowVerb("GAME", false)).toBe("Jogou");
+    expect(nowVerb("MUSIC", false)).toBe("Ouviu");
   });
 });
 
