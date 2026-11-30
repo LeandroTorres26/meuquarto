@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import { AlertBox } from "@/components/AlertBox";
 import { FieldError } from "@/components/FieldError";
 import { accountMessageFor, accountNetworkError, type AccountError } from "@/lib/account-errors";
@@ -14,6 +14,14 @@ export function DeleteAccountForm({ address }: { address: string }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<AccountError | null>(null);
   const [sending, setSending] = useState(false);
+  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  useLayoutEffect(
+    () => () => {
+      setPassword("");
+      setSending(false);
+    },
+    [],
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
