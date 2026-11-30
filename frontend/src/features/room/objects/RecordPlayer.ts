@@ -2,13 +2,11 @@ import type { Box, Point3 } from "../box";
 import { PALETTE } from "../palette";
 import { RoomObject, type RoomItem, type RoomView, type SceneActions } from "./RoomObject";
 
-/** [top of the sleeve, z] of the three sleeves leaning in the crate, back to front. */
 const CRATE = [
   [76, 140],
   [70, 152],
   [62, 164],
 ] as const;
-/** How far the front sleeve rises when the player is selected (room units). */
 const LIFT = 14;
 
 const SPEAKER = [
@@ -17,12 +15,7 @@ const SPEAKER = [
   PALETTE.speaker,
 ].join(",");
 
-/**
- * Table with a turntable, two speakers and a crate of sleeves. The first album lies on the table,
- * the next three lean in the crate (sleeves are square and almost flat, depth 0.02). It overrides
- * onSelect: besides being selected, the front sleeve is lifted out of the crate (the other objects
- * only get selected), which is the polymorphism the scene relies on without knowing it.
- */
+/** Subclasse de RoomObject: vitrola com caixa de discos. Sobrescreve onSelect para erguer a capa da frente. */
 export class RecordPlayer extends RoomObject {
   private constructor(items: readonly RoomItem[]) {
     super("vitrola", "Vitrola", "Vitrola e discos", "Música", items);
@@ -40,7 +33,6 @@ export class RecordPlayer extends RoomObject {
   override boxes(view: RoomView): Box[] {
     const lifted = view.revealed === this.id;
     const boxes: Box[] = [
-      // table and legs
       this.solid(-198, -110, 74, 80, -62, 92, "hsl(34 61% 77%)"),
       ...[
         [-196, -58],
@@ -48,7 +40,6 @@ export class RecordPlayer extends RoomObject {
         [-196, 86],
         [-116, 86],
       ].map(([x, z]) => this.solid(x, x + 4, 0, 74, z, z + 4, PALETTE.dark)),
-      // turntable: plinth, record (a round top), tonearm
       this.solid(-182, -124, 80, 92, -44, 20, PALETTE.woodDark),
       this.solid(-174, -132, 92, 94, -36, 6, PALETTE.vinyl, {
         only: ["top"],
@@ -62,21 +53,17 @@ export class RecordPlayer extends RoomObject {
         },
       }),
       this.solid(-130, -127, 94, 98, -30, 4, PALETTE.grey),
-      // the first album, lying on the table
       this.solid(-190, -150, 80, 84, 40, 84, PALETTE.vinyl, {
         textures: { top: this.cover(this.items[0]) },
       }),
-      // two speakers
       this.solid(-194, -160, 0, 112, -112, -82, PALETTE.speaker, {
         textures: { right: { background: SPEAKER } },
       }),
       this.solid(-194, -160, 0, 112, 104, 134, PALETTE.speaker, {
         textures: { right: { background: SPEAKER } },
       }),
-      // the crate
       this.solid(-150, -80, 0, 34, 132, 182, PALETTE.wood),
     ];
-    // the albums after the first lean in the crate; the one in front is the one that lifts
     const inCrate = Math.min(CRATE.length, Math.max(0, this.items.length - 1));
     CRATE.slice(0, inCrate).forEach(([top, z], slot) => {
       const album = this.items[slot + 1];

@@ -10,7 +10,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** BR-02: every highlight list holds 4 highlights, the same for everyone. No Spring context, no database. */
+/** BR-02: toda lista de destaques tem 4 itens, igual para todos. */
 class BR02HighlightLimitTest {
 
     private static final long PROFILE = 1;

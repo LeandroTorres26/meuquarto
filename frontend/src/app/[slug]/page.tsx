@@ -13,10 +13,8 @@ import { CATEGORY_META, isProfileEmpty, visibleSections } from "@/lib/profile-vi
 import { nowMs } from "@/lib/linked-accounts";
 import { getPublicProfile, siteUrl } from "@/lib/public-profile";
 
-// S4 (docs/design/telas/perfil.html) and, through `?item=`, S17. Server-rendered from the public read
-// API; the API is the only data source (no provider is called while rendering). Static routes
-// (painel, entrar, cadastro) win over this dynamic segment, and /api/* is rewritten by proxy.ts
-// before routing, so nothing here shadows them. An unknown slug ends in notFound() (S16).
+// Dados só da API pública (nenhum provedor é chamado ao renderizar). Rotas estáticas e
+// /api/* (proxy.ts) têm precedência sobre este segmento dinâmico.
 
 type Props = PageProps<"/[slug]">;
 
@@ -68,13 +66,12 @@ async function Profile({ params }: { params: Props["params"] }) {
 
   const { profile } = result;
   const sections = visibleSections(profile.categories);
-  // The clock is request-time data: wait for the request before reading it, so the prerendered
-  // shell never freezes a time (Cache Components). This component already sits inside Suspense.
+  // O relógio é dado da requisição: espera a requisição antes de lê-lo, para a casca
+  // pré-renderizada não congelar a hora (Cache Components).
   await connection();
   const serverNow = nowMs();
   return (
-    // The owner's theme applies to the whole page, top bar and footer included, through data-theme
-    // (tokens are scoped to it).
+    // O tema do dono vale para a página toda, via data-theme.
     <ProfileShell theme={profile.theme} ownerSlug={profile.slug}>
       <section className="profile-top">
         <div className="wrap profile-top__in">
@@ -121,8 +118,8 @@ function ProfileSkeleton() {
 }
 
 export default function ProfilePage({ params }: Props) {
-  // The top bar and footer learn whose page this is from the route params and who is looking from
-  // the session cookie, each inside its own Suspense hole; the page itself stays prerenderable.
+  // Barra e rodapé descobrem o dono (params) e quem olha (cookie) cada um no seu Suspense,
+  // para a página continuar pré-renderizável.
   const ownerSlug = params.then((p) => p.slug);
   return (
     <Suspense

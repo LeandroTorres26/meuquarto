@@ -19,14 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * A local stand-in for api.myanimelist.net v2: answers {@code /users/{name}/animelist} and {@code /mangalist}
- * like the real API (paging by limit and offset, a {@code paging.next} URL, 404 for a missing user, 403 for a
- * private list, 401 for a client id it does not know). Records every request, with the client id header kept
- * apart from the URL, so a test can prove what was sent and that the id never travels in the address.
- * The {@code paging.next} it sends points at an address that can never resolve ({@code .invalid}), so a
- * provider that followed it would fail loudly instead of reaching a real server. No real network.
- */
+/** Stub local da API v2 do MyAnimeList: registra cada requisição e nunca leva o client id na URL. */
 final class MyAnimeListStub implements AutoCloseable {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -35,16 +28,11 @@ final class MyAnimeListStub implements AutoCloseable {
     record Request(String path, String rawQuery, String clientIdHeader) {}
 
     final List<Request> requests = new CopyOnWriteArrayList<>();
-    /** The client id the stub accepts; any other (or none) gets 401. */
     final String clientId;
-    /** Users that exist, by name, with their anime and manga lists (the JSON of each entry). */
     final Map<String, List<Map<String, Object>>> anime = new ConcurrentHashMap<>();
     final Map<String, List<Map<String, Object>>> manga = new ConcurrentHashMap<>();
-    /** Users whose animelist/mangalist answer 403: {@code "name"} for both lists, {@code "name:animelist"} for one. */
     final List<String> privateLists = new CopyOnWriteArrayList<>();
-    /** When not 0, every answer has this status. */
     volatile int status = 0;
-    /** When not null, every answer carries this body instead of the normal one. */
     volatile String forcedBody;
     volatile long delayMillis = 0;
 
@@ -104,14 +92,14 @@ final class MyAnimeListStub implements AutoCloseable {
                     exchange.getResponseBody().write(bytes);
                 }
             } catch (IOException | InterruptedException clientGaveUp) {
-                // a timed-out client closes the connection while the stub is still answering
+                // cliente que estourou o timeout fecha a conexão enquanto o stub ainda responde
             } finally {
                 exchange.close();
             }
         });
         server.setExecutor(Executors.newCachedThreadPool(runnable -> {
             Thread thread = new Thread(runnable);
-            thread.setDaemon(true); // a slow handler (timeout tests) must not block the next request
+            thread.setDaemon(true); // handler lento (testes de timeout) não pode travar a próxima requisição
             return thread;
         }));
         server.start();
@@ -136,13 +124,11 @@ final class MyAnimeListStub implements AutoCloseable {
         delayMillis = 0;
     }
 
-    /** A user with these lists (an empty list is fine: the account exists). */
     void user(String name, List<Map<String, Object>> animeList, List<Map<String, Object>> mangaList) {
         anime.put(name, animeList);
         manga.put(name, mangaList);
     }
 
-    /** Requests whose path is a list endpoint (the only kind the provider should ever send). */
     List<Request> listRequests() {
         return requests.stream().filter(r -> PATH.matcher(r.path()).matches()).toList();
     }
@@ -174,9 +160,6 @@ final class MyAnimeListStub implements AutoCloseable {
         return query;
     }
 
-    // ---- fixtures, shaped like the real answer ----
-
-    /** One list entry. {@code flag} is {@code is_rewatching} (anime) or {@code is_rereading} (manga). */
     static Map<String, Object> entry(long malId, String status, boolean repeating, boolean manga, String start,
             String finish, String updatedAt) {
         Map<String, Object> node = new LinkedHashMap<>();
@@ -198,7 +181,6 @@ final class MyAnimeListStub implements AutoCloseable {
         return Map.of("node", node, "list_status", listStatus);
     }
 
-    /** An anime entry updated at {@code updatedAt}, with no dates of its own. */
     static Map<String, Object> anime(long malId, String status, String updatedAt) {
         return entry(malId, status, false, false, null, null, updatedAt);
     }
@@ -207,7 +189,6 @@ final class MyAnimeListStub implements AutoCloseable {
         return entry(malId, status, false, true, null, null, updatedAt);
     }
 
-    /** {@code count} completed anime entries with ids from {@code firstId}, updated one minute apart going back. */
     static List<Map<String, Object>> completed(long firstId, int count) {
         List<Map<String, Object>> entries = new ArrayList<>();
         for (int i = 0; i < count; i++) {

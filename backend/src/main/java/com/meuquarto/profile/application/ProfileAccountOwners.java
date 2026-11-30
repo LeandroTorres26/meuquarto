@@ -9,10 +9,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The profile side of linking accounts: implements the port the media module declares ({@link AccountOwners}),
- * so media never imports profile (ADR 0020).
- */
+/** Lado do perfil na vinculação de contas: implementa a porta do media, que assim não importa profile (ADR 0020). */
 @Service
 class ProfileAccountOwners implements AccountOwners {
 

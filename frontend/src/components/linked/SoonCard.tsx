@@ -2,7 +2,6 @@ import { ProviderHead } from "@/components/linked/ProviderHead";
 import { SyncNote } from "@/components/linked/SyncNote";
 import type { ProviderInfo } from "@/lib/linked-accounts";
 
-/** A platform whose provider does not exist yet: same card, honest "Em breve" action, no input. */
 export function SoonCard({ provider }: { provider: ProviderInfo }) {
   const id = `${provider.id.toLowerCase()}-soon`;
   return (

@@ -25,7 +25,6 @@ function CoverSlot({ category, children }: { category: Category; children: React
   );
 }
 
-/** S17 body once the item arrived: cover, title, year, note on paper, origin, external links. */
 export function ItemDetailBody({
   detail,
   ownerName,
@@ -84,7 +83,6 @@ export function ItemDetailBody({
   );
 }
 
-/** Loading: the cover slot already has the medium's proportion when known from the clicked card. */
 export function ItemDetailLoading({ category }: { category: Category | null }) {
   const shown: Category = category ?? "MOVIE";
   const meta = CATEGORY_META[shown];
@@ -118,7 +116,6 @@ export function ItemDetailLoading({ category }: { category: Category | null }) {
   );
 }
 
-/** The item is not in the profile (anymore), or the reference is not valid. */
 export function ItemDetailGone({ ownerName, onClose }: { ownerName: string; onClose: () => void }) {
   return (
     <div className="detail-gone">
@@ -136,7 +133,6 @@ export function ItemDetailGone({ ownerName, onClose }: { ownerName: string; onCl
   );
 }
 
-/** The request failed for another reason (network, rate limit): say so and offer to try again. */
 export function ItemDetailError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="detail-gone">

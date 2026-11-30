@@ -34,25 +34,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
-/**
- * MyAnimeList, a {@code final} leaf of {@link JsonActivityProvider} (ADR 0018, hierarchy 1; ADR 0023 decision 4).
- * Reads the user's public anime and manga lists, page by page, with the project's client id in a header.
- * <p>
- * What counts (BR-10): completed, watching or reading, on hold and rewatching or rereading; never planned or
- * dropped. The time is the finish (or start) date when MAL has the full day, otherwise the last update.
- * <p>
- * <b>The work is the AniList work</b> (ADR 0005): the MAL ids are resolved through AniList's {@code idMal}
- * ({@link AniListProvider#worksByMalId}), so the same anime linked on both platforms appears once, and no
- * MyAnimeList title, picture or score is kept. An entry without a match is skipped. The next page is built
- * from the offset; the URL in {@code paging.next} is never followed.
- */
+/** Folha final de JsonActivityProvider. A obra é a do AniList (ids MAL resolvidos por idMal), então nada do MAL é guardado; a URL de paging.next nunca é seguida. */
 public final class MyAnimeListProvider extends JsonActivityProvider {
 
     static final URI ENDPOINT = URI.create("https://api.myanimelist.net/v2/");
-    /** The most the API allows in one page of a list. */
     static final int PAGE_SIZE = 1000;
     static final int MAX_PAGES = 10;
-    /** Entries kept per list before the lookup, and returned by one sync (newest first). Same cap as AniList. */
     static final int MAX_ENTRIES = 500;
     static final Duration REQUEST_SPACING = Duration.ofMillis(500);
 
@@ -62,7 +49,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
     private static final int MAX_YEAR = 2200;
     private static final long MAX_MAL_ID = Integer.MAX_VALUE;
 
-    /** The two lists, each with the category it feeds and the words MAL uses for it. */
     private enum Kind {
         ANIME("animelist", MediaCategory.ANIME, "watching", "is_rewatching"),
         MANGA("mangalist", MediaCategory.MANGA, "reading", "is_rereading");
@@ -79,7 +65,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
             this.repeatFlag = repeatFlag;
         }
 
-        /** What an entry with this MAL status means for us, or empty for plan to watch/read, dropped and unknown. */
         Optional<ActivityType> typeOf(String status, boolean repeating) {
             if (status.equals("completed") || (repeating && (status.equals(currentStatus) || status.equals("on_hold")))) {
                 return Optional.of(ActivityType.FINISHED);
@@ -87,26 +72,22 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
             if (status.equals(currentStatus) || status.equals("on_hold")) {
                 return Optional.of(ActivityType.IN_PROGRESS);
             }
-            return Optional.empty(); // plan_to_watch, plan_to_read, dropped (BR-10) and anything MAL adds later
+            return Optional.empty(); // plan_to_*, dropped (BR-10) e o que o MAL vier a acrescentar
         }
     }
 
-    /** An entry that passed the status filter, with the MAL id still to be resolved. */
     private record Listed(long malId, ActivityType type, Instant when) {}
 
-    /** The answer for one list: whether it was readable and what passed the filter (newest first). */
     private record ListRead(boolean readable, List<Listed> entries) {}
 
     private final URI endpoint;
     private final String clientId;
     private final AniListProvider anilist;
 
-    /** What production uses: the real endpoint and the client id from the environment (blank or invalid = unavailable). */
     public MyAnimeListProvider(String clientId, AniListProvider anilist) {
         this(HttpCatalogProvider.newClient(), ENDPOINT, clientId, anilist, REQUEST_TIMEOUT, REQUEST_SPACING);
     }
 
-    /** For tests: a local stub server, no waiting. */
     MyAnimeListProvider(HttpClient client, URI endpoint, String clientId, AniListProvider anilist,
             Duration requestTimeout, Duration spacing) {
         super(client, requestTimeout, spacing);
@@ -114,8 +95,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         this.clientId = clientId == null ? "" : clientId.strip();
         this.anilist = anilist;
     }
-
-    // ---- ActivityProvider ----
 
     @Override
     public ProviderId id() {
@@ -127,7 +106,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         return Set.of(MediaCategory.ANIME, MediaCategory.MANGA);
     }
 
-    /** MyAnimeList names: 2 to 16 characters, letters, digits, underscore and hyphen. Case is kept as typed. */
     @Override
     public List<ValidationRule<String, UsernameProblem>> usernameRules() {
         return UsernameRules.of(2, 16, "[A-Za-z0-9_-]+");
@@ -148,7 +126,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         request.header("X-MAL-CLIENT-ID", clientId);
     }
 
-    /** One request for one anime entry. */
     @Override
     protected AccountCheck check(String username) throws IOException, InterruptedException {
         Reply reply = get(listUri(username, Kind.ANIME, 1, 0));
@@ -161,7 +138,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         return reply.root().path("data").isArray() ? AccountCheck.EXISTS : unavailable("unexpected answer");
     }
 
-    /** Anime list, manga list, then the AniList lookup. When neither list is readable the account is gone or private. */
     @Override
     protected List<ActivityEntry> readEntries(String username) throws IOException, InterruptedException {
         List<ActivityEntry> all = new ArrayList<>();
@@ -180,14 +156,11 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         return all;
     }
 
-    /** 404 is a missing user and 403 a private list; MAL's answer is the same for us. */
+    /** 404 é usuário inexistente e 403 lista privada; para nós a resposta é a mesma. */
     private static boolean notReadable(Reply reply) {
         return reply.status() == 403 || reply.status() == 404;
     }
 
-    // ---- reading one list ----
-
-    /** Pages through a list, keeping only the entries whose status counts, newest first, up to the cap. */
     private ListRead readList(String username, Kind kind) throws IOException, InterruptedException {
         List<Listed> kept = new ArrayList<>();
         int offset = 0;
@@ -206,7 +179,7 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
             for (JsonNode item : data) {
                 listed(kind, item).ifPresent(kept::add);
             }
-            // The next page is built from the offset; the URL MAL sends in paging.next is never requested.
+            // a próxima página sai do offset; a URL de paging.next nunca é requisitada
             boolean more = !reply.root().path("paging").path("next").asString("").isEmpty();
             offset += data.size();
             if (!more || data.isEmpty() || kept.size() >= MAX_ENTRIES) {
@@ -217,7 +190,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         return new ListRead(true, kept.size() > MAX_ENTRIES ? kept.subList(0, MAX_ENTRIES) : kept);
     }
 
-    /** One list entry, or empty when its status does not count or it is unusable (one bad entry hides no other). */
     private static Optional<Listed> listed(Kind kind, JsonNode item) {
         try {
             long malId = item.path("node").path("id").asLong(0);
@@ -238,7 +210,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         }
     }
 
-    /** A full {@code YYYY-MM-DD} at midnight UTC (stable between syncs); MAL's partial dates ({@code 2020-05}) do not count. */
     private static Optional<Instant> date(String day) {
         try {
             LocalDate date = LocalDate.parse(day);
@@ -258,9 +229,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         }
     }
 
-    // ---- mapping to the AniList catalog ----
-
-    /** Resolves the MAL ids through AniList and keeps each AniList work once; no match or an adult work is dropped. */
     private List<ActivityEntry> toWorks(Kind kind, List<Listed> entries) throws IOException, InterruptedException {
         Map<Long, CatalogEntry> works = anilist.worksByMalId(kind.category, entries.stream().map(Listed::malId).toList());
         List<ActivityEntry> result = new ArrayList<>();
@@ -279,8 +247,6 @@ public final class MyAnimeListProvider extends JsonActivityProvider {
         }
         return result;
     }
-
-    // ---- the request ----
 
     private URI listUri(String username, Kind kind, int limit, int offset) {
         return URI.create(endpoint + "users/" + URLEncoder.encode(username, StandardCharsets.UTF_8) + "/" + kind.path

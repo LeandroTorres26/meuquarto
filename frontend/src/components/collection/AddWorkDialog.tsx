@@ -35,11 +35,7 @@ const CATALOG_NAME: Record<Category, string> = {
 type Outcome = { key: string; kind: "ok"; data: CatalogSearch } | { key: string; kind: "error" };
 type Row = { state: "sending" | "added" | "error"; message?: string };
 
-/**
- * S8: search the catalog of a category and add a work to the collection (no limit). Native
- * <dialog>: Esc, focus trap and an inert page come from showModal(), and focus goes back to the
- * button that opened it. A bottom sheet below 600px, a centered dialog from there (`.dialog`).
- */
+/** Modal nativo (<dialog>): Esc, foco preso e página inerte vêm do showModal(). */
 export function AddWorkDialog({
   open,
   initialCategory,
@@ -49,7 +45,6 @@ export function AddWorkDialog({
   open: boolean;
   initialCategory: Category;
   onClose: () => void;
-  /** Called after a work is added, so the screen can reload its list. */
   onAdded: (item: CollectionItem) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -61,7 +56,7 @@ export function AddWorkDialog({
     if (open && !element.open) {
       opener.current = document.activeElement as HTMLElement | null;
       element.showModal();
-      element.querySelector<HTMLElement>("[data-autofocus]")?.focus(); // the search field, not the close button
+      element.querySelector<HTMLElement>("[data-autofocus]")?.focus(); // o campo de busca, não o botão de fechar
     } else if (!open && element.open) {
       element.close();
     }
@@ -81,10 +76,10 @@ export function AddWorkDialog({
       aria-labelledby="add-h"
       onClose={handleClose}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose(); // the dimmed backdrop
+        if (event.target === event.currentTarget) onClose(); // o fundo escurecido
       }}
     >
-      {/* Mounted only while open: closing forgets the search, so the next opening starts clean. */}
+      {/* Montado só enquanto aberto: fechar esquece a busca. */}
       {open && (
         <AddWorkPanel initialCategory={initialCategory} onClose={onClose} onAdded={onAdded} />
       )}
@@ -112,8 +107,8 @@ function AddWorkPanel({
   const term = searchTerm(query);
   const key = term ? `${category}|${term}|${attempt}` : null;
 
-  // Debounced search. The answer is stored with the key it was asked for, and only an answer whose
-  // key is still the current one is shown, so a slow older request can never overwrite a newer one.
+  // Busca com debounce. A resposta guarda a chave pedida e só vale se ainda for a atual,
+  // então uma resposta lenta e antiga nunca sobrescreve a nova.
   useEffect(() => {
     if (!term || !key) return;
     const run = debounce(() => {
@@ -155,7 +150,6 @@ function AddWorkPanel({
 
   return (
     <div className="dialog__body add-work">
-      {/* Title, category and search stay in place while the results scroll under them. */}
       <div className="add-work__head">
         <div className="row row--between row--nowrap">
           <h2 id="add-h" className="t-h2">

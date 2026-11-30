@@ -21,13 +21,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Themes in the editor (FR-05, ADR 0022): the four are free, anyone applies any, an unknown id is refused. */
+/** Temas no editor: os quatro são livres, qualquer um aplica qualquer, id desconhecido é recusado. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class ThemeApiTests {
 
-    // Random per run: a fixed password in the source would trip the secret scanner.
+    // Aleatória a cada execução: senha fixa no código dispara o scanner de segredos.
     private static final String PASSWORD = UUID.randomUUID().toString();
 
     @Autowired

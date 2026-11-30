@@ -17,17 +17,8 @@ public interface MediaItemRepository extends JpaRepository<MediaItem, Long> {
             MediaCategory category, String canonicalProvider, String externalId);
 
     /**
-     * Insert or update in one atomic statement on the canonical key (BR-04): two requests adding the
-     * same work at once end with one row, and no unique violation can poison a caller's transaction.
-     * <p>
-     * {@code overwrite} says whether the writer is the canonical catalog (see {@code MetadataSource}).
-     * If so the stored metadata is replaced. If not, the existing row keeps its title and only has its
-     * null year and image filled in; a missing row is created either way.
-     * <p>
-     * The link hints (FR-10a: {@code mal_id}, Last.fm names) are facts about the work, not metadata that
-     * can disagree: a value that is offered is kept, and an absent one never erases what is stored. A
-     * canonical writer's value wins over the stored one, any other writer only fills a null. This is how an
-     * existing row gets its {@code mal_id} on the next sync or catalog read.
+     * Insert ou update atômico pela chave canônica (BR-04): dois pedidos juntos dão uma linha só, sem violação de unicidade.
+     * overwrite diz se quem escreve é o catálogo canônico; senão só preenche ano e imagem nulos. Dicas de link nunca apagam o guardado.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(nativeQuery = true, value = """
@@ -67,8 +58,7 @@ public interface MediaItemRepository extends JpaRepository<MediaItem, Long> {
     @Query("select m.id from MediaItem m where m.id in :ids order by m.year desc nulls last, lower(m.title), m.id")
     List<Long> idsByYearDesc(@Param("ids") Collection<Long> ids);
 
-    // Public listing reads (BR-08): adult works never come back, whatever the caller holds. The pattern is
-    // built by the caller with '!' as the LIKE escape character.
+    // leituras das listagens públicas (BR-08): obra adulta nunca volta; o padrão vem pronto do chamador, com ! como escape do LIKE
     @Query("""
             select m.id from MediaItem m
             where m.id in :ids and m.adult = false and lower(m.title) like :pattern escape '!'

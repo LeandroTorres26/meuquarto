@@ -17,8 +17,7 @@ function faceStyle(
     background: scalePx(texture?.background ?? box.color),
     border: texture?.border ? scalePx(texture.border) : undefined,
     borderRadius: texture?.borderRadius ? scalePx(texture.borderRadius) : undefined,
-    // The glow of a lit object is `--fc-glow` (site.css): the first shadow of the list, so the shade
-    // stays inline and the cover is never run through a filter, which would flatten its raster.
+    // o brilho é --fc-glow (site.css); a capa nunca passa por filter, que achataria o raster
     boxShadow:
       face.shade > 0
         ? `var(--fc-glow,0 0 0 0 transparent),inset 0 0 0 9999px hsl(240 33% 5% / ${face.shade.toFixed(2)})`
@@ -48,11 +47,8 @@ function BoxView({ box, lamp, lit }: { box: Box; lamp: boolean; lit: boolean }) 
   );
 }
 
-/**
- * One object of the room as its boxes. It asks the object for them (`boxes(view)`) and never
- * checks which kind of object it is: the same component draws the wall, the shelf and the TV.
- * Memoized, so hovering one object re-renders only that one.
- */
+/** Um objeto do quarto como suas caixas: chama `boxes(view)` sem checar o tipo,
+o mesmo componente desenha parede, estante e TV. */
 export const ObjectView = memo(function ObjectView({
   object,
   lamp,
@@ -61,7 +57,6 @@ export const ObjectView = memo(function ObjectView({
 }: {
   object: RoomObject;
   lamp: boolean;
-  /** This object is showing its "pulled out" pose. */
   revealed: boolean;
   lit: boolean;
 }) {

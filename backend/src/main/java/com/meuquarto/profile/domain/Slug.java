@@ -5,17 +5,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Public address of a profile, as in {@code meuquarto.com.br/<slug>} (BR-01).
- * Input is trimmed and lowercased; the result must be 3 to 30 characters of {@code a-z}, {@code 0-9}
- * and single hyphens between them, and must not be a reserved word.
- */
+/** Endereço público do perfil (BR-01): 3 a 30 caracteres a-z, 0-9 e hífens simples, fora das palavras reservadas. */
 public record Slug(String value) {
 
     public static final int MIN_LENGTH = 3;
     public static final int MAX_LENGTH = 30;
 
-    /** Asked in this order; the first broken rule is the problem reported (polymorphism over the list). */
+    /** Em ordem: o primeiro problema encontrado é o reportado (polimorfismo sobre a lista). */
     private static final List<ValidationRule<String, Problem>> RULES = List.of(
             new SlugLengthRule(),
             new SlugCharactersRule(),
@@ -29,7 +25,6 @@ public record Slug(String value) {
         }
     }
 
-    /** Normalizes raw input (trim, lowercase) and validates it. */
     public static Slug of(String raw) {
         return new Slug(normalize(raw));
     }
@@ -38,7 +33,6 @@ public record Slug(String value) {
         return raw == null ? "" : raw.strip().toLowerCase(Locale.ROOT);
     }
 
-    /** Why an already normalized value is not a valid slug, if it isn't. */
     public static Optional<Problem> check(String normalized) {
         return ValidationRule.firstProblem(RULES, normalized);
     }
@@ -51,9 +45,7 @@ public record Slug(String value) {
     public enum Problem {
         TOO_SHORT,
         TOO_LONG,
-        /** Anything other than a-z, 0-9 and hyphen, including accents and spaces. */
         INVALID_CHARACTERS,
-        /** Hyphen at the start or end, or two in a row. */
         INVALID_HYPHEN,
         RESERVED
     }

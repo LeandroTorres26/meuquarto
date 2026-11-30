@@ -5,7 +5,7 @@ import com.meuquarto.shared.domain.ErrorKind;
 import java.time.Duration;
 import java.util.Optional;
 
-/** BR-03: the account was synced too recently; the owner must wait {@link #retryAfter()}. Answers 429. */
+/** BR-03: conta sincronizada há pouco; o dono espera retryAfter(). Responde 429. */
 public final class SyncCooldownException extends DomainException {
 
     private final Duration retryAfter;

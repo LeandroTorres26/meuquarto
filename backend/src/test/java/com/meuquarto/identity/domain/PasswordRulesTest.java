@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Each password rule on its own (ADR 0012), then the rules together as a list. */
+/** Cada regra de senha sozinha e depois todas juntas, como lista. */
 class PasswordRulesTest {
 
     private final EmailAddress email = EmailAddress.of("leandro@example.com");
@@ -25,7 +25,7 @@ class PasswordRulesTest {
         assertThat(rule.check(candidate("abc12345"))).isEmpty();
         assertThat(rule.check(candidate("a".repeat(128)))).isEmpty();
         assertThat(rule.check(candidate("a".repeat(129)))).contains(Rule.PASSWORD_TOO_LONG);
-        // 4 emoji are 8 chars in UTF-16 but 4 code points: still too short.
+        // 4 emojis são 8 chars em UTF-16 mas 4 code points: ainda curto demais.
         assertThat(rule.check(candidate("😀".repeat(4)))).contains(Rule.PASSWORD_TOO_SHORT);
         assertThat(rule.check(candidate(null))).contains(Rule.PASSWORD_TOO_SHORT);
     }

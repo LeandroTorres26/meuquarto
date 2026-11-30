@@ -1,14 +1,10 @@
-// Pure helpers for the category listing (S18): route segments, URL state and paging. No React, no I/O.
-
 import { CATEGORY_META, type Category, type PublicItem } from "./profile-view";
 
-/** GET /api/public/profiles/{slug}/collection: one page of a category, highlights flagged. */
 export type ListingItem = PublicItem & { highlighted: boolean };
 export type PublicListing = { items: ListingItem[]; page: number; size: number; total: number };
 
-/** Covers per page: four rows of the six-column grid. The API caps the size at 48. */
 export const PAGE_SIZE = 24;
-/** Same limit as the API (PublicProfiles.MAX_QUERY_LENGTH). */
+// Mesmo limite da API (PublicProfiles.MAX_QUERY_LENGTH).
 export const MAX_QUERY_LENGTH = 100;
 
 export type Order = "recentes" | "titulo" | "ano";
@@ -19,7 +15,6 @@ export const ORDERS: readonly { value: Order; label: string; api: "recent" | "ti
     { value: "ano", label: "Ano", api: "year" },
   ];
 
-/** The category of a path segment (`filmes`, `musica`...), or null for anything else. */
 export function categoryFromRoute(segment: string): Category | null {
   for (const [category, meta] of Object.entries(CATEGORY_META)) {
     if (meta.route === segment) return category as Category;
@@ -27,12 +22,10 @@ export function categoryFromRoute(segment: string): Category | null {
   return null;
 }
 
-/** The state of the listing as the URL carries it. `page` is 1-based. */
 export type ListingState = { q: string; ordem: Order; page: number };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-/** Reads `?q=&ordem=&pagina=` defensively: junk falls back to the defaults, never throws. */
 export function parseListingState(raw: {
   q?: string | string[];
   ordem?: string | string[];
@@ -46,7 +39,7 @@ export function parseListingState(raw: {
   return { q, ordem, page };
 }
 
-/** The API query string of a state (page is 0-based there). */
+/** Na API a página começa em 0. */
 export function listingApiQuery(category: Category, state: ListingState): string {
   const params = new URLSearchParams({
     category,
@@ -58,7 +51,6 @@ export function listingApiQuery(category: Category, state: ListingState): string
   return params.toString();
 }
 
-/** The page address for a state; defaults are left out so the clean URL stays clean. */
 export function listingHref(
   slug: string,
   category: Category,
@@ -77,7 +69,6 @@ export function pageCount(total: number, size: number = PAGE_SIZE): number {
   return Math.max(1, Math.ceil(total / size));
 }
 
-/** The sentence under the grid (aria-live): "Mostrando 1 a 24 de 100 animes para “x”." */
 export function statusText(
   category: Category,
   state: Pick<ListingState, "q" | "page">,

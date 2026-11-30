@@ -190,7 +190,7 @@ describe("DOM budget", () => {
     const room = buildRoom(FULL);
     const boxes = room.flatMap((o) => o.boxes(DEFAULT_VIEW));
     const faces = faceCount(boxes);
-    // Documented in the PR: boxes + faces + cover images. Keep it from growing by accident.
+    // orçamento de DOM: o quarto não deve crescer sem querer
     console.info(`room DOM: ${boxes.length} boxes, ${faces} faces`);
     expect(faces).toBeLessThan(600);
   });

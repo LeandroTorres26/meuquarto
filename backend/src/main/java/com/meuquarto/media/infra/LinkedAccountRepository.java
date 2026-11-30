@@ -17,16 +17,12 @@ public interface LinkedAccountRepository extends JpaRepository<LinkedAccount, Lo
 
     List<LinkedAccount> findByProfileIdOrderByCreatedAtAscIdAsc(long profileId);
 
-    /** Filtering by the profile here is what makes someone else's account look like a missing one. */
+    /** Filtrar pelo perfil aqui faz a conta de outro parecer inexistente. */
     Optional<LinkedAccount> findByIdAndProfileId(long id, long profileId);
 
     boolean existsByProfileIdAndProvider(long profileId, ProviderId provider);
 
-    /**
-     * Starts a sync for the account if nobody started one since {@code cooldownLimit}: one atomic update
-     * (BR-03), so a manual click and the scheduler, or two clicks, cannot both win. Returns 1 if this
-     * caller owns the run, 0 if it lost.
-     */
+    /** BR-03: um update atômico, para clique manual e agendador (ou dois cliques) não ganharem juntos. Devolve 1 se este chamador é o dono da execução. */
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -35,11 +31,7 @@ public interface LinkedAccountRepository extends JpaRepository<LinkedAccount, Lo
             """)
     int claimSync(@Param("id") long id, @Param("now") Instant now, @Param("cooldownLimit") Instant cooldownLimit);
 
-    /**
-     * What the scheduler picks (BR-03, ADR 0007): never synced or last success {@code staleBefore} or
-     * older, not backing off, not synced by hand in the cooldown, and not on a link-only platform (ADR 0023).
-     * Oldest first, never-synced first of all.
-     */
+    /** O que o agendador pega (BR-03): nunca sincronizadas ou vencidas, sem backoff nem cooldown manual, fora das plataformas só de link. */
     @Query("""
             select a from LinkedAccount a
             where (a.lastSyncedAt is null or a.lastSyncedAt <= :staleBefore)

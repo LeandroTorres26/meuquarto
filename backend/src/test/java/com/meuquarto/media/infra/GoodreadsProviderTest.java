@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The Goodreads leaf against real-shaped fixtures and a local stub server (no real network). */
+/** A folha do Goodreads contra fixtures no formato real e um stub local. */
 class GoodreadsProviderTest {
 
     private static final Path READ = Path.of("src/test/resources/fixtures/goodreads/read.xml");
@@ -62,7 +62,7 @@ class GoodreadsProviderTest {
                     }
                 }
             } catch (IOException | InterruptedException clientGaveUp) {
-                // a timed-out client closes the connection while the stub is still answering
+                // cliente que estourou o timeout fecha a conexão enquanto o stub ainda responde
             } finally {
                 exchange.close();
             }
@@ -89,8 +89,6 @@ class GoodreadsProviderTest {
         return ("<rss version=\"2.0\"><channel>" + items + "</channel></rss>").getBytes(StandardCharsets.UTF_8);
     }
 
-    // ---- identity ----
-
     @Test
     void itIsTheGoodreadsBookProviderPointingAtTheRealHost() {
         GoodreadsProvider real = new GoodreadsProvider();
@@ -101,8 +99,6 @@ class GoodreadsProviderTest {
         assertThat(real.feedPath("12345678")).isEqualTo("/review/list_rss/12345678");
         assertThat(real.feedQueries()).containsExactly("shelf=read&per_page=200", "shelf=currently-reading&per_page=200");
     }
-
-    // ---- mapping ----
 
     @Test
     void bothShelvesAreReadAndTheBrokenItemsAreSkipped() throws IOException {
@@ -124,9 +120,9 @@ class GoodreadsProviderTest {
         List<ActivityEntry> entries = provider().fetchActivity("12345678").entries();
 
         assertThat(entries.get(0).type()).isEqualTo(ActivityType.FINISHED);
-        assertThat(entries.get(0).occurredAt()).hasToString("2026-10-10T07:00:00Z"); // user_read_at, -0700
+        assertThat(entries.get(0).occurredAt()).hasToString("2026-10-10T07:00:00Z");
         assertThat(entries.get(1).type()).isEqualTo(ActivityType.FINISHED);
-        assertThat(entries.get(1).occurredAt()).hasToString("2026-10-04T12:30:00Z"); // no read date: date added
+        assertThat(entries.get(1).occurredAt()).hasToString("2026-10-04T12:30:00Z");
     }
 
     @Test
@@ -171,8 +167,6 @@ class GoodreadsProviderTest {
         assertThat(provider().checkAccountExists("12345678")).isEqualTo(AccountCheck.EXISTS);
     }
 
-    // ---- images: a fixed allowlist of hosts ----
-
     @Test
     void theCoverComesOnlyFromGoodreadsImageHostsAndPlaceholdersAreNoCover() throws IOException {
         serveFixtures();
@@ -181,8 +175,8 @@ class GoodreadsProviderTest {
 
         assertThat(entries.get(0).work().imageUrl()).isEqualTo(
                 "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1555447414l/44767458._SX98_.jpg");
-        assertThat(entries.get(1).work().imageUrl()).isNull(); // nophoto placeholder
-        assertThat(entries.get(2).work().imageUrl()).isNull(); // evil host, http, look-alike
+        assertThat(entries.get(1).work().imageUrl()).isNull();
+        assertThat(entries.get(2).work().imageUrl()).isNull();
         assertThat(entries.get(3).work().imageUrl()).isEqualTo("https://images.gr-assets.com/books/1285/22328.jpg");
     }
 
@@ -209,16 +203,14 @@ class GoodreadsProviderTest {
         assertThat(provider().fetchActivity("12345678").entries().getFirst().work().imageUrl()).isNull();
     }
 
-    // ---- escaping and bounds ----
-
     @Test
     void markupStaysPlainTextTheDescriptionIsNeverUsedAndTheBadYearIsDropped() throws IOException {
         serveFixtures();
 
         ActivityEntry hostile = provider().fetchActivity("12345678").entries().get(2);
 
-        assertThat(hostile.work().title()).isEqualTo("<script>alert(1)</script><b>Bold</b>"); // data, escaped by the UI
-        assertThat(hostile.work().year()).isNull(); // "20x4"
+        assertThat(hostile.work().title()).isEqualTo("<script>alert(1)</script><b>Bold</b>");
+        assertThat(hostile.work().year()).isNull();
         assertThat(provider().fetchActivity("12345678").entries())
                 .noneMatch(e -> e.work().title().contains("A desert planet"));
     }
@@ -246,8 +238,6 @@ class GoodreadsProviderTest {
         assertThat(entry.work().title()).isEqualTo("Outer");
         assertThat(entry.work().externalId()).isEqualTo("9");
     }
-
-    // ---- account check and failures (inherited template) ----
 
     @Test
     void theAccountCheckIsDecidedByTheFeed() throws IOException {
@@ -301,8 +291,6 @@ class GoodreadsProviderTest {
         assertThat(quick.checkAccountExists("12345678")).isEqualTo(AccountCheck.UNAVAILABLE);
     }
 
-    // ---- identifier rules ----
-
     @Test
     void theProfileAddressSuffixIsDroppedAndTheIdIsKept() {
         assertThat(provider().normalizeUsername("  12345678-ana-souza ")).isEqualTo("12345678");
@@ -321,7 +309,7 @@ class GoodreadsProviderTest {
         assertThat(provider().validateUsernameFormat("")).contains(UsernameProblem.TOO_SHORT);
         assertThat(provider().validateUsernameFormat("1".repeat(13))).contains(UsernameProblem.TOO_LONG);
         assertThat(provider().validateUsernameFormat("ana")).contains(UsernameProblem.INVALID_CHARACTERS);
-        assertThat(provider().validateUsernameFormat("12-ana")).contains(UsernameProblem.INVALID_CHARACTERS); // normalize first
+        assertThat(provider().validateUsernameFormat("12-ana")).contains(UsernameProblem.INVALID_CHARACTERS);
     }
 
     @ParameterizedTest

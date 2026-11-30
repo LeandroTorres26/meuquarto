@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The signed-in owner's collection. Every route needs a session; the owner always comes from it. */
+/** Coleção do dono logado: o dono vem sempre da sessão. */
 @RestController
 @RequestMapping("/api/collection")
 public class CollectionController {
@@ -57,7 +57,7 @@ public class CollectionController {
                 listing.size(), listing.total());
     }
 
-    /** A field left out is not changed; {@code "note": ""} clears the note. */
+    /** Campo omitido não muda; "note": "" apaga a nota. */
     @PatchMapping("/{id}")
     public ItemResponse update(@CurrentUserId long userId, @PathVariable long id,
             @Valid @RequestBody UpdateRequest body) {
@@ -74,7 +74,7 @@ public class CollectionController {
             @NotNull MediaCategory category,
             @NotNull @Size(min = 1, max = 64) @Pattern(regexp = "[A-Za-z0-9_-]+") String externalId) {}
 
-    /** The 2000 limit only guards the body size; the 140-character rule is the domain's (NOTE_TOO_LONG). */
+    /** O limite de 2000 só protege o tamanho do corpo; a regra de 140 caracteres é do domínio. */
     public record UpdateRequest(@Size(max = 2000) String note, Boolean hidden) {}
 
     public record ListResponse(List<ItemResponse> items, int page, int size, long total) {}

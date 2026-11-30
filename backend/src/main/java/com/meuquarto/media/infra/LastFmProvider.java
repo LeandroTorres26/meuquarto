@@ -37,37 +37,22 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Last.fm, a {@code final} leaf of {@link JsonActivityProvider} (ADR 0018, hierarchy 1). One request for the
- * newest 200 scrobbles ({@code user.getrecenttracks}) feeds both uses of the platform:
- * <ul>
- *   <li><b>Agora</b> (FR-15): the album of the track playing now is an {@link ActivityType#IN_PROGRESS} entry;</li>
- *   <li><b>Collection</b> (BR-10): an album with at least {@link #MIN_SCROBBLES} scrobbles in that window is one
- *       {@link ActivityType#LOVED} entry at its newest scrobble. A single play never adds anything.</li>
- * </ul>
- * The recent window is used instead of {@code user.gettopalbums} because the top list has no dates, and an
- * entry needs a stable one. An album is a provisional row {@code MUSIC:LASTFM:{key}} (ADR 0005), see
- * {@link #keyOf}. Last.fm takes the API key in the URL, so the URL is never logged.
- */
+/** Folha final de JsonActivityProvider. Uma requisição das últimas scrobbles alimenta o "Agora" (FR-15) e a coleção (BR-10). A chave vai na URL, então a URL nunca é logada. */
 public final class LastFmProvider extends JsonActivityProvider {
 
     static final URI ENDPOINT = URI.create("https://ws.audioscrobbler.com/2.0/");
-    /** The only hosts a cover may come from. */
     static final Set<String> IMAGE_HOSTS = Set.of("lastfm.freetls.fastly.net", "lastfm-img2.akamaized.net");
-    /** The hash in the path of Last.fm's "no image" star. */
     static final String PLACEHOLDER_IMAGE = "2a96cbd8b46e442fc41c2b86b821562f";
-    /** BR-10: scrobbles of an album, in the window, before it counts for the collection. */
+    /** BR-10: scrobbles do álbum na janela antes de entrar na coleção. */
     static final int MIN_SCROBBLES = 10;
-    /** The most Last.fm returns in one page of recent tracks. */
     static final int WINDOW = 200;
-    /** About 4 requests per second, under the documented limit of 5. */
     static final Duration REQUEST_SPACING = Duration.ofMillis(250);
 
     private static final Logger log = LoggerFactory.getLogger(LastFmProvider.class);
     private static final Pattern API_KEY = Pattern.compile("[A-Za-z0-9]{8,64}");
     private static final Pattern COVER_PATH = Pattern.compile("/i/u/(?:[A-Za-z0-9_-]{1,40}/)?[A-Za-z0-9_-]{1,100}[.](?:jpg|jpeg|png|gif|webp)");
     private static final int ERROR_USER_NOT_FOUND = 6;
-    private static final int ERROR_LOGIN_REQUIRED = 17; // recent listening is private
+    private static final int ERROR_LOGIN_REQUIRED = 17; // escuta recente privada
     private static final int MAX_NAME = 150;
     private static final int MAX_TITLE = 300;
     private static final int MAX_IMAGE_URL = 500;
@@ -78,12 +63,10 @@ public final class LastFmProvider extends JsonActivityProvider {
     private final String apiKey;
     private final Clock clock;
 
-    /** What production uses: the real endpoint and the key from the environment (blank or invalid = unavailable). */
     public LastFmProvider(String apiKey, Clock clock) {
         this(HttpCatalogProvider.newClient(), ENDPOINT, apiKey, clock, REQUEST_TIMEOUT, REQUEST_SPACING);
     }
 
-    /** For tests: a local stub server, no waiting. */
     LastFmProvider(HttpClient client, URI endpoint, String apiKey, Clock clock, Duration requestTimeout,
             Duration spacing) {
         super(client, requestTimeout, spacing);
@@ -91,8 +74,6 @@ public final class LastFmProvider extends JsonActivityProvider {
         this.apiKey = apiKey == null ? "" : apiKey.strip();
         this.clock = clock;
     }
-
-    // ---- ActivityProvider ----
 
     @Override
     public ProviderId id() {
@@ -104,7 +85,6 @@ public final class LastFmProvider extends JsonActivityProvider {
         return Set.of(MediaCategory.MUSIC);
     }
 
-    /** Last.fm names: 2 to 15 characters, a letter first, then letters, digits, underscore or hyphen. */
     @Override
     public List<ValidationRule<String, UsernameProblem>> usernameRules() {
         return UsernameRules.of(2, 15, "[A-Za-z][A-Za-z0-9_-]*");
@@ -120,7 +100,6 @@ public final class LastFmProvider extends JsonActivityProvider {
         return MAX_ENTRIES;
     }
 
-    /** One request for the newest scrobble. */
     @Override
     protected AccountCheck check(String username) throws IOException, InterruptedException {
         Answer answer = recentTracks(username, 1);
@@ -130,7 +109,6 @@ public final class LastFmProvider extends JsonActivityProvider {
         return answer.usable() ? AccountCheck.EXISTS : unavailable(answer.describe());
     }
 
-    /** One request. A user that vanished or went private is reported as such; the panel explains it. */
     @Override
     protected List<ActivityEntry> readEntries(String username) throws IOException, InterruptedException {
         Answer answer = recentTracks(username, WINDOW);
@@ -143,15 +121,12 @@ public final class LastFmProvider extends JsonActivityProvider {
         return toEntries(answer.recent().path("track"));
     }
 
-    // ---- mapping ----
-
-    /** The albums of a page of tracks, as activity: what is playing now, then the albums played enough. */
     private List<ActivityEntry> toEntries(JsonNode tracks) {
         List<JsonNode> list = new ArrayList<>();
         if (tracks.isArray()) {
             tracks.forEach(list::add);
         } else if (tracks.isObject()) {
-            list.add(tracks); // Last.fm sends a single track as an object, not as a one-item array
+            list.add(tracks); // o Last.fm manda uma faixa só como objeto, não como array
         }
         Map<String, Album> albums = new LinkedHashMap<>();
         List<ActivityEntry> entries = new ArrayList<>();
@@ -160,7 +135,7 @@ public final class LastFmProvider extends JsonActivityProvider {
             try {
                 Optional<Album> album = album(track);
                 if (album.isEmpty()) {
-                    skipped++; // no album or no artist: not a unit we keep
+                    skipped++; // sem álbum ou artista: não é uma unidade que guardamos
                 } else if (track.path("@attr").path("nowplaying").asString("").equals("true")) {
                     entries.add(new ActivityEntry(album.get().work(), ActivityType.IN_PROGRESS,
                             clock.instant().truncatedTo(ChronoUnit.SECONDS)));
@@ -171,7 +146,7 @@ public final class LastFmProvider extends JsonActivityProvider {
                     }
                 }
             } catch (RuntimeException broken) {
-                skipped++; // one malformed track must not hide the others
+                skipped++; // uma faixa malformada não esconde as outras
             }
         }
         if (skipped > 0) {
@@ -185,7 +160,6 @@ public final class LastFmProvider extends JsonActivityProvider {
         return entries;
     }
 
-    /** An album as seen on a track, with the number of scrobbles counted so far. */
     private static final class Album {
         private final String key;
         private final String title;
@@ -213,13 +187,13 @@ public final class LastFmProvider extends JsonActivityProvider {
                 latest = when;
             }
             if (cover == null) {
-                cover = seenAgain.cover; // the first scrobble may have had no cover; a later one may
+                cover = seenAgain.cover; // o primeiro scrobble pode não ter capa; um posterior pode
             }
         }
 
         CatalogEntry work() {
             return new CatalogEntry(MediaCategory.MUSIC, ProviderId.LASTFM.name(), key, title, null, cover, false,
-                    LinkHints.ofAlbum(artist, name)); // the names address the album's Last.fm page (FR-10a)
+                    LinkHints.ofAlbum(artist, name)); // os nomes endereçam a página do álbum (FR-10a)
         }
     }
 
@@ -238,7 +212,7 @@ public final class LastFmProvider extends JsonActivityProvider {
         return seconds > 0 ? Instant.ofEpochSecond(seconds) : null;
     }
 
-    /** Exact names only: NFKC, lower-case, whitespace collapsed. No transliteration, no "feat." stripping, no fuzziness. */
+    /** Só nomes exatos: NFKC, minúsculas, espaços colapsados; sem transliteração nem aproximação. */
     static String keyOf(String artist, String album) {
         String text = normalize(artist) + "\n" + normalize(album);
         try {
@@ -266,7 +240,6 @@ public final class LastFmProvider extends JsonActivityProvider {
         return value.length() <= max ? value : value.substring(0, max);
     }
 
-    /** The largest usable cover of the sizes Last.fm lists; none when no one is an allowed https image. */
     private static String cover(JsonNode images) {
         Map<String, String> bySize = new LinkedHashMap<>();
         for (JsonNode image : images) {
@@ -283,7 +256,7 @@ public final class LastFmProvider extends JsonActivityProvider {
 
     private static String allowedImage(String raw) {
         if (raw.isEmpty() || raw.length() > MAX_IMAGE_URL || raw.contains(PLACEHOLDER_IMAGE)) {
-            return null; // empty, or the grey star Last.fm sends when there is no cover
+            return null; // vazio, ou a estrela cinza de "sem capa"
         }
         try {
             URI uri = new URI(raw);
@@ -298,12 +271,8 @@ public final class LastFmProvider extends JsonActivityProvider {
         }
     }
 
-    // ---- the request ----
-
-    /** Last.fm sends its errors as JSON, sometimes with a 4xx status: {@code errorCode} is 0 when there is none. */
     private record Answer(int status, JsonNode recent, int errorCode) {
 
-        /** Error 6 (no such user) or 17 (the listening is private): the account is not a public one. */
         boolean noPublicAccount() {
             return errorCode == ERROR_USER_NOT_FOUND || errorCode == ERROR_LOGIN_REQUIRED;
         }
@@ -312,14 +281,14 @@ public final class LastFmProvider extends JsonActivityProvider {
             return status == 200 && errorCode == 0 && recent.isObject();
         }
 
-        /** For the log: only numbers, never text from the response and never the request. */
+        /** Para o log: só números, nunca texto da resposta nem a requisição. */
         String describe() {
             return errorCode != 0 ? "Last.fm error " + errorCode : "HTTP " + status;
         }
     }
 
     private Answer recentTracks(String username, int limit) throws IOException, InterruptedException {
-        // The key is in this URL, so the URL is built here, used once and never logged or put in a message.
+        // a chave está nesta URL: montada aqui, usada uma vez, nunca logada nem posta em mensagem
         Reply reply = get(URI.create(endpoint + "?method=user.getrecenttracks&user="
                 + URLEncoder.encode(username, StandardCharsets.UTF_8) + "&api_key=" + apiKey
                 + "&format=json&limit=" + limit));

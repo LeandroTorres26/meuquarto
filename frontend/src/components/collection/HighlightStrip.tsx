@@ -14,20 +14,15 @@ import {
 import type { Category } from "@/lib/profile-view";
 
 type Props = {
-  /** "Destaques de Animes" / "Destaques". */
   title: string;
-  /** "Animes está cheio". */
   fullTitle: string;
   items: Highlight[];
   limit: number;
-  /** Category of every entry; favorites mix media, so each card needs its own. */
   categoryOf: (item: Highlight) => Category;
   showTags: boolean;
-  /** True while a request of this screen is running: every control is disabled. */
   busy: boolean;
   onReorder: (ids: number[], announcement: string) => void;
   onRemove: (item: Highlight) => void;
-  /** Polite text for screen readers after a move. */
   announcement: string;
 };
 
@@ -44,11 +39,7 @@ function Meter({ count, limit }: { count: number; limit: number }) {
   );
 }
 
-/**
- * The highlights of the open tab, in the order of the wall. Reordering has two ways in: drag and
- * drop (mouse) and the "Mover para antes / depois" buttons (keyboard, touch, screen readers); both
- * end in one onReorder call with the new id order, which the screen saves with PUT /api/highlights/order.
- */
+/** Reordena por arrastar (mouse) ou pelos botões Mover para antes / depois (teclado, toque, leitor de tela). */
 export function HighlightStrip({
   title,
   fullTitle,
@@ -65,7 +56,7 @@ export function HighlightStrip({
   const full = isFull(count, limit);
   const ids = items.map((h) => h.id);
   const list = useRef<HTMLOListElement>(null);
-  /** The button to focus after a move: the list re-renders, but the element must keep the user's place. */
+  /** Botão que recebe o foco após mover: a lista re-renderiza, mas o usuário não pode perder o lugar. */
   const refocus = useRef<{ id: number; direction: -1 | 1 } | null>(null);
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);

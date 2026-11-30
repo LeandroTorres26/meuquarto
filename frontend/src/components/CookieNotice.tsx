@@ -8,15 +8,12 @@ import {
   shouldShowCookieNotice,
 } from "@/lib/cookie-notice";
 
-/**
- * Cookie notice of S1. Essential cookies only, so the only choice is "Entendi". Hidden until the
- * browser has been asked (server and first client render match, no flash for returning visitors).
- */
+/** Escondido até o navegador ser consultado: servidor e 1ª renderização iguais, sem flash. */
 export function CookieNotice({ returnFocusTo }: { returnFocusTo: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // The decision depends on browser-only state, so it can only be made after hydration.
+    // A decisão depende de estado só do navegador: só pode ser tomada após a hidratação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisible(shouldShowCookieNotice(browserStorage(), window.location.search));
   }, []);
@@ -26,7 +23,7 @@ export function CookieNotice({ returnFocusTo }: { returnFocusTo: string }) {
   function dismiss() {
     acknowledgeCookieNotice(browserStorage());
     setVisible(false);
-    // The button is about to disappear: send focus back to the top instead of losing it.
+    // O botão vai sumir: devolve o foco ao topo em vez de perdê-lo.
     document.getElementById(returnFocusTo)?.focus();
   }
 

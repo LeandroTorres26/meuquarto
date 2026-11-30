@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** S14 / FR-02: change password and delete account. */
+/** Troca de senha e exclusão de conta. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -77,7 +77,6 @@ class AccountApiTests {
         assertThat(count("select count(*) from profiles where slug = 'leandro'")).isZero();
         assertThat(count("select count(*) from spring_session where principal_name = 'leandro@example.com'")).isZero();
         mvc.perform(get("/api/auth/me").cookie(session)).andExpect(status().isUnauthorized());
-        // Other accounts are untouched.
         assertThat(count("select count(*) from profiles where slug = 'other'")).isEqualTo(1);
     }
 

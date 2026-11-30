@@ -10,8 +10,8 @@ import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = { title: "Conta, painel do meuquarto" };
 
-// S14 (docs/design/telas/conta.html). proxy.ts already redirects anonymous visitors with a real 307;
-// the check here is the page's own guard. The owner comes from the session, never from the request.
+// O proxy.ts já redireciona anônimos; a checagem aqui é a guarda da própria página.
+// O dono vem da sessão, nunca da requisição.
 async function Account() {
   const session = await getSession();
   if (!session) redirect("/entrar");

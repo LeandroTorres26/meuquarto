@@ -27,20 +27,11 @@ import java.util.regex.Pattern;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-/**
- * Letterboxd, the first leaf of {@link RssActivityProvider} (ADR 0018, hierarchy 1). It inherits the whole
- * algorithm and only says <b>where</b> the feed is ({@link #baseUri}, {@link #feedPath}) and <b>how</b> one
- * {@code <item>} becomes an {@link ActivityEntry} ({@link #toEntry}). {@code final}: nothing extends a leaf.
- * <p>
- * The feed lists the latest diary entries (about 50). The work is the TMDB movie of {@code tmdb:movieId}, so
- * a film added by hand and the same film from the diary are one item (BR-04, ADR 0005). Lists, series and
- * entries without a TMDB id are skipped. A rewatch is another activity, because the date is part of its key.
- */
+/** Primeira folha de RssActivityProvider: só diz onde está o feed (baseUri, feedPath) e como um item vira ActivityEntry (toEntry). */
 public final class LetterboxdProvider extends RssActivityProvider {
 
     static final URI BASE = URI.create("https://letterboxd.com");
 
-    /** The only hosts a poster may come from: Letterboxd's own image CDN and the TMDB one. */
     static final Set<String> IMAGE_HOSTS = Set.of("a.ltrbxd.com", "image.tmdb.org");
 
     private static final String TMDB = "TMDB";
@@ -55,15 +46,11 @@ public final class LetterboxdProvider extends RssActivityProvider {
 
     private final URI base;
 
-    /** What production uses: the real Letterboxd origin. */
     public LetterboxdProvider() {
         this(HttpCatalogProvider.newClient(), BASE, REQUEST_TIMEOUT);
     }
 
-    /**
-     * For tests only (a local stub server). Nothing in the application reads this from configuration or
-     * from a user: the production bean is built with the constructor above.
-     */
+    /** Só para testes (servidor local); o endereço nunca vem de configuração nem do usuário. */
     LetterboxdProvider(HttpClient client, URI base, Duration timeout) {
         super(client, timeout);
         this.base = base;
@@ -79,11 +66,7 @@ public final class LetterboxdProvider extends RssActivityProvider {
         return Set.of(MediaCategory.MOVIE);
     }
 
-    /**
-     * Letterboxd usernames: 2 to 15 characters, letters, digits and underscore. This is the rule observed
-     * on the sign-up form, not a published specification; if it is looser in reality a valid account would
-     * be refused here (safe side), never the other way round. Names are case-insensitive, so we store lowercase.
-     */
+    /** Formato observado no cadastro, não uma especificação publicada; se a realidade for mais frouxa recusamos por segurança, nunca o contrário. */
     @Override
     public List<ValidationRule<String, UsernameProblem>> usernameRules() {
         return UsernameRules.of(2, 15, "[a-z0-9_]+");
@@ -107,12 +90,12 @@ public final class LetterboxdProvider extends RssActivityProvider {
     @Override
     protected Optional<ActivityEntry> toEntry(Element item, String feedQuery) {
         if (!isDiaryEntry(text(item, "guid"))) {
-            return Optional.empty(); // a list, or something that is not a film log
+            return Optional.empty(); // uma lista, ou algo que não é registro de filme
         }
         String movieId = text(item, "movieId");
         String title = text(item, "filmTitle");
         if (!TMDB_ID.matcher(movieId).matches() || Long.parseLong(movieId) <= 0 || title.isEmpty()) {
-            return Optional.empty(); // no TMDB movie (a series has only tvId): cannot be the canonical work
+            return Optional.empty(); // sem filme TMDB (série só tem tvId): não pode ser a obra canônica
         }
         Optional<Instant> when = watchedAt(text(item, "watchedDate"), text(item, "pubDate"));
         if (when.isEmpty()) {
@@ -123,12 +106,10 @@ public final class LetterboxdProvider extends RssActivityProvider {
         return Optional.of(new ActivityEntry(work, ActivityType.FINISHED, when.get()));
     }
 
-    /** Diary entries have a guid {@code letterboxd-review-N} or {@code letterboxd-watch-N}; lists are {@code letterboxd-list-N}. */
     private static boolean isDiaryEntry(String guid) {
         return guid.startsWith("letterboxd-review-") || guid.startsWith("letterboxd-watch-");
     }
 
-    /** The day the film was watched (midnight UTC, stable between syncs); the publication time if the day is missing or broken. */
     private static Optional<Instant> watchedAt(String watchedDate, String pubDate) {
         try {
             return Optional.of(LocalDate.parse(watchedDate).atStartOfDay(ZoneOffset.UTC).toInstant());
@@ -149,7 +130,6 @@ public final class LetterboxdProvider extends RssActivityProvider {
         return null;
     }
 
-    /** The first {@code <img>} of the description if it is an https image on an allowed host; otherwise nothing. */
     private static String poster(String description) {
         Matcher match = IMG_SRC.matcher(bounded(description, MAX_DESCRIPTION));
         if (!match.find()) {
@@ -166,7 +146,6 @@ public final class LetterboxdProvider extends RssActivityProvider {
         }
     }
 
-    /** Text of the first element with this local name, in any namespace; empty when absent. Trimmed. */
     private static String text(Element item, String localName) {
         NodeList found = item.getElementsByTagNameNS(ANY_NAMESPACE, localName);
         return found.getLength() == 0 ? "" : found.item(0).getTextContent().strip();

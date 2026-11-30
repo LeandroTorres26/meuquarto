@@ -1,9 +1,6 @@
-// Profile editor (S6): types, limits and messages. Pure; unit tested.
-
 import { collectionMessage } from "./collection";
 import { slugReasonMessage } from "./auth-errors";
 
-/** GET /api/profile. `themes` are the picker ids in display order. */
 export type OwnProfile = {
   slug: string;
   displayName: string;
@@ -14,11 +11,10 @@ export type OwnProfile = {
 
 export type ProfileChange = { displayName: string; bio: string; slug: string; theme: string };
 
-// Same limits as the backend (DisplayName, Bio); the server is the one that enforces them.
+// Mesmos limites do backend (DisplayName, Bio); quem aplica é o servidor.
 export const NAME_MAX = 40;
 export const BIO_MAX = 160;
 
-/** Names of the themes in the picker (the API sends ids only). */
 export const THEME_LABELS: Record<string, string> = {
   noite: "Noite",
   dia: "Dia",
@@ -26,21 +22,19 @@ export const THEME_LABELS: Record<string, string> = {
   estufa: "Estufa",
 };
 
-/** Characters of a text as the server counts them (code points, so an emoji is one). */
+/** Conta como o servidor: por code points, então um emoji vale um. */
 export const charCount = (text: string): number => Array.from(text).length;
 
 export type EditorField = "name" | "bio" | "slug" | "theme" | "form";
-/** `retry` is true when the same request may well work in a moment (server restarting, connection lost). */
+/** `retry` é true quando repetir o pedido pode funcionar (servidor reiniciando, conexão caiu). */
 export type EditorError = { field: EditorField; message: string; retry?: boolean };
 
-/** Shown for a 5xx without one of our error codes, typically the API restarting behind the proxy. */
 export const SERVER_DOWN: EditorError = {
   field: "form",
   message: "O servidor não respondeu agora. Pode ser só um reinício rápido: tente de novo.",
   retry: true,
 };
 
-/** The browser could not reach the server at all. */
 export const NETWORK_DOWN: EditorError = {
   field: "form",
   message: "Não foi possível falar com o servidor. Confira sua conexão e tente de novo.",
@@ -71,7 +65,6 @@ const BY_CODE: Record<string, EditorError> = {
   SLUG_TAKEN: { field: "slug", message: "Esse endereço já está em uso." },
 };
 
-/** Maps an API error code (plus status and Retry-After) to the field and the pt-BR text. */
 export function profileMessage(
   code: string | undefined,
   status?: number,
@@ -82,5 +75,4 @@ export function profileMessage(
   return { field: "form", message: collectionMessage(code, status, retryAfterSeconds) };
 }
 
-/** Why a slug state coming from the availability check should be shown as an error, in pt-BR. */
 export const slugProblem = (reason: string | null | undefined): string => slugReasonMessage(reason);

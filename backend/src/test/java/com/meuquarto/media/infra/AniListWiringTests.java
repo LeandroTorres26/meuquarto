@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 
-/** The real wiring (no stub): one AniList object, found by both registries. */
+/** A ligação real: um único objeto AniList, achado pelos dois registries. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class AniListWiringTests {
@@ -35,6 +35,6 @@ class AniListWiringTests {
         assertThat(activities.find(ProviderId.ANILIST)).containsSame(bean);
         assertThat(catalogs.forCategory(MediaCategory.ANIME)).containsSame(bean);
         assertThat(catalogs.forCategory(MediaCategory.MANGA)).containsSame(bean);
-        assertThat(catalogs.forCategory(MediaCategory.MOVIE).orElseThrow()).isNotSameAs(bean); // TMDB keeps its categories
+        assertThat(catalogs.forCategory(MediaCategory.MOVIE).orElseThrow()).isNotSameAs(bean);
     }
 }

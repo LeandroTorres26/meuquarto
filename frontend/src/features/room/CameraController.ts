@@ -11,24 +11,18 @@ import {
   type Fit,
 } from "./camera";
 
-/** A label to keep over its object: the id of the object and the 3D point it floats above. */
 export type PinSpec = { id: string; at: Point3 };
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/**
- * Holds the camera outside React state: a drag or a wheel tick changes a few CSS values directly,
- * so a frame never re-renders the scene. React only decides where the camera should go (moveTo,
- * setFit); the easing and the math live in camera.ts. The only DOM it touches are the elements
- * registered by the scene (the world, the two anchors and the label wrappers).
- */
+/** Guarda a câmera fora do estado do React: arrastar ou girar a roda muda valores CSS direto,
+sem renderizar a cena a cada quadro. */
 export class CameraController {
   private shown: Camera = { ...HOME_CAMERA };
   private goal: Camera = { ...HOME_CAMERA };
   private freeArea = { w: 600, h: 400 };
   private raf = 0;
-  /** The un-eased tilt of a mouse drag; softPitch maps it to the real pitch. */
   private raw = PITCH_HOME;
   private world: HTMLElement | null = null;
   private readonly anchors = new Set<HTMLElement>();
@@ -56,12 +50,10 @@ export class CameraController {
     this.apply();
   }
 
-  // ----- the elements it moves -----
   registerWorld = (el: HTMLElement | null) => {
     this.world = el;
     this.apply();
   };
-  /** Ref callback for an anchor element; returns its cleanup. */
   registerAnchor = (el: HTMLElement | null) => {
     if (!el) return;
     this.anchors.add(el);
@@ -79,8 +71,6 @@ export class CameraController {
     }
   };
 
-  // ----- moving -----
-  /** Sets a new target (made legal) and eases there; with reduced motion the camera jumps. */
   moveTo = (to: Partial<Camera>) => {
     this.goal = legalTarget({ ...this.goal, ...to }, this.freeArea);
     if (to.pitch !== undefined) this.raw = to.pitch;
@@ -92,7 +82,6 @@ export class CameraController {
     }
   };
 
-  /** The free area changed (a window resize, a panel opening): refit, easing unless `jump`. */
   setFit(fit: Fit, jump: boolean) {
     this.freeArea = { w: fit.w, h: fit.h };
     const next = { fs: fit.fs, cx: fit.cx, cy: fit.cy };
@@ -105,7 +94,6 @@ export class CameraController {
     }
   }
 
-  /** Direct set, no easing (a finger or the mouse is dragging). */
   setNow(to: Partial<Camera>) {
     this.shown = { ...this.shown, ...to };
     this.goal = { ...this.goal, ...to };

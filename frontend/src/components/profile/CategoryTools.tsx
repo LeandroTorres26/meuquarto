@@ -9,10 +9,8 @@ import type { Category } from "@/lib/profile-view";
 const TYPING_DELAY_MS = 350;
 
 /**
- * Search and sort of the category listing (S18). The state lives in the URL (`?q=&ordem=`), so the
- * server renders each combination and a link can be shared. It is a plain GET form: without
- * JavaScript, Enter in the field and the radios still work through the submit button; with it,
- * typing (after a short pause) and changing the order replace the URL without a history entry.
+ * O estado fica na URL (`?q=&ordem=`): o servidor renderiza cada combinação. É um form GET, então
+ * funciona sem JavaScript; com ele, digitar e mudar a ordem trocam a URL sem entrada no histórico.
  */
 export function CategoryTools({
   slug,
@@ -32,7 +30,7 @@ export function CategoryTools({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const action = listingHref(slug, category, {});
 
-  // The URL changed from outside (back button, "Limpar busca"): follow it.
+  // A URL mudou por fora (voltar, "Limpar busca"): acompanha.
   const [seen, setSeen] = useState({ q, ordem });
   if (seen.q !== q || seen.ordem !== ordem) {
     setSeen({ q, ordem });

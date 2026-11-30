@@ -2,10 +2,7 @@ import Link from "next/link";
 import { NotFoundSessionAction } from "@/components/SessionActions";
 import { ProfileTopBar } from "@/components/profile/ProfileTopBar";
 
-/**
- * S16 (docs/design/telas/404.html). One screen for both 404s: `profile` is an address nobody lives
- * at (unknown, reserved or malformed slug, which the API answers alike), `route` is any other path.
- */
+/** `profile` é um endereço sem dono (slug desconhecido, reservado ou malformado); `route` é qualquer outro caminho. */
 export function NotFoundScreen({ kind }: { kind: "profile" | "route" }) {
   return (
     <div className="page">

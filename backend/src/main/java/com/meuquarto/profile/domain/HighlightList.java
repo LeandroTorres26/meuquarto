@@ -24,14 +24,14 @@ import java.util.Set;
 import org.hibernate.annotations.BatchSize;
 
 /**
- * An ordered list of highlights of one profile: one list per category, plus one with no category,
- * "Favoritos de tudo" (FR-11), which takes items of any category. The list owns the rules (BR-02, BR-07).
+ * Lista ordenada de destaques de um perfil: uma por categoria e uma sem categoria ("Favoritos de tudo"). A
+ * lista é dona das regras BR-02 e BR-07.
  */
 @Entity
 @Table(name = "highlight_lists")
 public class HighlightList {
 
-    /** BR-02: how many highlights each list may hold, the same for every user. */
+    /** BR-02: limite de destaques por lista, igual para todos. */
     public static final int LIMIT = 4;
 
     @Id
@@ -41,7 +41,6 @@ public class HighlightList {
     @Column(name = "profile_id", nullable = false, updatable = false)
     private long profileId;
 
-    /** {@code null} is "Favoritos de tudo". */
     @Enumerated(EnumType.STRING)
     @Column(updatable = false)
     private MediaCategory category;
@@ -53,7 +52,7 @@ public class HighlightList {
     private List<Highlight> highlights = new ArrayList<>();
 
     protected HighlightList() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     private HighlightList(long profileId, MediaCategory category) {
@@ -61,15 +60,13 @@ public class HighlightList {
         this.category = category;
     }
 
-    /** An empty list; {@code category} {@code null} makes it the "Favoritos de tudo" list. */
     public static HighlightList forProfile(long profileId, MediaCategory category) {
         return new HighlightList(profileId, category);
     }
 
     /**
-     * "Destacar": appends the item at the end. The item must be the owner's, visible and, in a category
-     * list, of that category; it can be in the list once (BR-07); and the list cannot grow past the
-     * {@link #LIMIT} (BR-02).
+     * "Destacar": adiciona no fim. O item precisa ser do dono, visível e da categoria da lista; no máximo uma
+     * vez (BR-07) e até LIMIT (BR-02).
      */
     public void highlight(CollectionItem item) {
         if (item.profileId() != profileId) {
@@ -90,7 +87,7 @@ public class HighlightList {
         highlights.add(new Highlight(item.id(), highlights.size()));
     }
 
-    /** "Remover dos destaques": the ones after it move up, so positions stay 0..n-1. */
+    /** Os seguintes sobem uma posição, mantendo 0..n-1. */
     public void unhighlight(long highlightId) {
         boolean removed = highlights.removeIf(h -> h.id() != null && h.id() == highlightId);
         if (!removed) {
@@ -99,7 +96,6 @@ public class HighlightList {
         renumber();
     }
 
-    /** The collection item was hidden or deleted: it leaves the list (nothing happens if it was not there). */
     public void dropItem(long collectionItemId) {
         if (highlights.removeIf(h -> h.collectionItemId() == collectionItemId)) {
             renumber();
@@ -107,8 +103,8 @@ public class HighlightList {
     }
 
     /**
-     * Rewrites the positions to follow {@code orderedIds}, which must be exactly the ids of the
-     * highlights now in the list: none missing, none extra, none repeated.
+     * Reescreve as posições conforme orderedIds, que precisa ser exatamente os ids atuais: sem faltar, sobrar
+     * ou repetir.
      */
     public void reorder(List<Long> orderedIds) {
         Set<Long> current = new HashSet<>();
@@ -139,7 +135,6 @@ public class HighlightList {
         return category;
     }
 
-    /** In order, position 0 first. */
     public List<Highlight> highlights() {
         return Collections.unmodifiableList(highlights);
     }

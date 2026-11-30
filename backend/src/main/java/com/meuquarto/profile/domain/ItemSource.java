@@ -4,10 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.Instant;
 
-/**
- * Why an item is in a collection: added by hand ({@link #MANUAL}) or seen by a sync of one provider.
- * A value object: two sources are the same when all fields match.
- */
+/** Por que um item está na coleção: adicionado à mão ou visto por um sync de um provedor. Objeto de valor. */
 @Embeddable
 public record ItemSource(
         @Column(name = "source", nullable = false, updatable = false, length = 32) String source,
@@ -20,7 +17,7 @@ public record ItemSource(
         return new ItemSource(MANUAL, null, now);
     }
 
-    /** {@code provider} is the platform name, e.g. {@code LETTERBOXD}; it can never be the manual marker. */
+    /** provider nunca pode ser o marcador manual. */
     public static ItemSource synced(String provider, Long linkedAccountId, Instant now) {
         if (provider == null || provider.isBlank() || MANUAL.equals(provider)) {
             throw new IllegalArgumentException("A sync source needs a provider name other than " + MANUAL);

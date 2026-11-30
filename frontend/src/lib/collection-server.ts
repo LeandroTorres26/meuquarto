@@ -6,7 +6,7 @@ import type { NowEntry } from "@/lib/now";
 import type { OwnProfile } from "@/lib/profile-editor";
 import type { Category, PublicProfileData } from "@/lib/profile-view";
 
-/** GET `path` on the API as the signed-in owner: session cookie forwarded. Null on any failure. */
+/** GET como dono logado: reenvia o cookie de sessão. Null se falhar. */
 async function getAsOwner<T>(path: string): Promise<T | null> {
   const cookie = (await cookies()).toString();
   try {
@@ -26,26 +26,18 @@ async function getAsOwner<T>(path: string): Promise<T | null> {
   }
 }
 
-/** Server components: the owner's highlight lists (GET /api/highlights). Null when the API cannot answer. */
 export const fetchHighlights = () => getAsOwner<HighlightOverview>("/api/highlights");
 
-/** Server components: the owner's "Agora" state, one entry per category (GET /api/now). */
 export const fetchNow = () => getAsOwner<NowEntry[]>("/api/now");
 
-/** Server components: the owner's editable profile (GET /api/profile). */
 export const fetchOwnProfile = () => getAsOwner<OwnProfile>("/api/profile");
 
-/** Server components: the first page of one category's collection, newest first. */
 export const fetchCollectionPage = (category: Category) =>
   getAsOwner<CollectionPage>(
     collectionQuery({ category, sort: "recentes", page: 0, includeHidden: false }),
   );
 
-/**
- * The favorites list does not say which category each work is (the highlight response has none), but
- * the public profile does and `ref` is the collection item id. Used only to give favorites their
- * medium's shape; null (or a missing id) falls back to the poster shape.
- */
+/** A lista de favoritos não traz a categoria; o perfil público traz, e `ref` é o id do item. */
 export async function fetchFavoriteCategories(slug: string): Promise<Record<number, Category>> {
   try {
     const res = await fetch(`${apiUrl()}/api/public/profiles/${encodeURIComponent(slug)}`, {

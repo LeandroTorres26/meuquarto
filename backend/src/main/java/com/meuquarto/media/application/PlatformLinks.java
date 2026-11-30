@@ -7,11 +7,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The linked platforms of a profile as the public sees them (FR-12a, ADR 0023): the platform and the
- * link to the profile there, in the fixed platform order. The URL is built from the stored username and
- * a fixed template, so the public page never links to anything a user typed. Read only, local data.
- */
+/** Links dos perfis vinculados para a página pública, montados do usuário guardado e de modelo fixo. Só leitura, dados locais. */
 @Service
 public class PlatformLinks {
 
@@ -21,7 +17,6 @@ public class PlatformLinks {
         this.accounts = accounts;
     }
 
-    /** {@code platform} is the platform id (such as {@code LETTERBOXD}), so callers need nothing from the domain. */
     public record PlatformLink(String platform, String url) {}
 
     @Transactional(readOnly = true)

@@ -3,7 +3,6 @@ import type { OwnerSlug } from "@/components/SessionActions";
 import { FooterInvite } from "@/components/SessionSlots";
 import { TmdbLogo } from "./TmdbLogo";
 
-/** Attribution required by the data providers (ADR 0010) and the invitation to make one's own. */
 export function ProfileFooter({ ownerSlug }: { ownerSlug?: OwnerSlug }) {
   return (
     <footer className="footer">

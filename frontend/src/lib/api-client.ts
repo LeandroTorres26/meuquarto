@@ -1,5 +1,4 @@
-// Browser-side API client. Talks only to this origin (/api/*, proxied to the backend by proxy.ts),
-// so it needs no API address and holds no secrets.
+// Cliente da API no navegador: só fala com esta origem (/api/*), sem segredos.
 
 import { catalogSearchPath } from "./collection";
 import type {
@@ -27,7 +26,6 @@ export class ApiError extends Error {
 
 export type ClientDeps = {
   fetch: typeof fetch;
-  /** Value of a cookie readable from JavaScript, or undefined. */
   getCookie: (name: string) => string | undefined;
 };
 
@@ -45,7 +43,6 @@ const defaultDeps = (): ClientDeps => ({
 const CSRF_COOKIE = "XSRF-TOKEN";
 const CSRF_HEADER = "X-XSRF-TOKEN";
 
-/** The CSRF token, fetching GET /api/auth/csrf first when the cookie is not there yet (or `refresh`). */
 export async function ensureCsrfToken(deps: ClientDeps, refresh = false): Promise<string> {
   const existing = refresh ? undefined : deps.getCookie(CSRF_COOKIE);
   if (existing) return existing;
@@ -62,7 +59,7 @@ async function toError(res: Response): Promise<ApiError> {
     const body: { error?: unknown } = await res.json();
     if (typeof body.error === "string") code = body.error;
   } catch {
-    // no JSON body
+    // sem corpo JSON
   }
   const retry = Number(res.headers.get("Retry-After"));
   return new ApiError(res.status, code, Number.isFinite(retry) && retry > 0 ? retry : undefined);
@@ -70,7 +67,7 @@ async function toError(res: Response): Promise<ApiError> {
 
 type Method = "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** A state-changing request with the CSRF header. Retries once with a fresh token if the API answers 403. */
+/** Tenta de novo uma vez com token novo se a API responder 403 (CSRF). */
 async function sendRaw<T>(
   method: Method,
   path: string,
@@ -79,7 +76,7 @@ async function sendRaw<T>(
 ): Promise<{ status: number; data: T }> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await ensureCsrfToken(deps, attempt > 0);
-    // FormData sets its own multipart Content-Type (with the boundary); JSON bodies set theirs.
+    // FormData define o próprio Content-Type (com o boundary)
     const isForm = typeof FormData !== "undefined" && body instanceof FormData;
     const res = await deps.fetch(path, {
       method,
@@ -108,28 +105,24 @@ const sendJson = async <T>(
   deps: ClientDeps,
 ): Promise<T> => (await sendRaw<T>(method, path, body, deps)).data;
 
-/** POST JSON with the CSRF header. Retries once with a fresh token if the API answers 403. */
 export const postJson = <T = void>(
   path: string,
   body?: unknown,
   deps: ClientDeps = defaultDeps(),
 ): Promise<T> => sendJson<T>("POST", path, body, deps);
 
-/** PUT JSON with the CSRF header (same retry as postJson). */
 export const putJson = <T = void>(
   path: string,
   body?: unknown,
   deps: ClientDeps = defaultDeps(),
 ): Promise<T> => sendJson<T>("PUT", path, body, deps);
 
-/** PATCH JSON with the CSRF header (same retry as postJson). */
 export const patchJson = <T = void>(
   path: string,
   body?: unknown,
   deps: ClientDeps = defaultDeps(),
 ): Promise<T> => sendJson<T>("PATCH", path, body, deps);
 
-/** DELETE with the CSRF header (same retry as postJson). */
 export const deleteRequest = (path: string, deps: ClientDeps = defaultDeps()): Promise<void> =>
   sendJson<void>("DELETE", path, undefined, deps);
 
@@ -166,14 +159,12 @@ export const unlinkAccount = (id: number) =>
 export const syncAccount = (id: number) =>
   postJson<SyncResult>(`/api/linked-accounts/${encodeURIComponent(String(id))}/sync`);
 
-// Collection, highlights and catalog (S7, S8). Ids are numbers from our own API; they still go through
-// encodeURIComponent like every path segment.
 const seg = (id: number) => encodeURIComponent(String(id));
 
 export const searchCatalog = (category: Category, term: string, deps?: ClientDeps) =>
   getJson<CatalogSearch>(catalogSearchPath(category, term), deps);
 
-/** `created` is false when the work was already in the collection (the API answers 200 instead of 201). */
+/** `created` é false quando a obra já estava na coleção (a API responde 200). */
 export async function addToCollection(
   input: { category: Category; externalId: string },
   deps: ClientDeps = defaultDeps(),
@@ -198,7 +189,6 @@ export const removeHighlight = (id: number) => deleteRequest(`/api/highlights/${
 export const reorderHighlights = (input: { category: Category | null; ids: number[] }) =>
   putJson<HighlightList>("/api/highlights/order", input);
 
-// "Agora" (S10). One endpoint changes a category: automatic, pinned to a collection item, or hidden.
 export const getNow = (deps?: ClientDeps) => getJson<NowEntry[]>("/api/now", deps);
 export const changeNow = (category: Category, mode: NowMode, collectionItemId?: number) =>
   putJson<NowEntry>(`/api/now/${encodeURIComponent(category)}`, {
@@ -206,6 +196,5 @@ export const changeNow = (category: Category, mode: NowMode, collectionItemId?: 
     ...(collectionItemId === undefined ? {} : { collectionItemId }),
   });
 
-// Profile editor (S6). Name, bio, slug and theme (no photo in the P2).
 export const getOwnProfile = (deps?: ClientDeps) => getJson<OwnProfile>("/api/profile", deps);
 export const saveProfile = (change: ProfileChange) => putJson<OwnProfile>("/api/profile", change);

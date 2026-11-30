@@ -14,7 +14,7 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
 
     Optional<CollectionItem> findByProfileIdAndMediaItemId(long profileId, long mediaItemId);
 
-    /** Filtering by the profile here is what makes someone else's item look like a missing one. */
+    /** Filtrar pelo perfil aqui faz o item de outro dono parecer inexistente. */
     Optional<CollectionItem> findByIdAndProfileId(long id, long profileId);
 
     @Query("""
@@ -24,14 +24,12 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     Page<CollectionItem> findPage(@Param("profileId") long profileId, @Param("category") MediaCategory category,
             @Param("includeHidden") boolean includeHidden, Pageable pageable);
 
-    /** Every item of the profile that one linked account brought (FR-16). */
     @Query("""
             select distinct i from CollectionItem i join i.sources s
             where i.profileId = :profileId and s.linkedAccountId = :accountId
             """)
     List<CollectionItem> findFromAccount(@Param("profileId") long profileId, @Param("accountId") long accountId);
 
-    /** Only the ids, for sorts that depend on media metadata (title, year) and are resolved by the media module. */
     @Query("""
             select new com.meuquarto.profile.infra.ItemRef(i.id, i.mediaItemId) from CollectionItem i
             where i.profileId = :profileId and i.category = :category and (:includeHidden = true or i.hidden = false)
@@ -39,7 +37,6 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     List<ItemRef> findRefs(@Param("profileId") long profileId, @Param("category") MediaCategory category,
             @Param("includeHidden") boolean includeHidden);
 
-    /** Every visible item of the profile, most recent activity first; what the public read model is built from. */
     @Query("""
             select new com.meuquarto.profile.infra.VisibleRef(i.id, i.mediaItemId, i.category) from CollectionItem i
             where i.profileId = :profileId and i.hidden = false
@@ -47,10 +44,6 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
             """)
     List<VisibleRef> findVisibleRefs(@Param("profileId") long profileId);
 
-    /**
-     * The most recently active visible items of one category that a sync brought (at least one source other
-     * than MANUAL); "Agora" picks the first of them it may show (BR-06).
-     */
     @Query("""
             select i from CollectionItem i
             where i.profileId = :profileId and i.category = :category and i.hidden = false
@@ -60,7 +53,6 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     List<CollectionItem> findVisibleSynced(@Param("profileId") long profileId,
             @Param("category") MediaCategory category, Pageable pageable);
 
-    /** The visible items of one category, most recent activity first (index: profile_id, category, last_activity_at). */
     @Query("""
             select new com.meuquarto.profile.infra.VisibleRef(i.id, i.mediaItemId, i.category) from CollectionItem i
             where i.profileId = :profileId and i.category = :category and i.hidden = false

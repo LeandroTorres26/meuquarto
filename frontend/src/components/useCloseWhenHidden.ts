@@ -3,10 +3,8 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /**
- * Closes a modal <dialog> when its page is left. Next.js keeps visited pages in the document, hidden
- * (Activity), instead of unmounting them: a dialog left open there would keep the next page inert and
- * its scroll locked (site.css `html:has(dialog.dialog[open])`). The dialog's own open effect shows it
- * again if the page comes back with it still open.
+ * Fecha o <dialog> modal quando a página sai: o Next guarda as páginas visitadas escondidas (Activity)
+ * e um diálogo aberto deixaria a próxima página inerte e sem rolagem.
  */
 export function useCloseWhenHidden(dialog: RefObject<HTMLDialogElement | null>) {
   useLayoutEffect(() => {

@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** BR-04 against a real PostgreSQL: the same canonical key never creates two rows. */
+/** BR-04 com PostgreSQL real: a mesma chave canônica nunca cria duas linhas. */
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, MediaSnapshotsTests.FakeCatalogs.class})
 class MediaSnapshotsTests {
@@ -117,8 +117,6 @@ class MediaSnapshotsTests {
 
         assertThat(rows()).isEqualTo(1);
     }
-
-    // --- BR-04: the canonical catalog owns the metadata ---
 
     private static final String TMDB_IMAGE = "https://image.tmdb.org/t/p/w342/a.jpg";
 
@@ -211,8 +209,6 @@ class MediaSnapshotsTests {
         assertThat(jdbc.queryForObject("select title from media_items", String.class)).isEqualTo("Matrix (pt-BR)");
     }
 
-    // --- FR-10a: the ids and names that only a link needs ---
-
     private static CatalogEntry anime(String title, LinkHints hints) {
         return new CatalogEntry(MediaCategory.ANIME, "ANILIST", "154587", title, 2023, null, false, hints);
     }
@@ -231,7 +227,7 @@ class MediaSnapshotsTests {
 
     @Test
     void aWorkSavedBeforeMalIdsExistedGetsItOnTheNextSyncOrCatalogRead() {
-        snapshots.snapshot(anime("Frieren", LinkHints.NONE)); // a row from before this column
+        snapshots.snapshot(anime("Frieren", LinkHints.NONE));
         assertThat(malId()).isNull();
 
         snapshots.snapshot(anime("Frieren", LinkHints.ofMalId(52991)), MetadataSource.activity(ProviderId.ANILIST));
@@ -291,7 +287,7 @@ class MediaSnapshotsTests {
         snapshots.snapshot(new CatalogEntry(MediaCategory.MUSIC, "DEEZER", "302127", "Discovery", 2001, null, false));
 
         assertThat(jdbc.queryForObject("select title || '/' || music_artist from media_items", String.class))
-                .isEqualTo("Discovery/Daft Punk"); // the later read without hints did not erase the artist
+                .isEqualTo("Discovery/Daft Punk");
     }
 
     @Test
@@ -344,7 +340,7 @@ class MediaSnapshotsTests {
         assertThatThrownBy(() -> jdbc.update(
                 "insert into media_external_ids (media_item_id, provider, external_id) values (?, 'LETTERBOXD', 'x')", id))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        jdbc.update("delete from media_items"); // cascades
+        jdbc.update("delete from media_items");
         assertThat(jdbc.queryForObject("select count(*) from media_external_ids", Integer.class)).isZero();
     }
 }

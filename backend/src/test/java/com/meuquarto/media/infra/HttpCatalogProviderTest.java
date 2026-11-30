@@ -23,10 +23,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** The template method of the abstract class, exercised through a tiny subclass and a local stub server. */
+/** O template method da classe abstrata, por uma subclasse mínima e um stub local. */
 class HttpCatalogProviderTest {
 
-    /** Smallest possible leaf: the body of the response is the title. */
+    /** Menor folha possível: o corpo da resposta é o título. */
     private static final class EchoCatalog extends HttpCatalogProvider {
 
         final String base;
@@ -124,7 +124,6 @@ class HttpCatalogProviderTest {
                 exchange.sendResponseHeaders(status.get(), bytes.length);
                 exchange.getResponseBody().write(bytes);
             } catch (IOException clientGaveUp) {
-                // the timeout test closes the connection first
             } finally {
                 exchange.close();
             }
@@ -147,7 +146,7 @@ class HttpCatalogProviderTest {
         List<CatalogEntry> results = catalog().search(MediaCategory.BOOK, "dune");
 
         assertThat(results).extracting(CatalogEntry::title).containsExactly("hello");
-        assertThat(sentHeader.get()).isEqualTo("yes"); // the authorize hook ran
+        assertThat(sentHeader.get()).isEqualTo("yes");
     }
 
     @Test

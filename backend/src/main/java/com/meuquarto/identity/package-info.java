@@ -1,6 +1,2 @@
-/**
- * Accounts, authentication, sessions and account settings.
- * <p>
- * Module boundary: other modules use only this module's public API, never its tables or repositories (ADR 0001).
- */
+/** Contas, autenticação, sessões e configurações da conta. */
 package com.meuquarto.identity;

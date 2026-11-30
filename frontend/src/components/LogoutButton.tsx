@@ -6,7 +6,7 @@ import { useState } from "react";
 import { logOut } from "@/lib/api-client";
 import { forgetTheme } from "@/lib/theme";
 
-/** Sign out: POST with CSRF, then back to S3 and a refresh so no signed-in page is kept. */
+/** POST com CSRF, depois volta ao login e faz refresh para não guardar página logada. */
 export function LogoutButton() {
   const router = useRouter();
   const [sending, setSending] = useState(false);

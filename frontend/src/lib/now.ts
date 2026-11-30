@@ -2,11 +2,9 @@ import { relativeTimePtBr } from "./linked-accounts";
 import { collectionMessage } from "./collection";
 import { CATEGORY_META, sourceName, type Category } from "./profile-view";
 
-// "Agora" (S10 and the block on S4): pure helpers. No React, no fetch; unit tested.
-
 export type NowMode = "AUTOMATIC" | "PINNED" | "HIDDEN";
 
-/** The item the profile shows for a category. `source` is "MANUAL" for a pin, else the platform. */
+/** `source` é "MANUAL" num item fixado, senão a plataforma. */
 export type NowShown = {
   collectionItemId: number;
   title: string;
@@ -17,19 +15,15 @@ export type NowShown = {
   at: string | null;
 };
 
-/** GET /api/now: one entry per category, in the API's order. */
 export type NowEntry = {
   category: Category;
   mode: NowMode;
-  /** False where no platform feeds the category (Séries, games). */
   automaticAvailable: boolean;
-  /** What the profile shows now, or null (hidden, or nothing synced yet). */
   shown: NowShown | null;
 };
 
 export const MANUAL_SOURCE = "MANUAL";
 
-/** NowCard verbs (docs/design-system/components/NowCard/README.md). */
 export const NOW_VERB: Record<Category, string> = {
   MOVIE: "Assistindo",
   SERIES: "Assistindo",
@@ -40,7 +34,6 @@ export const NOW_VERB: Record<Category, string> = {
   MUSIC: "Ouvindo",
 };
 
-/** The platform that feeds a category automatically, for "Conecte o …". Séries and games have none. */
 export const AUTO_PLATFORM: Record<Category, string | null> = {
   MOVIE: "LETTERBOXD",
   SERIES: null,
@@ -51,7 +44,6 @@ export const AUTO_PLATFORM: Record<Category, string | null> = {
   MUSIC: "LASTFM",
 };
 
-/** Status line of a NowCard: "Letterboxd, há 2 dias" for a sync, "Escolhido por você" for a pin. */
 export function nowStatus(source: string, at: string | null, now: number): string {
   if (source === MANUAL_SOURCE) return "Escolhido por você";
   const name = sourceName(source);
@@ -61,11 +53,9 @@ export function nowStatus(source: string, at: string | null, now: number): strin
 
 export type EntryCaption = {
   text: string;
-  /** Platform to offer linking ("Conecte o Goodreads"), when the automatic mode has nothing to show. */
   connect?: string;
 };
 
-/** The line under the item in S10 (docs/design/telas/painel-agora.html). */
 export function entryCaption(entry: NowEntry): EntryCaption {
   if (entry.mode === "HIDDEN") return { text: "Escondido no perfil." };
   if (entry.mode === "PINNED") {
@@ -88,11 +78,9 @@ export function entryCaption(entry: NowEntry): EntryCaption {
   };
 }
 
-/** Text of S10's "Escolher" picker toggle for the current mode. */
 export const pickerLabel = (entry: NowEntry): string =>
   entry.mode === "PINNED" ? "Trocar obra" : "Escolher obra";
 
-/** Error codes of PUT /api/now/{category}, in pt-BR; anything else falls back to the collection messages. */
 const MESSAGES: Record<string, string> = {
   NOT_IN_COLLECTION: "Essa obra não está mais na sua coleção. Atualizamos a lista.",
   ITEM_HIDDEN: "Obras ocultas não podem ficar no Agora. Mostre a obra primeiro.",
@@ -109,7 +97,6 @@ export function nowMessage(
   return collectionMessage(code, status, retryAfterSeconds);
 }
 
-/** Replaces one category's entry in the list (the PUT answers with the new state of that category). */
 export function withEntry(entries: NowEntry[], saved: NowEntry): NowEntry[] {
   return entries.map((entry) => (entry.category === saved.category ? saved : entry));
 }

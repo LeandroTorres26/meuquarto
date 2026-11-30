@@ -12,11 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * A local stand-in for Twitch's token endpoint ({@code /oauth2/token}) and IGDB's {@code /v4/games}.
- * It hands out a new random token on every token request and, on the games endpoint, answers 401 to any
- * token it does not currently consider valid. Nothing here touches the network.
- */
+/** Stub local do token da Twitch e do /v4/games do IGDB: responde 401 a qualquer token que não considere válido. */
 final class IgdbStub implements AutoCloseable {
 
     record GamesRequest(String method, String clientId, String authorization, String contentType, String body) {}
@@ -28,9 +24,7 @@ final class IgdbStub implements AutoCloseable {
     volatile int gamesStatus = 200;
     volatile int tokenStatus = 200;
     volatile long expiresIn = 3600;
-    /** The only token the games endpoint accepts; replaced by every token request. */
     volatile String validToken = "";
-    /** When set, the games endpoint ignores {@link #validToken} and rejects everything with 401. */
     volatile boolean rejectAll = false;
 
     private final HttpServer server;

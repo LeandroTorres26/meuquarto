@@ -5,15 +5,9 @@ import { CategoryTag } from "./CategoryTag";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { PlatformLinks } from "./PlatformLinks";
 
-/** Public host shown in the address line; the copy button uses the real origin of the page. */
 const PUBLIC_HOST = "meuquarto.com.br";
 
-/**
- * ProfileHeader (design system): taped polaroid with the initial of the name (there are no profile photos in the P2),
- * slug, name and bio. The handwritten tagline of the prototype is not built: the profile has no
- * data for it (docs/data-model.md). The stickers show how many works each category holds. "Ver quarto"
- * opens the room (S5); it is not prefetched, so the profile never pays for the room.
- */
+/** "Ver quarto" não usa prefetch, para o perfil nunca pagar pela sala. */
 export function ProfileHeader({ profile }: { profile: PublicProfileData }) {
   const sections = visibleSections(profile.categories);
   return (

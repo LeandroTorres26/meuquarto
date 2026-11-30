@@ -12,11 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The signed-in owner's profile editor (S6, FR-05). Every route needs a session; the profile is always the
- * session user's, there is no id in the path or the body. The Bean Validation limits only bound the input;
- * the exact rules (lengths, slug, theme) live in the domain.
- */
+/** Editor de perfil do dono logado: o perfil é sempre o da sessão, sem id na rota nem no corpo. */
 @RestController
 @RequestMapping("/api/profile")
 public class ProfileController {
@@ -32,7 +28,6 @@ public class ProfileController {
         return ProfileResponse.of(editor.view(userId));
     }
 
-    /** Replaces name, bio, slug and theme. */
     @PutMapping
     public ProfileResponse update(@CurrentUserId long userId, @Valid @RequestBody UpdateRequest body) {
         return ProfileResponse.of(editor.update(userId, body.displayName(), body.bio(), body.slug(), body.theme()));
@@ -44,7 +39,6 @@ public class ProfileController {
             @NotNull @Size(max = 64) String slug,
             @NotNull @Size(max = 30) String theme) {}
 
-    /** {@code themes} are the picker ids, in display order. */
     public record ProfileResponse(String slug, String displayName, String bio, String theme,
             List<String> themes) {
 

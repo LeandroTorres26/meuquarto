@@ -24,12 +24,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The signed-in owner's linked accounts (FR-12, FR-14, FR-16). Every route needs a session; the owner comes from it. */
+/** Contas vinculadas do dono logado; toda rota exige sessão e o dono vem dela. */
 @RestController
 @RequestMapping("/api/linked-accounts")
 public class LinkedAccountController {
 
-    /** Longer than any platform username; it only bounds the body before the platform rules run. */
+    /** Só limita o corpo antes das regras da plataforma. */
     private static final int MAX_USERNAME = 100;
 
     private final LinkedAccounts linkedAccounts;
@@ -45,7 +45,6 @@ public class LinkedAccountController {
         return linkedAccounts.list(userId).stream().map(AccountResponse::of).toList();
     }
 
-    /** Which syncing platforms can be linked now. Private like the rest: it is a screen of the signed-in panel. */
     @GetMapping("/providers")
     public List<ProviderResponse> providers() {
         return linkedAccounts.availability().stream()
@@ -64,11 +63,7 @@ public class LinkedAccountController {
         linkedAccounts.unlink(userId, id);
     }
 
-    /**
-     * "Sincronizar agora" (BR-03). Synchronous: it answers when the run ends. 429 {@code SYNC_COOLDOWN}
-     * with Retry-After when the account was synced in the last 15 minutes; 404 for an account that is not
-     * the caller's. A platform failure is a normal 200 with {@code status: FAILED} and an error code.
-     */
+    /** BR-03: síncrono. 429 SYNC_COOLDOWN com Retry-After; 404 se a conta não for do usuário; falha da plataforma é 200 com status FAILED. */
     @PostMapping("/{id}/sync")
     public SyncResponse syncNow(@CurrentUserId long userId, @PathVariable long id) {
         return SyncResponse.of(sync.syncNow(userId, id));
@@ -78,10 +73,7 @@ public class LinkedAccountController {
 
     public record LinkRequest(@NotNull ProviderId provider, @NotBlank @Size(max = MAX_USERNAME) String username) {}
 
-    /**
-     * {@code profileUrl} is built by the server from the fixed template of the platform (ADR 0023), never
-     * from user input. {@code syncs} is false for a link-only platform: it has no sync status or button.
-     */
+    /** profileUrl é montado pelo servidor a partir do modelo fixo, nunca de entrada do usuário. */
     public record AccountResponse(long id, ProviderId provider, String username, String profileUrl, boolean syncs,
             LinkStatus status, Instant lastSyncedAt, String lastError, Instant nextManualSyncAt) {
 

@@ -34,7 +34,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** The collection API against a real PostgreSQL, with a fake catalog behind the registry (no real provider). */
+/** A API da coleção com PostgreSQL real e um catálogo falso no registry. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CollectionApiTests.FakeCatalogs.class})
@@ -42,7 +42,6 @@ class CollectionApiTests {
 
     private static final String PASSWORD = "cavalo bateria grampo";
 
-    /** MOVIE catalog: 1 Zebra (2001), 2 Alpha (1999), 3 Mid (no year), 99 adult. Other categories are not served. */
     private static final Map<String, CatalogEntry> WORKS = Map.of(
             "1", entry("1", "Zebra", 2001, false),
             "2", entry("2", "Alpha", 1999, false),
@@ -132,7 +131,6 @@ class CollectionApiTests {
         return mvc.perform(request);
     }
 
-    /** Pretends a sync brought the work in, the way the sync code will (provider + linked account). */
     private void markAsSynced(long itemId) {
         long profileId = jdbc.queryForObject("select profile_id from collection_items where id = ?", Long.class, itemId);
         jdbc.update("insert into linked_accounts (profile_id, provider, username) values (?, 'LETTERBOXD', 'someone') on conflict do nothing", profileId);
@@ -140,15 +138,12 @@ class CollectionApiTests {
         jdbc.update("insert into collection_item_sources (collection_item_id, source, linked_account_id) values (?, 'LETTERBOXD', ?)", itemId, accountId);
     }
 
-    /** Asserts the titles of the page, in order. */
     private static ResultMatcher titles(String... expected) {
         return result -> {
             List<String> actual = JsonPath.read(result.getResponse().getContentAsString(), "$.items[*].media.title");
             org.assertj.core.api.Assertions.assertThat(actual).containsExactly(expected);
         };
     }
-
-    // --- add ---
 
     @Test
     void addingSnapshotsTheWorkFromTheCatalogAndReturnsTheItem() throws Exception {
@@ -237,8 +232,6 @@ class CollectionApiTests {
         change(post("/api/collection"), session, "{}").andExpect(status().isBadRequest());
     }
 
-    // --- list ---
-
     @Test
     void listSortsByRecentTitleAndYear() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -312,8 +305,6 @@ class CollectionApiTests {
         list(bia, "sort", "title").andExpect(jsonPath("$.items[0].media.title").value("Alpha"));
     }
 
-    // --- update ---
-
     @Test
     void noteCanBeSetReplacedAndCleared() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -363,8 +354,6 @@ class CollectionApiTests {
         change(patch("/api/collection/" + id), session, "{\"hidden\":false}").andExpect(jsonPath("$.hidden").value(false));
     }
 
-    // --- remove ---
-
     @Test
     void manualItemsCanBeDeleted() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -391,8 +380,6 @@ class CollectionApiTests {
         change(patch("/api/collection/" + id), session, "{\"hidden\":true}").andExpect(status().isOk());
         list(session).andExpect(jsonPath("$.total").value(0));
     }
-
-    // --- authorization ---
 
     @Test
     void anonymousVisitorsAreRejectedOnEveryEndpoint() throws Exception {

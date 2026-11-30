@@ -28,11 +28,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * The owner's collection (FR-08 to FR-10). The owner is always identified by the caller from the
- * session; an item id that is not the owner's behaves exactly like one that does not exist.
- * Metadata comes from the media module (snapshot on add, summaries on read), never from the request.
- */
+/** Coleção do dono. Item de outro dono se comporta como item inexistente. */
 @Service
 public class ProfileCollection {
 
@@ -60,9 +56,8 @@ public class ProfileCollection {
     }
 
     /**
-     * Adds a work by hand. The catalog call (slow, outside our control) happens before the database
-     * transaction opens. Adding a work that is already there returns the existing item (BR-07) and,
-     * if it was hidden, shows it again.
+     * O catálogo (lento e externo) é chamado antes de abrir a transação. Adicionar obra já existente devolve o
+     * item (BR-07).
      */
     public AddResult add(long userId, MediaCategory category, String externalId) {
         long profileId = profileIdOf(userId);
@@ -84,7 +79,6 @@ public class ProfileCollection {
         });
     }
 
-    /** Same as the overload below, with "now" as the activity time. */
     @Transactional
     public void recordSyncedItem(long profileId, MediaCategory category, long mediaItemId, String provider,
             Long linkedAccountId) {
@@ -92,9 +86,8 @@ public class ProfileCollection {
     }
 
     /**
-     * What a sync calls for each work it finds (BR-10): a new item is created visible; an existing one
-     * only gets the source and the activity time (the later of the two, so repeating a run changes
-     * nothing). A hidden item stays hidden (FR-09).
+     * Usado pelo sync (BR-10): item novo nasce visível; existente só atualiza fonte e atividade (o maior
+     * tempo, então repetir não muda nada). Oculto continua oculto.
      */
     @Transactional
     public void recordSyncedItem(long profileId, MediaCategory category, long mediaItemId, String provider,
@@ -112,8 +105,8 @@ public class ProfileCollection {
     }
 
     /**
-     * FR-16, called when the owner unlinks an account: the items it brought leave the collection, except
-     * highlighted or noted ones, which become manual. Runs inside the unlink transaction.
+     * FR-16: ao desvincular a conta saem os itens que ela trouxe, exceto os destacados ou com nota, que viram
+     * manuais.
      */
     @Transactional
     public void releaseLinkedAccount(long profileId, long linkedAccountId) {
@@ -130,7 +123,6 @@ public class ProfileCollection {
         items.flush();
     }
 
-    /** One page of a category. Hidden items are listed only when the owner asks for them. */
     @Transactional(readOnly = true)
     public Listing list(long userId, MediaCategory category, CollectionSort sort, int page, int size,
             boolean includeHidden) {
@@ -143,7 +135,7 @@ public class ProfileCollection {
                     PageRequest.of(page, size, Sort.by(Sort.Order.desc("lastActivityAt"), Sort.Order.desc("id"))));
             return new Listing(views(result.getContent()), page, size, result.getTotalElements());
         }
-        // Title and year live in the media module: it orders the ids, we cut the page and load only that page.
+        // Título e ano ficam no media: ele ordena os ids, aqui só se corta a página.
         List<ItemRef> refs = items.findRefs(profileId, category, includeHidden);
         Map<Long, Long> itemIdByMediaId = new HashMap<>();
         refs.forEach(ref -> itemIdByMediaId.put(ref.mediaItemId(), ref.itemId()));
@@ -158,7 +150,6 @@ public class ProfileCollection {
         return new Listing(views(pageItems), page, size, orderedItemIds.size());
     }
 
-    /** Changes the note and/or the hidden flag; a field left {@code null} is not touched (an empty note clears it). */
     @Transactional
     public ItemView update(long userId, long itemId, String note, Boolean hidden) {
         if (note == null && hidden == null) {
@@ -180,7 +171,7 @@ public class ProfileCollection {
         return view(items.saveAndFlush(item));
     }
 
-    /** FR-09: only manual-only items are deleted; the rule is the item's own. */
+    /** FR-09: só item exclusivamente manual pode ser apagado. */
     @Transactional
     public void remove(long userId, long itemId) {
         CollectionItem item = ownedItem(userId, itemId);
@@ -189,17 +180,14 @@ public class ProfileCollection {
         items.delete(item);
     }
 
-    /**
-     * A hidden or deleted item leaves every highlight list (ADR 0011) and the lists close the gap.
-     * Flushed here so the highlight rows are gone before the item itself is deleted.
-     */
+    /** Item oculto ou apagado sai dos destaques; flush antes para as linhas dos destaques sumirem antes do item. */
     private void leaveHighlights(CollectionItem item) {
         List<HighlightList> containing = highlightLists.findContainingItem(item.id(), item.profileId());
         containing.forEach(list -> list.dropItem(item.id()));
         highlightLists.saveAllAndFlush(containing);
     }
 
-    /** A hidden item cannot stay pinned in "Agora": that category goes back to automatic (BR-06). */
+    /** BR-06: item oculto não pode ficar fixado no "Agora"; a categoria volta ao automático. */
     private void leaveNow(CollectionItem item) {
         nowEntries.findByProfileIdAndCollectionItemId(item.profileId(), item.id()).ifPresent(entry -> {
             entry.releaseItem(item.id());
@@ -209,7 +197,7 @@ public class ProfileCollection {
 
     private CollectionItem ownedItem(long userId, long itemId) {
         long profileId = profileIdOf(userId);
-        // Same lock as highlighting: hiding or deleting cannot interleave with "Destacar" of the same item.
+        // Mesmo lock dos destaques: ocultar ou apagar não pode se misturar com "Destacar" do mesmo item.
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
         return items.findByIdAndProfileId(itemId, profileId)
                 .orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
@@ -234,7 +222,6 @@ public class ProfileCollection {
 
     public record Listing(List<ItemView> items, int page, int size, long total) {}
 
-    /** An item as the API shows it; {@code sources} lists MANUAL and/or provider names, {@code removable} is FR-09. */
     public record ItemView(long id, MediaCategory category, MediaSummaries.Summary media, String note, boolean hidden,
             List<String> sources, boolean removable, Instant addedAt, Instant lastActivityAt) {
 

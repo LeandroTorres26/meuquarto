@@ -7,14 +7,13 @@ import { AlertBox } from "@/components/AlertBox";
 import { ApiError, logIn } from "@/lib/api-client";
 import { messageFor, networkError } from "@/lib/auth-errors";
 
-/** S3: sign in, with the error state of docs/design/telas/entrar.html. */
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<{ message: string; credentials: boolean } | null>(null);
   const [sending, setSending] = useState(false);
-  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  // A página fica no documento, escondida, depois que sai (Activity): a senha não pode ficar nela.
   useLayoutEffect(
     () => () => {
       setPassword("");

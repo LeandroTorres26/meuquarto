@@ -15,7 +15,6 @@ const SLUG_CHECK_DELAY_MS = 300;
 type SlugResult = { slug: string; state: "available" | "unavailable" | "error"; message?: string };
 type Errors = Partial<Record<FieldName, string>>;
 
-/** S2: sign up with live slug availability (docs/design/telas/cadastro.html). */
 export function SignupForm() {
   const router = useRouter();
   const [slug, setSlug] = useState("");
@@ -24,7 +23,7 @@ export function SignupForm() {
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
-  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  // A página fica no documento, escondida, depois que sai (Activity): a senha não pode ficar nela.
   useLayoutEffect(
     () => () => {
       setPassword("");
@@ -40,8 +39,7 @@ export function SignupForm() {
 
   const normalized = normalizeSlug(slug);
 
-  // Debounced availability check. State is only set from the async callback, and answers for an
-  // older slug are ignored, so the status never shows a stale result.
+  // Verificação com debounce; respostas de um slug antigo são ignoradas, para não mostrar resultado velho.
   useEffect(() => {
     if (!normalized) return;
     let cancelled = false;

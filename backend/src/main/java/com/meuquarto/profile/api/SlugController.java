@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public: used by the sign-up form (S2) to check a slug while the user types. */
 @RestController
 @RequestMapping("/api/slugs")
 public class SlugController {

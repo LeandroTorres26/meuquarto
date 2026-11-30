@@ -1,7 +1,4 @@
-/* App-level additions on top of the design system CSS (src/styles, synced from docs/). */
-
-/* The tokens name the fonts directly; next/font self-hosts them under generated family names,
-   exposed through the --font-*-loaded variables set on <html> by the root layout. */
+/* O next/font hospeda as fontes com nomes gerados, expostos nas variáveis --font-*-loaded. */
 :root:root {
   --font-display:
     var(--font-display-loaded), "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
@@ -9,7 +6,7 @@
   --font-hand: var(--font-hand-loaded), Caveat, "Comic Sans MS", cursive;
 }
 
-/* Native controls (checkboxes, selects, scrollbars) follow the theme: dia is the only light one. */
+/* Controles nativos seguem o tema: dia é o único claro. */
 :root,
 [data-theme="noite"],
 [data-theme="locadora"],
@@ -20,8 +17,7 @@
   color-scheme: light;
 }
 
-/* The design system already handles motion in its components (spinner slows down, cards stop tilting);
-   this covers the rest: no smooth scrolling and no transitions. */
+/* O que falta do movimento reduzido: sem rolagem suave e sem transições. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -33,31 +29,26 @@
   }
 }
 
-/* The owner's theme wraps the profile content (data-theme); it needs its own surface and ink. */
 .profile-themed {
   background: var(--surface-100);
   color: var(--ink);
 }
 
-/* S6: the chosen theme drawn on a small profile before it is saved. */
 .theme-preview {
   padding: var(--space-4);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
-/* Three samples fill the narrow column. */
 .theme-preview .shelf {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* The bio keeps the owner's line breaks. */
 .bio-text {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-/* S7 / S8 additions (collection and highlights screens). */
 .stack-l4 {
   display: flex;
   flex-direction: column;
@@ -76,7 +67,6 @@
   border-radius: var(--radius-sm);
 }
 
-/* Below 1024px the field and its counter stack; from 1024px site.css lines them up on the row's subgrid. */
 @media (max-width: 1023.98px) {
   .coll-row .note {
     display: flex;
@@ -119,7 +109,6 @@
   vertical-align: -2px;
 }
 
-/* S8: search field with its icon, result rows, empty and unavailable states. */
 .search-box {
   position: relative;
 }
@@ -134,8 +123,8 @@
 .search-box .input {
   padding-left: 42px;
 }
-/* Add-work dialog: the head (title, category, search) stays at the top of the sheet while the results
-   scroll under it. It runs to the sheet's edges (negative inset) so nothing shows through around it. */
+/* O cabeçalho do diálogo fica no topo enquanto os resultados rolam; vai até as bordas
+   (inset negativo) para nada aparecer em volta. */
 .add-work__head {
   position: sticky;
   top: 0;
@@ -148,7 +137,6 @@
   background: var(--surface-200);
   border-bottom: 1px solid var(--border);
 }
-/* The 44px target stays, without making the title row taller; the icon lines up with the field edges. */
 .add-work__close {
   margin-block: calc(-1 * var(--space-2));
   margin-right: calc(-1 * var(--space-3));
@@ -156,8 +144,6 @@
 .add-work .list > li:first-child {
   border-top: 0;
 }
-/* A result: cover, text, action. In a narrow sheet the action goes under the text, lined up with it,
-   so the title keeps the width instead of wrapping word by word. */
 .add-work {
   container-type: inline-size;
 }
@@ -192,7 +178,6 @@
   overflow-wrap: anywhere;
 }
 
-/* "Agora": a cover slot without an image keeps the thumb shape and shows the medium icon. */
 .thumb:not(img) {
   display: grid;
   place-items: center;

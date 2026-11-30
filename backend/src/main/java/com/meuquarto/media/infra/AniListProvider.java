@@ -42,27 +42,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * AniList, the one class that is <b>two things at once</b> (ADR 0018): the canonical catalog of anime and
- * manga (ADR 0005) and the source of what a user watched and read (BR-10). Like {@code Cachorro extends
- * Animal implements Brincavel, Nadavel} from the course, it {@code extends HttpCatalogProvider} (so it
- * inherits the catalog algorithm and is a {@code CatalogProvider}) and {@code implements ActivityProvider}
- * (a second contract, written here). There is one object; each registry sees it by its own interface.
- * <p>
- * One fixed GraphQL endpoint, no key. What a user types travels only in the {@code variables}; the query
- * texts are constants.
- * <p>
- * Activity (BR-04, BR-10): the work is the AniList media, so adding by hand and syncing give one item.
- * COMPLETED and REPEATING are {@link ActivityType#FINISHED}, CURRENT and PAUSED are
- * {@link ActivityType#IN_PROGRESS}; PLANNING and DROPPED never enter. The time is the finish (or start) day
- * when AniList has it, otherwise the last update. At most {@value #MAX_ENTRIES} entries per sync.
+ * AniList tem dois papéis: estende HttpCatalogProvider (catálogo) e implementa ActivityProvider, como
+ * Cachorro extends Animal implements Brincavel, Nadavel. É um só objeto; cada registro o vê pela sua interface.
  */
 public final class AniListProvider extends HttpCatalogProvider implements ActivityProvider {
 
     public static final String CATALOG_NAME = "ANILIST";
     static final URI ENDPOINT = URI.create("https://graphql.anilist.co");
-    /** The only host a cover image may come from. */
     static final Set<String> IMAGE_HOSTS = Set.of("s4.anilist.co");
-    /** Entries returned by one sync, newest first. AniList itself caps one chunk at 500 entries. */
     static final int MAX_ENTRIES = 500;
 
     private static final Logger log = LoggerFactory.getLogger(AniListProvider.class);
@@ -75,10 +62,7 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
     private static final Pattern NUMERIC_ID = Pattern.compile("[0-9]{1,10}");
     private static final List<MediaCategory> ACTIVITY_CATEGORIES = List.of(MediaCategory.ANIME, MediaCategory.MANGA);
 
-    /**
-     * The fields of a work, shared by the search, detail, list and MyAnimeList-lookup queries. {@code idMal} is
-     * kept as a link hint (the work's MyAnimeList page, FR-10a); it is null for works MyAnimeList lacks.
-     */
+    /** Campos de uma obra, comuns às consultas. idMal vira dica de link (FR-10a). */
     private static final String MEDIA_FIELDS =
             "id idMal isAdult title { romaji english } startDate { year } seasonYear coverImage { large }";
 
@@ -89,7 +73,6 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
     private static final String FETCH_QUERY = "query ($id: Int, $type: MediaType) {"
             + " Media(id: $id, type: $type) { " + MEDIA_FIELDS + " } }";
 
-    /** One request: the user must exist and the anime list must be readable (a private list answers 404). */
     private static final String CHECK_QUERY = "query ($name: String) {"
             + " User(name: $name) { id }"
             + " MediaListCollection(userName: $name, type: ANIME, perChunk: 1, chunk: 1) { hasNextChunk } }";
@@ -101,16 +84,14 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
             + " lists { isCustomList entries { status updatedAt startedAt { year month day }"
             + " completedAt { year month day } media { " + MEDIA_FIELDS + " } } } } }";
 
-    /** MAL ids resolved per request (ADR 0023, decision 4); AniList pages hold at most 50 items. */
     static final int MAL_BATCH = 50;
-    private static final long MAX_MAL_ID = Integer.MAX_VALUE; // a GraphQL Int
+    private static final long MAX_MAL_ID = Integer.MAX_VALUE; // Int do GraphQL
 
-    /** The works that carry the given MyAnimeList ids, for {@link #worksByMalId}. {@code idMal} is only a key here. */
     private static final String MAL_QUERY = "query ($ids: [Int], $type: MediaType) {"
             + " Page(page: 1, perPage: " + MAL_BATCH + ") {"
             + " media(idMal_in: $ids, type: $type) { " + MEDIA_FIELDS + " } } }";
 
-    /** The AniList list statuses we accept and what each one means for us (BR-10). PLANNING and DROPPED are absent. */
+    /** Status de lista aceitos (BR-10); PLANNING e DROPPED ficam de fora. */
     private enum ListStatus {
         COMPLETED(ActivityType.FINISHED),
         REPEATING(ActivityType.FINISHED),
@@ -135,21 +116,15 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
 
     private final URI endpoint;
 
-    /** What production uses: the real AniList endpoint, search answers cached for ten minutes. */
     public AniListProvider(Clock clock) {
         this(HttpCatalogProvider.newClient(), clock, Duration.ofMinutes(10), ENDPOINT, REQUEST_TIMEOUT);
     }
 
-    /**
-     * For tests only (a local stub server). Nothing in the application reads the address from configuration
-     * or from a user: the production bean is built with the constructor above.
-     */
+    /** Só para testes (servidor local); o endereço nunca vem de configuração nem do usuário. */
     AniListProvider(HttpClient client, Clock clock, Duration cacheTtl, URI endpoint, Duration timeout) {
         super(client, clock, cacheTtl, timeout);
         this.endpoint = endpoint;
     }
-
-    // ---- CatalogProvider (the abstract steps of HttpCatalogProvider) ----
 
     @Override
     public String catalogName() {
@@ -161,7 +136,6 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         return ACTIVITY_CATEGORIES.contains(category);
     }
 
-    /** Public data needs no key, so AniList is always available (a failing call just answers empty). */
     @Override
     public boolean isAvailable() {
         return true;
@@ -207,8 +181,6 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         return toWork(category, JSON.readTree(body).path("data").path("Media"));
     }
 
-    // ---- ActivityProvider (the second contract) ----
-
     @Override
     public ProviderId id() {
         return ProviderId.ANILIST;
@@ -219,12 +191,7 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         return Set.copyOf(ACTIVITY_CATEGORIES);
     }
 
-    /**
-     * AniList names: 2 to 20 characters, letters, digits and underscore, case-insensitive. This is the
-     * format observed on the sign-up form, not a published specification (the API docs say nothing about it),
-     * so it is deliberately a little loose: the existence check is what decides, and a name this rule lets
-     * through but AniList does not know is simply "not found". Lower-cased on the way in.
-     */
+    /** Formato observado no cadastro, não uma especificação publicada; é propositalmente um pouco frouxo, quem decide é a checagem de existência. */
     @Override
     public List<ValidationRule<String, UsernameProblem>> usernameRules() {
         return UsernameRules.of(2, 20, "[a-z0-9_]+");
@@ -235,7 +202,7 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         return ActivityProvider.super.normalizeUsername(raw).toLowerCase(Locale.ROOT);
     }
 
-    /** AniList answers 404 for a user that does not exist and also for one whose lists are private. */
+    /** 404 vale para usuário inexistente e também para lista privada. */
     @Override
     public AccountCheck checkAccountExists(String username) {
         try {
@@ -257,7 +224,6 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         }
     }
 
-    /** Two requests (anime, then manga). Any failure of either throws {@code PROVIDER_UNAVAILABLE}. */
     @Override
     public ActivitySnapshot fetchActivity(String username) {
         try {
@@ -282,16 +248,7 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         }
     }
 
-    // ---- lookup by MyAnimeList id (used by MyAnimeListProvider, ADR 0023) ----
-
-    /**
-     * The AniList works that have the given MyAnimeList ids ({@code idMal}), in batches of {@value #MAL_BATCH}.
-     * This is how a MyAnimeList entry becomes the canonical AniList work (ADR 0005): the work is built exactly
-     * as {@link #fetchActivity} builds it, so the same anime reached through either platform is one item. An id
-     * AniList does not know is simply absent from the answer. The ids go only in the GraphQL variables.
-     *
-     * @throws IOException on a non-200 answer or an oversized body (the message is a status, never a payload)
-     */
+    /** Obras com os MAL ids dados, montadas como em fetchActivity: a mesma obra pelas duas plataformas é um item só (ADR 0005). */
     Map<Long, CatalogEntry> worksByMalId(MediaCategory category, Collection<Long> malIds)
             throws IOException, InterruptedException {
         Set<Long> unique = new LinkedHashSet<>();
@@ -318,8 +275,6 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         return found;
     }
 
-    // ---- mapping ----
-
     private List<ActivityEntry> parseList(MediaCategory category, String body) {
         JsonNode collection = JSON.readTree(body).path("data").path("MediaListCollection");
         if (!collection.isObject()) {
@@ -330,7 +285,7 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         int skipped = 0;
         for (JsonNode list : collection.path("lists")) {
             if (list.path("isCustomList").asBoolean(false)) {
-                continue; // a custom list repeats entries of the real lists
+                continue; // uma lista personalizada repete entradas das listas reais
             }
             for (JsonNode node : list.path("entries")) {
                 Optional<ActivityEntry> entry = toActivity(category, node);
@@ -352,18 +307,17 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
             Optional<ListStatus> status = ListStatus.of(node.path("status").asString(""));
             Optional<CatalogEntry> work = toWork(category, node.path("media"));
             if (status.isEmpty() || work.isEmpty() || work.get().adult()) {
-                return Optional.empty(); // PLANNING, DROPPED, a broken work or an adult one (BR-08)
+                return Optional.empty(); // PLANNING, DROPPED, obra quebrada ou adulta (BR-08)
             }
             ActivityType type = status.get().type;
             JsonNode day = node.path(type == ActivityType.FINISHED ? "completedAt" : "startedAt");
             Optional<Instant> when = date(day).or(() -> updatedAt(node.path("updatedAt")));
             return when.map(time -> new ActivityEntry(work.get(), type, time));
         } catch (RuntimeException broken) {
-            return Optional.empty(); // one malformed entry must not hide the others
+            return Optional.empty(); // uma entrada malformada não esconde as outras
         }
     }
 
-    /** A work as AniList describes it; empty without a positive id or a title. */
     private static Optional<CatalogEntry> toWork(MediaCategory category, JsonNode media) {
         long id = media.path("id").asLong(0);
         String title = bounded(firstText(media.path("title").path("romaji"), media.path("title").path("english")));
@@ -390,7 +344,6 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         return year >= MIN_YEAR && year <= MAX_YEAR ? Optional.of(year) : Optional.empty();
     }
 
-    /** A full {year, month, day} at midnight UTC (stable between syncs); empty when any part is missing or impossible. */
     private static Optional<Instant> date(JsonNode day) {
         int year = day.path("year").asInt(0);
         int month = day.path("month").asInt(0);
@@ -404,13 +357,12 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         }
     }
 
-    /** AniList sends the last update as epoch seconds. */
     private static Optional<Instant> updatedAt(JsonNode seconds) {
         long value = seconds.asLong(0);
         return value > 0 ? Optional.of(Instant.ofEpochSecond(value)) : Optional.empty();
     }
 
-    /** Only an https image on an allowed host, without user info, port or fragment; otherwise no cover. */
+    /** Só imagem https de host permitido, sem user info, porta nem fragmento; senão sem capa. */
     private static String cover(String raw) {
         if (raw.isEmpty() || raw.length() > MAX_IMAGE_URL) {
             return null;
@@ -426,14 +378,12 @@ public final class AniListProvider extends HttpCatalogProvider implements Activi
         }
     }
 
-    // ---- request building and failures ----
-
-    /** The JSON body of a GraphQL call: the constant query plus the variables (user input lives only there). */
+    /** Corpo GraphQL: query constante mais variables (a entrada do usuário vive só nelas). */
     private static String body(String query, Map<String, Object> variables) {
         return JSON.writeValueAsString(Map.of("query", query, "variables", variables));
     }
 
-    /** Defense in depth: the callers validated the username already; nothing invalid is ever sent. */
+    /** Defesa em profundidade: nada inválido é enviado. */
     private void requireValid(String username) {
         if (username == null || validateUsernameFormat(username).isPresent()) {
             throw new IllegalArgumentException("invalid username");

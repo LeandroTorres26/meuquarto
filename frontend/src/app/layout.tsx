@@ -8,10 +8,7 @@ import { InlineScript } from "@/components/InlineScript";
 import { siteUrl } from "@/lib/public-profile";
 import { DEFAULT_THEME, THEME_BOOT_SCRIPT } from "@/lib/theme";
 
-// Self-hosted by next/font (CSP font-src 'self'). The families are exposed as CSS
-// variables and globals.css points the design tokens (--font-display, --font-sans, --font-hand) at them.
-// The latin subsets of the variable fonts (SIL OFL) are committed in src/fonts (see its README), so
-// builds never fetch from Google Fonts.
+// Fontes self-hosted pelo next/font (CSP font-src 'self'); o build nunca busca no Google Fonts.
 const display = localFont({
   src: "../fonts/BigShouldersDisplay-latin-variable.woff2",
   weight: "700 900",
@@ -32,15 +29,15 @@ const hand = localFont({
 });
 
 export const metadata: Metadata = {
-  // Makes the share image URLs absolute; the card type is shared by every page.
+  // URLs absolutas para as imagens de compartilhamento.
   metadataBase: new URL(siteUrl()),
   twitter: { card: "summary_large_image" },
   title: "meuquarto",
   description: "Seus filmes, séries, animes, mangás, livros, games e música num endereço só.",
 };
 
-// The site is prerendered with the default theme; the head script swaps in the user's theme (kept in a
-// cookie, src/lib/theme.ts) before the first paint, so <html data-theme> differs from the server's on purpose.
+// O script do head troca o tema do usuário (cookie) antes da primeira pintura; por isso
+// <html data-theme> difere do servidor de propósito.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html

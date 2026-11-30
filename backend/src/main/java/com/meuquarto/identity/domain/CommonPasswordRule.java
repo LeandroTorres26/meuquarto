@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-/** Refuses passwords found in a blocklist of common ones, ignoring case (ADR 0012). */
+/** Regra de senha: recusa senhas de uma lista de comuns, sem diferenciar maiúsculas. */
 final class CommonPasswordRule implements ValidationRule<PasswordCandidate, Rule> {
 
     private final Set<String> commonPasswords;

@@ -2,11 +2,7 @@ import type { Box } from "../box";
 import { PALETTE } from "../palette";
 import { RoomObject, type RoomView } from "./RoomObject";
 
-/**
- * The room itself: floor, two walls, the cut top, the window, the rug, the pouf, the floor lamp
- * and the plants. Nobody can point at it (no label, no glow): isSelectable says no. It follows the
- * lamp ("Abajur"): the window turns to night and the lamp shade and the light pool go out.
- */
+/** Subclasse de RoomObject: o quarto em si (piso, paredes, janela, tapete, abajur), sem rótulo nem seleção. */
 export class Decor extends RoomObject {
   private constructor() {
     super("decor", "", "", "", []);
@@ -24,7 +20,6 @@ export class Decor extends RoomObject {
     const lamp = view.lamp;
     const { navy, dark } = PALETTE;
     const boxes: Box[] = [
-      // floor with boards, walls, the navy cut along the top, baseboards
       this.solid(-212, 200, -16, 0, -212, 200, PALETTE.floor, {
         textures: {
           top: {
@@ -39,7 +34,6 @@ export class Decor extends RoomObject {
       this.solid(-226, -194, 260, 286, -226, 206, navy),
       this.solid(-200, 200, 0, 10, -200, -197, PALETTE.baseboard, { only: ["front", "top"] }),
       this.solid(-200, -197, 0, 10, -197, 200, PALETTE.baseboard, { only: ["right", "top"] }),
-      // window: frame, glass (day or night) and sill
       this.solid(40, 150, 100, 210, -200, -195, PALETTE.red),
       this.solid(50, 140, 110, 200, -195, -194, PALETTE.yellow, {
         only: ["front"],
@@ -53,7 +47,6 @@ export class Decor extends RoomObject {
         },
       }),
       this.solid(34, 156, 96, 102, -200, -186, PALETTE.red),
-      // rug and pouf
       this.solid(-10, 130, 0, 1, -40, 100, PALETTE.sky, {
         only: ["top"],
         flat: true,
@@ -90,13 +83,11 @@ export class Decor extends RoomObject {
       );
     }
     boxes.push(
-      // floor lamp: base, pole, shade
       this.solid(-44, -12, 0, 4, -134, -102, dark),
       this.solid(-30, -26, 4, 196, -120, -116, dark),
       this.solid(-52, -4, 188, 216, -142, -94, lamp ? "hsl(43 100% 83%)" : "hsl(41 22% 68%)", {
         flat: lamp,
       }),
-      // plants in the corner
       this.solid(150, 180, 0, 26, 120, 150, "hsl(17 56% 51%)"),
       this.solid(144, 186, 26, 76, 114, 156, "hsl(153 39% 41%)"),
       this.solid(152, 178, 76, 96, 122, 148, "hsl(152 41% 52%)"),

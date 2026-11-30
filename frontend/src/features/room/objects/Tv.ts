@@ -5,11 +5,7 @@ import { RoomObject, type RoomItem } from "./RoomObject";
 
 const SCREEN_OFF = "linear-gradient(hsl(225 40% 18%),hsl(213 30% 32%))";
 
-/**
- * The TV on its bench, with a console and two controllers. The screen shows the cover of the first
- * game (games have a black band on top in the card; here the cover is the screen). With no game the
- * screen is dark.
- */
+/** Subclasse de RoomObject: TV com console; a tela mostra a capa do primeiro jogo. */
 export class Tv extends RoomObject {
   private constructor(items: readonly RoomItem[]) {
     super("tv", "TV", "TV e console", "Games", items);
@@ -21,7 +17,6 @@ export class Tv extends RoomObject {
 
   override boxes(): Box[] {
     return [
-      // bench: top, cabinet with a door line, two legs
       this.solid(30, 190, 64, 72, -198, -138, PALETTE.navy),
       this.solid(130, 186, 0, 64, -194, -144, PALETTE.yellow, {
         textures: {
@@ -32,14 +27,11 @@ export class Tv extends RoomObject {
       }),
       this.solid(34, 40, 0, 64, -150, -144, PALETTE.dark),
       this.solid(34, 40, 0, 64, -196, -190, PALETTE.dark),
-      // the set: the cover of the first game is the screen
       this.solid(118, 180, 72, 120, -188, -148, PALETTE.cream, {
         textures: { front: this.screen() },
       }),
-      // antenna
       this.solid(136, 138, 120, 146, -170, -168, PALETTE.steel),
       this.solid(158, 160, 120, 140, -170, -168, PALETTE.steel),
-      // console and its button
       this.solid(50, 98, 72, 84, -186, -160, PALETTE.grey, {
         textures: {
           top: {

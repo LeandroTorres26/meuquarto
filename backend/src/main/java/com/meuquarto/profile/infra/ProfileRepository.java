@@ -17,8 +17,8 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
     Optional<Profile> findBySlug(String slug);
 
     /**
-     * Locks the profile row until the transaction ends. Writers of one collection (the owner adding,
-     * a sync) go through this lock, so the check "is the work already here" and the insert cannot interleave.
+     * Trava a linha do perfil até o fim da transação: quem escreve na coleção (dono, sync) passa por aqui,
+     * então "a obra já existe?" e o insert não se misturam.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Profile p where p.id = :id")

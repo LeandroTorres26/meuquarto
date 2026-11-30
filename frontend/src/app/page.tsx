@@ -25,14 +25,9 @@ export const metadata: Metadata = {
   },
 };
 
-// S1 (docs/design/telas/landing.html). The page is a static shell (Cache Components): everything
-// is prerendered except the two spots that depend on the session (top bar actions and the hero
-// call to action, components/SessionActions.tsx), which stream in inside <Suspense>. The fallback
-// is an invisible button of the same size, so there is no layout shift and no wrong call to action
-// (docs/screens.md, "Session states"). proxy.ts is not used here on purpose: a redirect would take
-// signed-in visitors away from the landing page they may want to read.
+// Casca estática (Cache Components): só os dois pontos que dependem da sessão chegam
+// em streaming dentro de <Suspense>, com fallback do mesmo tamanho para não mexer no layout.
 
-// Integrations: only what exists is presented as working (docs/backlog.md, M2).
 const INTEGRATIONS = [
   { name: "Letterboxd", categories: ["MOVIE"] },
   { name: "MyAnimeList", categories: ["ANIME", "MANGA"] },

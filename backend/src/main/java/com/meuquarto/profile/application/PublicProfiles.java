@@ -40,10 +40,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Reads of a public profile for anonymous visitors (FR-04, FR-10a, FR-10b). Everything comes from local
- * tables (snapshot in {@code media_items}, ADR 0006): no provider is ever called here. Hidden items
- * (FR-09) and adult works (BR-08) are never returned. Anything that does not exist or may not be seen
- * answers the same "not found".
+ * Leituras do perfil público: tudo vem de tabelas locais, nunca de um provedor. Itens ocultos e adultos nunca
+ * saem; o que não existe ou não pode ser visto dá o mesmo "não encontrado".
  */
 @Service
 public class PublicProfiles {
@@ -76,7 +74,6 @@ public class PublicProfiles {
         this.readOnly.setReadOnly(true);
     }
 
-    /** The profile home (S4), built from the database. */
     public PublicProfile profile(String rawSlug) {
         String slug = Slug.normalize(rawSlug);
         if (slug.length() > Slug.MAX_LENGTH) {
@@ -85,7 +82,6 @@ public class PublicProfiles {
         return readOnly.execute(status -> build(profileBySlug(slug)));
     }
 
-    /** The item dialog (S17). The item must be visible, not adult and in this profile. */
     @Transactional(readOnly = true)
     public Detail item(String rawSlug, String rawRef) {
         Profile profile = profileBySlug(Slug.normalize(rawSlug));
@@ -102,7 +98,7 @@ public class PublicProfiles {
         List<Origin> origin = item.sources().stream()
                 .sorted(Comparator.comparing(ItemSource::source))
                 .map(source -> new Origin(source.source(), source.firstSeenAt())).toList();
-        // The platform the item came from leads the links (FR-10a); with several sources, the oldest first.
+        // A plataforma de origem vem primeiro nos links (FR-10a); com várias fontes, a mais antiga.
         List<String> cameFrom = item.sources().stream()
                 .sorted(Comparator.comparing(ItemSource::firstSeenAt).thenComparing(ItemSource::source))
                 .map(ItemSource::source).toList();
@@ -110,7 +106,6 @@ public class PublicProfiles {
         return new Detail(publicItem(item, media), origin, links);
     }
 
-    /** One page of a category's visible collection (S18), searched by title and sorted. */
     @Transactional(readOnly = true)
     public Listing listing(String rawSlug, MediaCategory category, CollectionSort sort, String rawQuery, int page,
             int size) {
@@ -123,10 +118,10 @@ public class PublicProfiles {
         }
         Profile profile = profileBySlug(Slug.normalize(rawSlug));
 
-        List<VisibleRef> refs = items.findVisibleRefs(profile.id(), category); // most recent first
+        List<VisibleRef> refs = items.findVisibleRefs(profile.id(), category);
         Map<Long, Long> itemIdByMediaId = new HashMap<>();
         refs.forEach(ref -> itemIdByMediaId.put(ref.mediaItemId(), ref.itemId()));
-        // The media module drops adult works and applies the title filter; it orders title and year itself.
+        // O media descarta obras adultas e aplica o filtro de título; ele ordena título e ano.
         MediaSummaries.Order order = switch (sort) {
             case RECENT -> null;
             case TITLE -> MediaSummaries.Order.TITLE;
@@ -159,7 +154,7 @@ public class PublicProfiles {
     }
 
     private Profile profileBySlug(String normalizedSlug) {
-        // A lookup even for text that can never be a slug (reserved words included), so every miss looks alike.
+        // Sempre consulta, mesmo para texto que nunca seria slug, para todo erro parecer igual.
         if (normalizedSlug.length() > Slug.MAX_LENGTH) {
             throw new PublicProfileException(Problem.PROFILE_NOT_FOUND);
         }
@@ -168,7 +163,7 @@ public class PublicProfiles {
     }
 
     private PublicProfile build(Profile profile) {
-        List<VisibleRef> visible = items.findVisibleRefs(profile.id()); // most recent first
+        List<VisibleRef> visible = items.findVisibleRefs(profile.id());
         Set<Long> allowedMedia = new HashSet<>(summaries.publicIds(
                 visible.stream().map(VisibleRef::mediaItemId).distinct().toList(), "", null));
         Map<Long, VisibleRef> shown = new HashMap<>();
@@ -222,7 +217,6 @@ public class PublicProfiles {
                         .map(link -> new PublicProfile.PlatformLink(link.platform(), link.url())).toList());
     }
 
-    /** The list's items in the owner's order, keeping only those still shown (and of the category, if the list has one). */
     private static List<Long> highlightedIds(HighlightList list, Map<Long, VisibleRef> shown, MediaCategory category) {
         if (list == null) {
             return List.of();

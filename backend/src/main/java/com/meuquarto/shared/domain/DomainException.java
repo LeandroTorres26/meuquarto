@@ -4,12 +4,8 @@ import java.time.Duration;
 import java.util.Optional;
 
 /**
- * Base class of every business error in the project (ADR 0018). It is abstract because a
- * "generic domain error" makes no sense alone: you always throw a specific one.
- * <p>
- * The code and the kind come from the constructor, so each subclass calls {@code super(code, kind)}.
- * This reads better than an abstract {@code code()} method: the subclass states its values once, in
- * one place, and cannot forget to override anything.
+ * Base abstrata dos erros de negócio: não existe "erro genérico", sempre se lança um específico. Cada
+ * subclasse passa código e tipo em super(code, kind).
  */
 public abstract class DomainException extends RuntimeException {
 
@@ -22,7 +18,6 @@ public abstract class DomainException extends RuntimeException {
         this.kind = kind;
     }
 
-    /** Stable code the web app turns into a message, e.g. {@code EMAIL_TAKEN}. */
     public String code() {
         return code;
     }
@@ -31,7 +26,7 @@ public abstract class DomainException extends RuntimeException {
         return kind;
     }
 
-    /** How long the caller should wait. Empty for most errors; throttling errors override it. */
+    /** Espera sugerida ao cliente; só os erros de limite de tentativas sobrescrevem. */
     public Optional<Duration> retryAfter() {
         return Optional.empty();
     }

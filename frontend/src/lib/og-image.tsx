@@ -5,22 +5,18 @@ import { ImageResponse } from "next/og";
 import { siteUrl } from "@/lib/public-profile";
 import { nameFontSize } from "@/lib/og-name";
 
-// The share image (Open Graph and Twitter card) drawn with next/og. Text only: no cover and no
-// photo, so the server never downloads an image from a platform to draw it.
+// Só texto: sem capa nem foto, para o servidor nunca baixar imagem de plataforma.
 
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 export const TAGLINE = "Seu gosto num quarto só";
 
-// next/og takes ttf, otf or woff, not the woff2 variable fonts the site loads, so this one static
-// weight lives beside them (see src/fonts/README.md). Read once, when the module loads.
+// o next/og aceita ttf, otf ou woff, não as woff2 variáveis do site; lida uma vez ao carregar o módulo
 const display = readFile(join(process.cwd(), "src/fonts/BigShouldersDisplay-ExtraBold-static.ttf"));
 
-// The default `noite` theme (docs/design-system/tokens.json) and the fixed symbol colors (Logo.tsx).
 const SURFACE = "hsl(225 20% 8%)";
 const INK = "hsl(42 32% 92%)";
 const BRAND = "hsl(14 100% 62%)";
 
-/** Same room-corner symbol as components/Logo.tsx, in a plain <svg>. */
 function Mark() {
   return (
     <svg width="72" height="72" viewBox="0 0 64 64">
@@ -37,10 +33,7 @@ function Mark() {
   );
 }
 
-/**
- * `heading` is a profile's display name or, with no owner, the tagline. `path` is what follows the
- * host in the address line ("" for the default image). Both are rendered as text only.
- */
+/** `heading` e `path` são sempre desenhados como texto puro. */
 export async function shareImage(heading: string, path = "") {
   return new ImageResponse(
     <div

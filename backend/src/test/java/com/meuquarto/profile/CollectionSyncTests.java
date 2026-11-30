@@ -23,10 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * FR-09 and BR-10 from the sync side: a fake "sync" calls the same application method the real
- * providers will, and the owner's choices (hidden items) survive it.
- */
+/** A coleção vista pelo sync: os itens escondidos pelo dono sobrevivem a ele. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -64,7 +61,6 @@ class CollectionSyncTests {
         return jdbc.queryForObject("select id from profiles where user_id = ?", Long.class, userId);
     }
 
-    /** The source row points to a real linked account (foreign key), so each test links one. */
     private long accountOf(long profileId) {
         jdbc.update("insert into linked_accounts (profile_id, provider, username) values (?, 'LETTERBOXD', 'someone') on conflict do nothing", profileId);
         return jdbc.queryForObject("select id from linked_accounts where profile_id = ?", Long.class, profileId);

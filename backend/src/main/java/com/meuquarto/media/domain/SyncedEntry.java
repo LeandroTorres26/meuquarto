@@ -10,10 +10,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/**
- * Raw activity read from a platform: this account did {@link #activityType()} with this work at this time.
- * Rows are written by the sync with an insert that ignores duplicates; this class only reads them.
- */
 @Entity
 @Table(name = "synced_entries")
 public class SyncedEntry {
@@ -36,7 +32,7 @@ public class SyncedEntry {
     private Instant occurredAt;
 
     protected SyncedEntry() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     public long linkedAccountId() {

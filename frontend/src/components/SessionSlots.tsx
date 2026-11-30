@@ -5,8 +5,7 @@ import { ActionsPlaceholder, type OwnerSlug } from "@/components/SessionActions"
 import { currentSession } from "@/lib/session";
 import { ACCOUNTS_HREF, HIGHLIGHTS_HREF, viewerState, type ViewerState } from "@/lib/viewer-state";
 
-// Small session-aware pieces of the public screens, each one a dynamic hole inside <Suspense>
-// (see SessionActions.tsx). Rules: docs/screens.md, "Session states".
+// Peças pequenas que dependem da sessão, cada uma um buraco dinâmico dentro de <Suspense>.
 
 async function WhenViewer({
   ownerSlug,
@@ -21,14 +20,12 @@ async function WhenViewer({
   return states.includes(viewerState(slug, session)) ? <>{children}</> : null;
 }
 
-/** Renders `children` only for visitors with no session (the "Crie o seu" invitations). */
 export function ForVisitors({
   ownerSlug,
   fallback,
   children,
 }: {
   ownerSlug?: OwnerSlug;
-  /** What the static shell holds until the session is known. Nothing interactive. */
   fallback: ReactNode;
   children: ReactNode;
 }) {
@@ -41,7 +38,6 @@ export function ForVisitors({
   );
 }
 
-/** Renders `children` only for the signed-in owner of the profile on screen. */
 export function ForOwner({ ownerSlug, children }: { ownerSlug: OwnerSlug; children: ReactNode }) {
   return (
     <Suspense fallback={null}>
@@ -52,7 +48,6 @@ export function ForOwner({ ownerSlug, children }: { ownerSlug: OwnerSlug; childr
   );
 }
 
-/** Footer invitation of the profile screens: "Crie o seu" for visitors only. */
 export function FooterInvite({ ownerSlug }: { ownerSlug?: OwnerSlug }) {
   return (
     <ForVisitors
@@ -70,10 +65,7 @@ export function FooterInvite({ ownerSlug }: { ownerSlug?: OwnerSlug }) {
   );
 }
 
-/**
- * The room panel's "Crie o seu quarto", for visitors only. The room has its own share button for
- * the owner, so signed-in viewers see nothing here. A server element passed to the client scene.
- */
+/** Sem botão para o dono: a sala já tem o próprio compartilhar. Elemento de servidor passado à cena do cliente. */
 export function RoomInvite({ ownerSlug }: { ownerSlug: OwnerSlug }) {
   return (
     <ForVisitors ownerSlug={ownerSlug} fallback={<ActionsPlaceholder size="md" />}>
@@ -88,7 +80,6 @@ export function RoomInvite({ ownerSlug }: { ownerSlug: OwnerSlug }) {
   );
 }
 
-/** Link to the highlights editor, shown in the empty states of the owner's own profile only. */
 export function OwnerHighlightsLink({ ownerSlug }: { ownerSlug: OwnerSlug }) {
   return (
     <ForOwner ownerSlug={ownerSlug}>
@@ -99,10 +90,6 @@ export function OwnerHighlightsLink({ ownerSlug }: { ownerSlug: OwnerSlug }) {
   );
 }
 
-/**
- * In the S4 header of the owner's own profile with no linked platform: "Vincule seus perfis" to the
- * accounts screen (FR-12a, docs/screens.md). Visitors and other users see nothing.
- */
 export function OwnerPlatformsInvite({ ownerSlug }: { ownerSlug: OwnerSlug }) {
   return (
     <ForOwner ownerSlug={ownerSlug}>

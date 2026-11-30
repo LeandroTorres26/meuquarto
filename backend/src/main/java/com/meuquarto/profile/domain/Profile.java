@@ -9,7 +9,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
 
-/** One profile per user, reachable at its slug, with the name, bio and theme the owner edits (FR-05). */
 @Entity
 @Table(name = "profiles")
 public class Profile {
@@ -37,7 +36,7 @@ public class Profile {
     private Instant createdAt;
 
     protected Profile() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     public Profile(long userId, Slug slug) {
@@ -58,7 +57,6 @@ public class Profile {
         return slug;
     }
 
-    /** The name the owner chose, or empty while the slug stands in for it. */
     public Optional<String> displayName() {
         return Optional.ofNullable(displayName);
     }
@@ -79,7 +77,6 @@ public class Profile {
         this.displayName = name.value();
     }
 
-    /** An empty bio clears it. */
     public void changeBio(Bio newBio) {
         this.bio = newBio.isEmpty() ? null : newBio.value();
     }

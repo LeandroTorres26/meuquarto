@@ -4,11 +4,7 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/**
- * The whole username must match the platform pattern. This is what keeps a username from carrying
- * {@code /}, {@code ?}, {@code #}, {@code @}, spaces or any non-ASCII look-alike into a URL (SSRF and
- * injection control). {@code matches()} is used, never {@code find()}, so the pattern cannot match a part.
- */
+/** O nome inteiro tem de casar com o padrão, para não levar /, ?, #, @ nem espaços a um URL (SSRF). Usa matches(), nunca find(). */
 final class UsernamePatternRule implements ValidationRule<String, UsernameProblem> {
 
     private final Pattern allowed;

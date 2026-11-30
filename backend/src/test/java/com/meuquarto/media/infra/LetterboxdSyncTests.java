@@ -44,12 +44,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * The real {@link LetterboxdProvider} through the whole stack against a real PostgreSQL: link an account,
- * run a manual sync and check the collection (BR-04, BR-10). Only the origin is replaced, by a local stub
- * server that serves the fixture; the stub is a test-only constructor, never configuration. This class
- * sits in the {@code infra} package to reach that constructor.
- */
+/** O Letterboxd real de ponta a ponta com PostgreSQL real; só a origem é trocada por um stub local. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, LetterboxdSyncTests.Stubs.class})
@@ -86,7 +81,6 @@ class LetterboxdSyncTests {
         }
     }
 
-    /** A TMDB that knows film 603 under its Portuguese title, as the manual search would. */
     private static final class FakeTmdb implements CatalogProvider {
 
         @Override
@@ -120,7 +114,7 @@ class LetterboxdSyncTests {
     @TestConfiguration
     static class Stubs {
 
-        /** First in the registry, ahead of the production bean that points at the real host. */
+        /** Vem antes do bean de produção, que aponta para o host real. */
         @Bean
         @Order(Ordered.HIGHEST_PRECEDENCE)
         ActivityProvider stubbedLetterboxd() {
@@ -160,23 +154,23 @@ class LetterboxdSyncTests {
     @Test
     void aManualSyncFillsTheCollectionFromTheDiaryWithTheTmdbCanonicalKey() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
-        long account = link(session, "Ana_L"); // normalized to lowercase on the way in
+        long account = link(session, "Ana_L");
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
-                .andExpect(jsonPath("$.itemsCount").value(5)); // five diary entries mapped; list, series, no-id skipped
+                .andExpect(jsonPath("$.itemsCount").value(5));
 
         assertThat(jdbc.queryForObject("select username from linked_accounts", String.class)).isEqualTo("ana_l");
         assertThat(jdbc.queryForList("select source from collection_item_sources", String.class))
-                .hasSize(4).containsOnly("LETTERBOXD"); // four distinct films
+                .hasSize(4).containsOnly("LETTERBOXD");
         assertThat(jdbc.queryForList(
                 "select category || ':' || canonical_provider || ':' || external_id from media_items order by external_id",
                 String.class)).containsExactly("MOVIE:TMDB:348", "MOVIE:TMDB:496243", "MOVIE:TMDB:603", "MOVIE:TMDB:777");
-        assertThat(count("synced_entries")).isEqualTo(5); // the rewatch of The Matrix is its own activity
+        assertThat(count("synced_entries")).isEqualTo(5);
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'FINISHED'", Integer.class))
                 .isEqualTo(5);
         assertThat(jdbc.queryForObject("select title from media_items where external_id = '777'", String.class))
-                .isEqualTo("<script>alert(1)</script><b>Bold</b>"); // plain text; the UI escapes
+                .isEqualTo("<script>alert(1)</script><b>Bold</b>");
         assertThat(jdbc.queryForObject("select image_url from media_items where external_id = '603'", String.class))
                 .startsWith("https://a.ltrbxd.com/");
         assertThat(jdbc.queryForObject("select image_url from media_items where external_id = '496243'", String.class))
@@ -213,7 +207,7 @@ class LetterboxdSyncTests {
 
         sync(session, account).andExpect(status().isOk());
 
-        assertThat(count("collection_items")).isEqualTo(4); // 603 once, plus 348, 496243, 777
+        assertThat(count("collection_items")).isEqualTo(4);
         assertThat(jdbc.queryForObject("select count(*) from media_items where external_id = '603'", Integer.class)).isEqualTo(1);
     }
 
@@ -264,8 +258,6 @@ class LetterboxdSyncTests {
                 .andExpect(status().isBadRequest());
         assertThat(count("linked_accounts")).isZero();
     }
-
-    // --- helpers ---
 
     private Cookie signUp(String email, String slug) throws Exception {
         return mvc.perform(post("/api/auth/signup").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)

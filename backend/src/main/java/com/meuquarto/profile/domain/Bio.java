@@ -5,10 +5,7 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * The short text under the name (FR-05): optional plain text, trimmed, up to 160 characters, line
- * breaks allowed. An empty bio is stored as "no bio".
- */
+/** Texto curto sob o nome: opcional, até 160 caracteres, quebra de linha permitida. Bio vazia vira "sem bio". */
 public record Bio(String value) {
 
     public static final int MAX_LENGTH = 160;
@@ -24,7 +21,6 @@ public record Bio(String value) {
         }
     }
 
-    /** Trims the raw input, makes every line break a plain {@code \n}, and validates it. */
     public static Bio of(String raw) {
         return new Bio(normalize(raw));
     }
@@ -33,7 +29,6 @@ public record Bio(String value) {
         return raw == null ? "" : raw.replace("\r\n", "\n").replace('\r', '\n').strip();
     }
 
-    /** Why an already normalized value is not a valid bio, if it isn't. */
     public static Optional<Problem> check(String normalized) {
         return ValidationRule.firstProblem(RULES, normalized);
     }

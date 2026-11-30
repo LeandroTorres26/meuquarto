@@ -15,30 +15,19 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * A local stand-in for ws.audioscrobbler.com: answers {@code user.getrecenttracks} like Last.fm does,
- * including its habit of returning errors as JSON (error 6 user not found, 10 invalid key, 17 private).
- * Records every request's raw query so a test can prove what was and was not sent. No real network.
- */
+/** Stub local do ws.audioscrobbler.com: responde user.getrecenttracks, inclusive os erros em JSON. */
 final class LastFmStub implements AutoCloseable {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     static final String COVER = "https://lastfm.freetls.fastly.net/i/u/300x300/0a1b2c3d4e5f60718293a4b5c6d7e8f9.jpg";
     static final String PLACEHOLDER = "https://lastfm.freetls.fastly.net/i/u/300x300/2a96cbd8b46e442fc41c2b86b821562f.png";
 
-    /** The raw (still percent-encoded) query of a request. */
     final List<String> requests = new CopyOnWriteArrayList<>();
-    /** The key the stub accepts; any other gets error 10. */
     final String key;
-    /** Users that exist and are public; others get error 6. */
     volatile List<String> knownUsers = List.of("ana_l");
-    /** Users with private listening (error 17). */
     volatile List<String> privateUsers = List.of();
-    /** What a known user's recent tracks are (the JSON of the whole answer). */
     volatile String answer = page();
-    /** When not 0, every answer has this status. */
     volatile int status = 0;
-    /** When not null, every answer carries this body instead of the normal one. */
     volatile String forcedBody;
     volatile long delayMillis = 0;
 
@@ -86,14 +75,14 @@ final class LastFmStub implements AutoCloseable {
                     exchange.getResponseBody().write(bytes);
                 }
             } catch (IOException | InterruptedException clientGaveUp) {
-                // a timed-out client closes the connection while the stub is still answering
+                // cliente que estourou o timeout fecha a conexão enquanto o stub ainda responde
             } finally {
                 exchange.close();
             }
         });
         server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(runnable -> {
             Thread thread = new Thread(runnable);
-            thread.setDaemon(true); // a slow handler (timeout tests) must not block the next request
+            thread.setDaemon(true); // handler lento (testes de timeout) não pode travar a próxima requisição
             return thread;
         }));
         server.start();
@@ -133,16 +122,12 @@ final class LastFmStub implements AutoCloseable {
         return JSON.writeValueAsString(Map.of("error", code, "message", message));
     }
 
-    // ---- fixtures, shaped like the real answer ----
-
-    /** A scrobble of {@code album} by {@code artist} at {@code uts} (epoch seconds), with the usual four image sizes. */
     static Map<String, Object> scrobble(String artist, String album, long uts, String cover) {
         Map<String, Object> track = base(artist, album, cover);
         track.put("date", Map.of("uts", Long.toString(uts), "#text", "01 Oct 2026, 12:00"));
         return track;
     }
 
-    /** The track playing now: flagged {@code nowplaying} and, as on Last.fm, without a date. */
     static Map<String, Object> nowPlaying(String artist, String album, String cover) {
         Map<String, Object> track = base(artist, album, cover);
         track.put("@attr", Map.of("nowplaying", "true"));
@@ -165,7 +150,6 @@ final class LastFmStub implements AutoCloseable {
         return track;
     }
 
-    /** {@code count} scrobbles of one album, one per day going back from {@code newestUts}. */
     static List<Map<String, Object>> plays(String artist, String album, int count, long newestUts, String cover) {
         List<Map<String, Object>> tracks = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -174,7 +158,6 @@ final class LastFmStub implements AutoCloseable {
         return tracks;
     }
 
-    /** The whole answer for a list of tracks. */
     static String pageOf(List<Map<String, Object>> tracks) {
         return JSON.writeValueAsString(Map.of("recenttracks", Map.of(
                 "track", tracks,

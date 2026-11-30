@@ -2,13 +2,7 @@ import { CATEGORY_META, safeImageUrl, type PublicNowItem } from "@/lib/profile-v
 import { NOW_VERB, nowStatus } from "@/lib/now";
 import { CategoryIcon } from "./CategoryIcon";
 
-/**
- * The "Agora" block of S4 (FR-15): one NowCard per entry, in a list with dividers (a sideways strip
- * below 1024px). Each title links to `?item={ref}`, which ItemDialog turns into S17. Entries the
- * owner hid or that have nothing to show are simply not in the list, and the block disappears when
- * none is left, as the NowCard README asks. `serverNow` is passed in so the relative time is
- * computed once, on the server.
- */
+/** `serverNow` vem pronto para o tempo relativo ser calculado uma vez, no servidor. O bloco some se nenhuma entrada restar. */
 export function NowBlock({ items, serverNow }: { items: PublicNowItem[]; serverNow: number }) {
   if (items.length === 0) return null;
   return (

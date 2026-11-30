@@ -5,7 +5,7 @@ import com.meuquarto.shared.domain.ErrorKind;
 import java.time.Duration;
 import java.util.Optional;
 
-/** Sign-in or a sensitive action was throttled; the client must wait {@link #retryAfter()}. */
+/** Subclasse de DomainException: limite de tentativas; o cliente espera retryAfter(). */
 public final class TooManyAttemptsException extends DomainException {
 
     private final Duration retryAfter;

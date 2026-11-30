@@ -33,14 +33,10 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * The MyAnimeList leaf against MyAnimeList-shaped answers from a local stub, mapped through an AniList stub
- * (no real network, no real client id). BR-10 (which statuses count), ADR 0005 (the work is the AniList
- * work) and the safety limits of the provider.
- */
+/** A folha do MyAnimeList contra respostas de um stub local, mapeadas por um stub do AniList. */
 class MyAnimeListProviderTest {
 
-    /** A fresh random id per run: nothing in the repository looks like a credential. */
+    /** Aleatória a cada execução: nada no repositório parece uma credencial. */
     private static final String CLIENT_ID = UUID.randomUUID().toString().replace("-", "");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String UPDATED = "2026-10-01T10:00:00+00:00";
@@ -81,7 +77,6 @@ class MyAnimeListProviderTest {
         return provider().fetchActivity("ana_l").entries();
     }
 
-    /** Maps MAL ids to AniList ids 1000 higher (anime) and 2000 higher (manga), so tests read easily. */
     private static void knowAnime(long... malIds) {
         Map<Long, Long> map = new java.util.HashMap<>();
         for (long id : malIds) {
@@ -98,7 +93,6 @@ class MyAnimeListProviderTest {
         ani.malToAniList.put("MANGA", map);
     }
 
-    /** The MAL ids sent to AniList, one list per request. */
     private static List<List<Long>> lookups() {
         List<List<Long>> batches = new ArrayList<>();
         for (AniListStub.Request request : ani.requests) {
@@ -115,12 +109,10 @@ class MyAnimeListProviderTest {
                 e -> assertThat(e.problem()).isEqualTo(problem));
     }
 
-    // ---- identity ----
-
     @Test
     void itIsTheMyAnimeListProviderForAnimeAndMangaAndExtendsTheJsonBase() {
         MyAnimeListProvider real = provider();
-        ActivityProvider asInterface = real; // callers only ever hold the base type
+        ActivityProvider asInterface = real;
 
         assertThat(asInterface.id()).isEqualTo(ProviderId.MYANIMELIST);
         assertThat(asInterface.categories()).containsExactlyInAnyOrder(MediaCategory.ANIME, MediaCategory.MANGA);
@@ -128,8 +120,6 @@ class MyAnimeListProviderTest {
         assertThat(real.getClass().getSuperclass()).isEqualTo(JsonActivityProvider.class);
         assertThat(java.lang.reflect.Modifier.isFinal(real.getClass().getModifiers())).isTrue();
     }
-
-    // ---- BR-10: which statuses count ----
 
     @Test
     void br10_completedWatchingAndOnHoldCountAndPlanToWatchAndDroppedNeverDo() {
@@ -149,7 +139,7 @@ class MyAnimeListProviderTest {
                 .extracting(ActivityEntry::type).containsExactly(ActivityType.FINISHED);
         assertThat(entries).filteredOn(e -> !e.work().externalId().equals("1001"))
                 .extracting(ActivityEntry::type).containsOnly(ActivityType.IN_PROGRESS);
-        assertThat(lookups().stream().flatMap(List::stream)).containsExactlyInAnyOrder(1L, 2L, 3L); // the others never leave
+        assertThat(lookups().stream().flatMap(List::stream)).containsExactlyInAnyOrder(1L, 2L, 3L);
     }
 
     @Test
@@ -160,7 +150,7 @@ class MyAnimeListProviderTest {
                 MyAnimeListStub.manga(23, "on_hold", UPDATED),
                 MyAnimeListStub.manga(24, "plan_to_read", UPDATED),
                 MyAnimeListStub.manga(25, "dropped", UPDATED),
-                MyAnimeListStub.manga(26, "watching", UPDATED))); // not a manga status
+                MyAnimeListStub.manga(26, "watching", UPDATED)));
         knowManga(21, 22, 23, 24, 25, 26);
 
         List<ActivityEntry> entries = entries();
@@ -187,32 +177,30 @@ class MyAnimeListProviderTest {
         assertThat(entries).extracting(ActivityEntry::type).containsOnly(ActivityType.FINISHED);
     }
 
-    // ---- time ----
-
     @Test
     void theTimeIsTheFullFinishOrStartDateOtherwiseTheLastUpdate() {
         mal.user("ana_l", List.of(
                 MyAnimeListStub.entry(1, "completed", false, false, "2025-03-01", "2025-05-24", UPDATED),
                 MyAnimeListStub.entry(2, "watching", false, false, "2025-06-02", "2025-07-01", UPDATED),
-                MyAnimeListStub.entry(3, "completed", false, false, null, "2025-05", UPDATED), // partial date
+                MyAnimeListStub.entry(3, "completed", false, false, null, "2025-05", UPDATED),
                 MyAnimeListStub.entry(4, "completed", false, false, null, "2025", UPDATED),
-                MyAnimeListStub.entry(5, "completed", false, false, null, "2025-02-30", UPDATED), // impossible day
+                MyAnimeListStub.entry(5, "completed", false, false, null, "2025-02-30", UPDATED),
                 MyAnimeListStub.entry(6, "completed", false, false, null, null, "2026-10-02T13:30:00-03:00"),
-                MyAnimeListStub.entry(7, "completed", false, false, null, null, "yesterday"), // no usable time at all
+                MyAnimeListStub.entry(7, "completed", false, false, null, null, "yesterday"),
                 MyAnimeListStub.entry(8, "completed", false, false, null, "1500-01-01", UPDATED)), List.of());
         knowAnime(1, 2, 3, 4, 5, 6, 7, 8);
 
         Map<String, Instant> byWork = new java.util.HashMap<>();
         entries().forEach(e -> byWork.put(e.work().externalId(), e.occurredAt()));
 
-        assertThat(byWork).hasSize(7); // entry 7 has no time
-        assertThat(byWork.get("1001")).isEqualTo(Instant.parse("2025-05-24T00:00:00Z")); // finish date, not start
-        assertThat(byWork.get("1002")).isEqualTo(Instant.parse("2025-06-02T00:00:00Z")); // start date, not finish
+        assertThat(byWork).hasSize(7);
+        assertThat(byWork.get("1001")).isEqualTo(Instant.parse("2025-05-24T00:00:00Z"));
+        assertThat(byWork.get("1002")).isEqualTo(Instant.parse("2025-06-02T00:00:00Z"));
         assertThat(byWork.get("1003")).isEqualTo(Instant.parse("2026-10-01T10:00:00Z"));
         assertThat(byWork.get("1004")).isEqualTo(Instant.parse("2026-10-01T10:00:00Z"));
         assertThat(byWork.get("1005")).isEqualTo(Instant.parse("2026-10-01T10:00:00Z"));
         assertThat(byWork.get("1006")).isEqualTo(Instant.parse("2026-10-02T16:30:00Z"));
-        assertThat(byWork.get("1008")).isEqualTo(Instant.parse("2026-10-01T10:00:00Z")); // year out of range: ignored
+        assertThat(byWork.get("1008")).isEqualTo(Instant.parse("2026-10-01T10:00:00Z"));
     }
 
     @Test
@@ -227,8 +215,6 @@ class MyAnimeListProviderTest {
         assertThat(entries()).extracting(e -> e.work().externalId()).containsExactly("2021", "2022", "1001");
     }
 
-    // ---- ADR 0005: the work is the AniList work ----
-
     @Test
     void theWorkIsTheCanonicalAniListWorkWithNothingFromMyAnimeList() {
         mal.user("ana_l", List.of(MyAnimeListStub.anime(52991, "watching", UPDATED)), List.of());
@@ -239,7 +225,7 @@ class MyAnimeListProviderTest {
         assertThat(entry.work().provider()).isEqualTo("ANILIST");
         assertThat(entry.work().category()).isEqualTo(MediaCategory.ANIME);
         assertThat(entry.work().externalId()).isEqualTo("154587");
-        assertThat(entry.work().title()).isEqualTo("Work 154587").doesNotContain("MAL title"); // AniList's title
+        assertThat(entry.work().title()).isEqualTo("Work 154587").doesNotContain("MAL title");
         assertThat(entry.work().imageUrl()).startsWith("https://s4.anilist.co/").doesNotContain("myanimelist");
         assertThat(entry.work().year()).isEqualTo(2020);
     }
@@ -259,7 +245,7 @@ class MyAnimeListProviderTest {
     void anEntryWithoutAnAniListMatchIsSkippedAndTheOthersStay() {
         mal.user("ana_l", List.of(MyAnimeListStub.anime(1, "completed", UPDATED),
                 MyAnimeListStub.anime(2, "completed", UPDATED)), List.of());
-        knowAnime(1); // AniList does not know MAL 2
+        knowAnime(1);
 
         assertThat(entries()).extracting(e -> e.work().externalId()).containsExactly("1001");
     }
@@ -293,7 +279,7 @@ class MyAnimeListProviderTest {
         mal.user("ana_l", List.of(MyAnimeListStub.anime(7, "completed", UPDATED)), List.of());
         knowAnime(7);
 
-        assertThat(entries().getFirst().work().hints().malId()).isEqualTo(7); // so the MyAnimeList page can be linked
+        assertThat(entries().getFirst().work().hints().malId()).isEqualTo(7);
     }
 
     @Test
@@ -317,7 +303,7 @@ class MyAnimeListProviderTest {
         assertThat(entries).hasSize(120);
         assertThat(lookups()).extracting(List::size).containsExactly(50, 50, 20);
         assertThat(ani.requests).allSatisfy(r -> assertThat(r.body()).contains("idMal_in")
-                .doesNotContain("MAL title")); // ids only: nothing else of MyAnimeList is sent to AniList
+                .doesNotContain("MAL title"));
     }
 
     @Test
@@ -337,20 +323,18 @@ class MyAnimeListProviderTest {
         assertProblem(() -> entries(), Problem.PROVIDER_UNAVAILABLE);
     }
 
-    // ---- paging ----
-
     @Test
     void theNextPageIsRequestedFromTheOffsetAndThePagingUrlIsNeverFollowed() {
         List<Map<String, Object>> list = new ArrayList<>();
         for (int i = 0; i < 1000; i++) {
-            list.add(MyAnimeListStub.anime(i + 1, "plan_to_watch", UPDATED)); // page one keeps nothing
+            list.add(MyAnimeListStub.anime(i + 1, "plan_to_watch", UPDATED));
         }
         list.addAll(MyAnimeListStub.completed(5001, 300));
         mal.user("ana_l", list, List.of());
         long[] ids = java.util.stream.LongStream.rangeClosed(5001, 5300).toArray();
         knowAnime(ids);
 
-        List<ActivityEntry> entries = entries(); // the stub's paging.next is on a host that cannot resolve
+        List<ActivityEntry> entries = entries(); // o paging.next do stub aponta para um host que não resolve: o provider não pode segui-lo
 
         assertThat(entries).hasSize(300);
         List<MyAnimeListStub.Request> animeRequests = mal.listRequests().stream()
@@ -362,7 +346,7 @@ class MyAnimeListProviderTest {
 
     @Test
     void readingStopsOncePlentyOfRecentEntriesAreKept() {
-        mal.user("ana_l", MyAnimeListStub.completed(1, 2500), List.of()); // 3 pages exist
+        mal.user("ana_l", MyAnimeListStub.completed(1, 2500), List.of());
         knowAnime(java.util.stream.LongStream.rangeClosed(1, 2500).toArray());
 
         List<ActivityEntry> entries = entries();
@@ -370,7 +354,6 @@ class MyAnimeListProviderTest {
         assertThat(entries).hasSize(MyAnimeListProvider.MAX_ENTRIES);
         assertThat(mal.listRequests().stream().filter(r -> r.path().endsWith("/animelist"))).hasSize(1);
         assertThat(lookups().stream().flatMap(List::stream)).hasSize(MyAnimeListProvider.MAX_ENTRIES);
-        // the newest by time: ids 1..500 were updated most recently
         assertThat(entries).extracting(e -> e.work().externalId()).contains("1001", "1500").doesNotContain("1501");
     }
 
@@ -386,8 +369,6 @@ class MyAnimeListProviderTest {
         assertThat(mal.listRequests().stream().filter(r -> r.path().endsWith("/animelist")))
                 .hasSize(MyAnimeListProvider.MAX_PAGES);
     }
-
-    // ---- the account check ----
 
     @Test
     void theCheckAsksForOneEntryAndAnExistingPublicListIsFound() {
@@ -431,8 +412,6 @@ class MyAnimeListProviderTest {
         assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.EXISTS);
     }
 
-    // ---- failures ----
-
     @ParameterizedTest
     @ValueSource(ints = {400, 401, 429, 500, 503})
     void anyOtherErrorStatusIsUnavailableAndTheFetchThrowsProviderUnavailable(int code) {
@@ -446,7 +425,7 @@ class MyAnimeListProviderTest {
     void aClientIdMyAnimeListDoesNotKnowIsUnavailableNotNotFound() {
         MyAnimeListProvider wrong = provider(UUID.randomUUID().toString().replace("-", ""), Duration.ofSeconds(2), mal.uri());
 
-        assertThat(wrong.checkAccountExists("ana_l")).isEqualTo(AccountCheck.UNAVAILABLE); // 401
+        assertThat(wrong.checkAccountExists("ana_l")).isEqualTo(AccountCheck.UNAVAILABLE);
         assertProblem(() -> wrong.fetchActivity("ana_l"), Problem.PROVIDER_UNAVAILABLE);
     }
 
@@ -510,8 +489,6 @@ class MyAnimeListProviderTest {
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(3 * 150 - 20));
     }
 
-    // ---- the client id ----
-
     @Test
     void theClientIdTravelsOnlyInTheHeaderNeverInTheUrl() {
         provider().checkAccountExists("ana_l");
@@ -557,7 +534,7 @@ class MyAnimeListProviderTest {
         List<Throwable> thrown = new ArrayList<>();
         try {
             MyAnimeListProvider wrong = provider(UUID.randomUUID().toString().replace("-", ""), Duration.ofSeconds(2), mal.uri());
-            wrong.checkAccountExists("ana_l"); // 401
+            wrong.checkAccountExists("ana_l");
             thrown.add(catchLinked(() -> wrong.fetchActivity("ana_l")));
             mal.status = 500;
             provider().checkAccountExists("ana_l");
@@ -573,7 +550,7 @@ class MyAnimeListProviderTest {
             ani.reset();
             mal.delayMillis = 2500;
             thrown.add(catchLinked(() -> provider(CLIENT_ID, Duration.ofMillis(200), mal.uri()).fetchActivity("ana_l")));
-            MyAnimeListStub gone = new MyAnimeListStub(CLIENT_ID); // a refused connection: the stub's own port, closed
+            MyAnimeListStub gone = new MyAnimeListStub(CLIENT_ID);
             URI closed = gone.uri();
             gone.close();
             thrown.add(catchLinked(() -> provider(CLIENT_ID, Duration.ofSeconds(1), closed).fetchActivity("ana_l")));
@@ -601,8 +578,6 @@ class MyAnimeListProviderTest {
         }
         throw new AssertionError("expected a LinkedAccountException");
     }
-
-    // ---- username rules and hostile names ----
 
     @ParameterizedTest
     @ValueSource(strings = {"ab", "Ana_L", "ana-l", "a1", "abcdefghijklmnop", "ANA"})
@@ -633,8 +608,6 @@ class MyAnimeListProviderTest {
         assertThat(provider().checkAccountExists("ana-l_9")).isEqualTo(AccountCheck.EXISTS);
         assertThat(mal.listRequests().getFirst().path()).isEqualTo("/v2/users/ana-l_9/animelist");
     }
-
-    // ---- helpers ----
 
     private static ListAppender<ILoggingEvent> captureLogs() {
         Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);

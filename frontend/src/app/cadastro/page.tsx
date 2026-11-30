@@ -5,7 +5,7 @@ import { SignupForm } from "@/components/SignupForm";
 
 export const metadata: Metadata = { title: "Criar conta no meuquarto" };
 
-// Signed-in visitors are redirected to /painel by proxy.ts.
+// O proxy.ts redireciona para /painel quem já está logado.
 export default function SignUpPage() {
   return (
     <AuthLayout

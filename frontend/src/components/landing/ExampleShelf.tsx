@@ -1,9 +1,8 @@
 import { ItemCover } from "@/components/profile/ItemCover";
 import { byline, itemClasses, itemStyle, type PublicItem } from "@/lib/profile-view";
 
-// Example highlights for the hero (docs/design/telas/landing.html): works the owner has finished. Same markup as a profile
-// HighlightCard but not a link: there is no profile behind it. Covers are the abstract placeholders
-// in /public/covers, never real posters.
+// Destaques de exemplo: mesmo markup do HighlightCard, mas sem link (não há perfil por trás), com capas
+// abstratas de /public/covers.
 type Example = Pick<PublicItem, "ref" | "category" | "title" | "artist" | "year" | "note"> & {
   cover: string;
 };

@@ -2,11 +2,7 @@ import { Star } from "lucide-react";
 import { byline, itemClasses, itemLabel, itemStyle, type PublicItem } from "@/lib/profile-view";
 import { ItemCover } from "./ItemCover";
 
-/**
- * One highlighted work as the physical object of its medium. The link is `?item={ref}`: ItemDialog
- * intercepts the click and opens S17 over the profile; without JavaScript it is an ordinary link to
- * the same page with the dialog open. `data-*` give the dialog the medium before the item loads.
- */
+/** O link é `?item={ref}`: o ItemDialog intercepta o clique; sem JavaScript é um link comum para a mesma página. */
 export function HighlightCard({
   item,
   showTag = false,
@@ -18,11 +14,9 @@ export function HighlightCard({
   item: PublicItem;
   showTag?: boolean;
   eager?: boolean;
-  /** False in the panel (S7): the card is only a preview, so the box is not a link. */
+  /** Falso no painel: o card é só prévia, então a caixa não é link. */
   interactive?: boolean;
-  /** S18: the owner pinned this work as a highlight ("Destaque" seal). */
   highlighted?: boolean;
-  /** Where the link goes without JavaScript; defaults to `?item={ref}` on the current page. */
   href?: string;
 }) {
   const line = byline(item.artist, item.year);

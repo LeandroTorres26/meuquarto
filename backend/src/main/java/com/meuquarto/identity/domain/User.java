@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** An account. Only the password hash is stored (Argon2id, ADR 0012). */
+/** Conta de usuário. Só o hash da senha é guardado (Argon2id). */
 @Entity
 @Table(name = "users")
 public class User {
@@ -27,7 +27,7 @@ public class User {
     private Instant createdAt;
 
     protected User() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     public User(EmailAddress email, String passwordHash) {

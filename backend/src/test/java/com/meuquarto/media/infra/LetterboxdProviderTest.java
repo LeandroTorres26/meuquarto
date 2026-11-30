@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The Letterboxd leaf: feed mapping from a fixture shaped like the real RSS, and its username rules. No real network. */
+/** A folha do Letterboxd: mapeamento do feed e regras de username, sem rede. */
 class LetterboxdProviderTest {
 
     private static final Path FIXTURE = Path.of("src/test/resources/fixtures/letterboxd/diary.xml");
@@ -82,8 +82,6 @@ class LetterboxdProviderTest {
                 + "<channel>" + items + "</channel></rss>";
     }
 
-    // ---- identity ----
-
     @Test
     void itIsTheLetterboxdMovieProviderPointingAtTheRealHost() {
         LetterboxdProvider real = new LetterboxdProvider();
@@ -94,8 +92,6 @@ class LetterboxdProviderTest {
         assertThat(real.feedPath("ana_l")).isEqualTo("/ana_l/rss/");
     }
 
-    // ---- mapping ----
-
     @Test
     void everyDiaryEntryWithATmdbMovieBecomesAnActivityAndTheRestIsSkipped() throws IOException {
         serveFixture();
@@ -104,7 +100,6 @@ class LetterboxdProviderTest {
 
         assertThat(requestedPaths).containsExactly("/ana_l/rss/");
         assertThat(entries).extracting(e -> e.work().externalId()).containsExactly("603", "603", "348", "496243", "777");
-        // skipped: no TMDB id, a list, a series (tvId), a non-numeric id
         assertThat(entries).extracting(e -> e.work().title()).doesNotContain("Home Video", "Best of the nineties",
                 "Chernobyl", "Broken");
     }
@@ -129,7 +124,7 @@ class LetterboxdProviderTest {
         List<ActivityEntry> entries = provider().fetchActivity("ana_l").entries();
 
         assertThat(entries.get(0).occurredAt()).hasToString("2026-10-10T00:00:00Z");
-        assertThat(entries.get(1).occurredAt()).hasToString("2026-10-19T00:00:00Z"); // same film, rewatch
+        assertThat(entries.get(1).occurredAt()).hasToString("2026-10-19T00:00:00Z");
         assertThat(entries.get(0).work().key()).isEqualTo(entries.get(1).work().key());
     }
 
@@ -183,7 +178,7 @@ class LetterboxdProviderTest {
         List<ActivityEntry> entries = provider().fetchActivity("ana_l").entries();
 
         assertThat(entries).extracting(e -> e.work().title()).containsExactly("Fine");
-        assertThat(entries.getFirst().work().externalId()).isEqualTo("7"); // normalized, no leading zeros
+        assertThat(entries.getFirst().work().externalId()).isEqualTo("7");
     }
 
     @Test
@@ -193,8 +188,6 @@ class LetterboxdProviderTest {
         assertThat(provider().fetchActivity("ana_l").entries()).isEmpty();
         assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.EXISTS);
     }
-
-    // ---- images: a fixed allowlist of hosts ----
 
     @Test
     void theLetterboxdPosterIsKeptWhenItIsHttpsOnTheirCdn() throws IOException {
@@ -210,9 +203,9 @@ class LetterboxdProviderTest {
 
         List<ActivityEntry> entries = provider().fetchActivity("ana_l").entries();
 
-        assertThat(entries.get(2).work().imageUrl()).isNull(); // Alien: no <img>
-        assertThat(entries.get(3).work().imageUrl()).isNull(); // Parasite: evil.example
-        assertThat(entries.get(4).work().imageUrl()).isNull(); // hostile: http, not https
+        assertThat(entries.get(2).work().imageUrl()).isNull();
+        assertThat(entries.get(3).work().imageUrl()).isNull();
+        assertThat(entries.get(4).work().imageUrl()).isNull();
     }
 
     @ParameterizedTest
@@ -250,16 +243,14 @@ class LetterboxdProviderTest {
                 .isEqualTo("https://image.tmdb.org/t/p/w342/a.jpg");
     }
 
-    // ---- escaping and bounds ----
-
     @Test
     void markupInATitleStaysPlainTextAndTheBadYearIsDropped() throws IOException {
         serveFixture();
 
         ActivityEntry hostile = provider().fetchActivity("ana_l").entries().get(4);
 
-        assertThat(hostile.work().title()).isEqualTo("<script>alert(1)</script><b>Bold</b>"); // data, escaped by the UI
-        assertThat(hostile.work().year()).isNull(); // "20x4"
+        assertThat(hostile.work().title()).isEqualTo("<script>alert(1)</script><b>Bold</b>");
+        assertThat(hostile.work().year()).isNull();
     }
 
     @Test
@@ -279,8 +270,6 @@ class LetterboxdProviderTest {
         assertThat(provider().fetchActivity("ana_l").entries().getFirst().work().year()).isNull();
     }
 
-    // ---- account check (inherited template) ----
-
     @Test
     void theAccountCheckIsDecidedByTheFeed() throws IOException {
         serveFixture();
@@ -294,8 +283,6 @@ class LetterboxdProviderTest {
         assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.UNAVAILABLE);
         assertThatThrownBy(() -> provider().fetchActivity("ana_l")).isInstanceOf(LinkedAccountException.class);
     }
-
-    // ---- username rules ----
 
     @Test
     void usernamesAreTrimmedAndLowerCased() {
@@ -314,7 +301,7 @@ class LetterboxdProviderTest {
         assertThat(provider().validateUsernameFormat("a")).contains(UsernameProblem.TOO_SHORT);
         assertThat(provider().validateUsernameFormat("a".repeat(16))).contains(UsernameProblem.TOO_LONG);
         assertThat(provider().validateUsernameFormat("ana-l")).contains(UsernameProblem.INVALID_CHARACTERS);
-        assertThat(provider().validateUsernameFormat("Ana_L")).contains(UsernameProblem.INVALID_CHARACTERS); // normalize first
+        assertThat(provider().validateUsernameFormat("Ana_L")).contains(UsernameProblem.INVALID_CHARACTERS);
     }
 
     @ParameterizedTest

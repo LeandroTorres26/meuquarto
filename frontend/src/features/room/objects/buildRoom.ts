@@ -6,7 +6,6 @@ import type { RoomItem, RoomObject } from "./RoomObject";
 import { Shelf } from "./Shelf";
 import { Tv } from "./Tv";
 
-/** The highlights of one category, as the public profile API sends them. */
 export type RoomSection = { category: Category; items: readonly RoomItem[] };
 
 function itemsOf(sections: readonly RoomSection[], ...categories: Category[]): RoomItem[] {
@@ -15,12 +14,8 @@ function itemsOf(sections: readonly RoomSection[], ...categories: Category[]): R
   );
 }
 
-/**
- * Highlights by category to the objects of the room, in drawing order. Films and series hang on
- * the wall, anime on the mural, books and manga on the shelf, music on the record player, games on
- * the TV. An object always exists, even without items (an empty frame, an empty shelf), so the
- * room has the same shape for every profile.
- */
+/** Destaques por categoria viram os objetos do quarto, na ordem de desenho. Todo objeto existe mesmo sem itens,
+para o quarto ter a mesma forma em todo perfil. */
 export function buildRoom(sections: readonly RoomSection[]): RoomObject[] {
   return [
     Decor.room(),

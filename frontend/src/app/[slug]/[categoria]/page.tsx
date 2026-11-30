@@ -21,10 +21,6 @@ import {
 import { CATEGORY_META, countLabel, type Category } from "@/lib/profile-view";
 import { getPublicListing, getPublicProfile, siteUrl } from "@/lib/public-profile";
 
-// S18 (docs/design/telas/categoria.html): the whole visible collection of one category. Server-rendered
-// from the public read API (one page of 24 per request); search, order and page live in the URL.
-// An unknown category segment ends in notFound(); an unknown profile renders the S16 profile variant.
-
 type Props = PageProps<"/[slug]/[categoria]">;
 
 export async function generateMetadata(
@@ -44,7 +40,7 @@ export async function generateMetadata(
     metadataBase: new URL(siteUrl()),
     title,
     description,
-    // Searches and deeper pages are views of the same collection, not new pages to index.
+    // Buscas e páginas fundas são visões da mesma coleção: não indexar.
     robots: state.q ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
@@ -53,7 +49,7 @@ export async function generateMetadata(
       title,
       description,
       url: listingHref(profile.slug, category, {}),
-      // A page that sets its own openGraph drops the share image of the segment above; take it back.
+      // Uma página com openGraph próprio perde a imagem do segmento acima; recoloca.
       images: (await parent).openGraph?.images,
     },
   };
@@ -190,7 +186,7 @@ async function Listing({ props }: { props: Props }) {
   );
 }
 
-/** The no-JavaScript address of a card: this same page (search, order and page kept) with the dialog open. */
+/** Endereço sem JavaScript de um card: esta mesma página com o diálogo aberto. */
 function itemHref(slug: string, category: Category, state: ListingState, ref: number) {
   const base = listingHref(slug, category, state);
   return `${base}${base.includes("?") ? "&" : "?"}item=${ref}`;

@@ -7,7 +7,7 @@ import type { Category, PublicProfileData } from "@/lib/profile-view";
 export type ProfileResult =
   { kind: "ok"; profile: PublicProfileData } | { kind: "not-found" } | { kind: "unavailable" };
 
-/** Public origin used for absolute metadata URLs (Open Graph). Not secret; set per environment. */
+// Origem pública para URLs absolutas de metadados (Open Graph); não é segredo.
 export const siteUrl = () => process.env.SITE_URL?.trim() || "https://meuquarto.com.br";
 
 function isProfile(value: unknown): value is PublicProfileData {
@@ -22,10 +22,7 @@ function isProfile(value: unknown): value is PublicProfileData {
   );
 }
 
-/**
- * Server components: the public profile from the API, once per request (React `cache`, shared by
- * generateMetadata and the page). Anonymous: no cookie is forwarded.
- */
+/** Anônimo: nenhum cookie é reenviado. Um pedido por requisição (cache do React). */
 export const getPublicProfile = cache(async (slug: string): Promise<ProfileResult> => {
   try {
     const res = await fetch(`${apiUrl()}/api/public/profiles/${encodeURIComponent(slug)}`, {
@@ -56,12 +53,7 @@ function isListing(value: unknown): value is PublicListing {
   return !!v && Array.isArray(v.items) && typeof v.total === "number" && typeof v.page === "number";
 }
 
-/**
- * Server components: one page of a category (S18) from GET /api/public/profiles/{slug}/collection.
- * Same rules as the profile: anonymous, local
- * data only. The query string is built from validated state (category enum, bounded page, trimmed
- * and encoded search), never from raw request text.
- */
+/** A query string vem de estado validado, nunca do texto cru do pedido. */
 export const getPublicListing = cache(
   async (slug: string, category: Category, state: ListingState): Promise<ListingResult> => {
     try {

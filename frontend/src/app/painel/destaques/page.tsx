@@ -15,8 +15,6 @@ import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = { title: "Destaques e coleção, painel do meuquarto" };
 
-// S7 (docs/design/telas/painel-destaques.html). The first paint is rendered on the server with the
-// visitor's session (highlights, first page of the open category); every change runs from the browser.
 async function Destaques({ params }: { params: Promise<{ aba?: string | string[] }> }) {
   const session = await getSession();
   if (!session) redirect("/entrar");
@@ -63,7 +61,7 @@ export default function DestaquesPage({
   );
 }
 
-// The shell is static; "Ver meu perfil" needs the slug, so it is a small dynamic island.
+// A casca é estática; "Ver meu perfil" precisa do slug, então é uma pequena ilha dinâmica.
 function DestaquesShell({ children }: { children: ReactNode }) {
   return (
     <div className="page">

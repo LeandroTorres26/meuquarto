@@ -7,7 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** One collection item marked "Destacar" in a list, at a position (0 is first). Changed only by its {@link HighlightList}. */
+/** Item da coleção destacado numa lista, numa posição (0 é a primeira). Só a HighlightList altera. */
 @Entity
 @Table(name = "highlights")
 public class Highlight {
@@ -23,7 +23,7 @@ public class Highlight {
     private int position;
 
     protected Highlight() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     Highlight(long collectionItemId, int position) {

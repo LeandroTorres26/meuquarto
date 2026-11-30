@@ -1,6 +1,6 @@
 package com.meuquarto.media.domain;
 
-/** A catalog search text: trimmed, 2 to 100 characters. Anything else is rejected before any provider is called. */
+/** Texto de busca: 2 a 100 caracteres, validado antes de chamar qualquer provedor. */
 public record SearchQuery(String text) {
 
     public static final int MIN_LENGTH = 2;

@@ -12,9 +12,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * What the owner decided for the "Agora" slot of one category (FR-15, BR-06). The three modes are
- * exclusive: automatic (no pin, not hidden), pinned (an item of the collection) or hidden. This class only
- * keeps the choice and checks that it makes sense; what the profile shows is decided by {@link NowBlock}.
+ * Escolha do dono para o "Agora" de uma categoria (BR-06): automático, fixado ou oculto, exclusivos. Só guarda
+ * e valida; quem decide o que aparece é NowBlock.
  */
 @Entity
 @Table(name = "now_entries")
@@ -42,7 +41,7 @@ public class NowEntry {
     private boolean hidden;
 
     protected NowEntry() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     private NowEntry(long profileId, MediaCategory category) {
@@ -50,15 +49,10 @@ public class NowEntry {
         this.category = category;
     }
 
-    /** A slot in the default state: automatic and visible. */
     public static NowEntry automatic(long profileId, MediaCategory category) {
         return new NowEntry(profileId, category);
     }
 
-    /**
-     * Moves the slot to {@code mode}. {@code item} is the collection item to pin: required for
-     * {@link NowMode#PINNED}, refused for the others.
-     */
     public void change(NowMode mode, CollectionItem item) {
         if (mode == NowMode.PINNED) {
             pin(item);
@@ -74,7 +68,7 @@ public class NowEntry {
         }
     }
 
-    /** The pinned item must be the owner's, visible and of this category. */
+    /** O item fixado precisa ser do dono, visível e da categoria. */
     private void pin(CollectionItem item) {
         if (item == null) {
             throw new NowException(Problem.ITEM_REQUIRED);
@@ -105,7 +99,7 @@ public class NowEntry {
         hidden = false;
     }
 
-    /** The collection item {@code itemId} was hidden by the owner: a pin on it goes back to automatic. */
+    /** O dono ocultou o item: a fixação volta ao automático. */
     public void releaseItem(long itemId) {
         if (source == NowSource.MANUAL && collectionItemId != null && collectionItemId == itemId) {
             useAutomatic();

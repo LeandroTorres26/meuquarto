@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** The profile editor (S6, FR-05): name, bio, slug and theme, who may change what, and what the public profile shows. */
+/** O editor de perfil: quem pode mudar o quê e o que o perfil público mostra. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -58,8 +58,6 @@ class ProfileEditorApiTests {
         return text == null ? "null" : "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
     }
 
-    // --- reading ---
-
     @Test
     void aNewProfileShowsTheSlugAsNameAndTheFourThemes() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -73,8 +71,6 @@ class ProfileEditorApiTests {
                 .andExpect(jsonPath("$.themes[1]").value("dia"))
                 .andExpect(jsonPath("$.themes.length()").value(4));
     }
-
-    // --- changing ---
 
     @Test
     void theOwnerChangesNameBioAndThemeAndThePublicProfileFollows() throws Exception {
@@ -117,7 +113,6 @@ class ProfileEditorApiTests {
                 .andExpect(jsonPath("$.slug").value("novo-nome"));
         mvc.perform(get("/api/auth/me").cookie(session)).andExpect(jsonPath("$.slug").value("novo-nome"));
 
-        // The old slug is free again for anybody.
         Cookie other = signUp("b@example.com", "editor-two");
         mvc.perform(get("/api/profile").cookie(other)).andExpect(jsonPath("$.slug").value("editor-two"));
     }
@@ -170,7 +165,7 @@ class ProfileEditorApiTests {
         Cookie session = signUp("a@example.com", "editor-four");
         save(session, "<img src=x onerror=alert(1)>", "<script>x</script>", "editor-four", "noite").andExpect(status().isOk());
 
-        // The API hands back JSON; rendering it as text is the UI's job (React escapes it).
+        // A API devolve JSON; escapar na tela é papel da UI (o React escapa).
         mvc.perform(get("/api/public/profiles/editor-four"))
                 .andExpect(jsonPath("$.displayName").value("<img src=x onerror=alert(1)>"));
     }
@@ -184,8 +179,6 @@ class ProfileEditorApiTests {
                 .content("{\"displayName\":\"" + "a".repeat(201) + "\",\"slug\":\"leandro\",\"theme\":\"noite\"}"))
                 .andExpect(status().isBadRequest());
     }
-
-    // --- authorization ---
 
     @Test
     void anonymousCannotReadOrChangeAProfile() throws Exception {
@@ -210,14 +203,13 @@ class ProfileEditorApiTests {
 
         save(ana, "Ana Souza", "bio da ana", "editor-ana", "dia").andExpect(status().isOk());
 
-        // There is no id to tamper with: the profile comes from the session. Bia's data is untouched.
+        // Não há id para adulterar: o perfil vem da sessão.
         mvc.perform(get("/api/profile").cookie(bia)).andExpect(jsonPath("$.slug").value("editor-bia"))
                 .andExpect(jsonPath("$.displayName").value("editor-bia")).andExpect(jsonPath("$.bio").value(""))
                 .andExpect(jsonPath("$.theme").value("noite"));
         mvc.perform(get("/api/public/profiles/editor-bia")).andExpect(jsonPath("$.displayName").value("editor-bia"));
         mvc.perform(get("/api/profile").cookie(ana)).andExpect(jsonPath("$.displayName").value("Ana Souza"));
 
-        // Another user's slug in the body is a request to take that slug, which is refused.
         save(bia, "Bia", "", "editor-ana", "noite").andExpect(status().isConflict());
         mvc.perform(get("/api/public/profiles/editor-ana")).andExpect(jsonPath("$.displayName").value("Ana Souza"));
     }

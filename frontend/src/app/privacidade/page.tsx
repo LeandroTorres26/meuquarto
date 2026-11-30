@@ -10,8 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacidade" },
 };
 
-// S15 (docs/design/telas/termos.html, privacy tab). Written from what the system stores today
-// (docs/data-model.md, docs/security.md). Keep it true: revise it whenever data or cookies change.
+// Texto fiel ao que o sistema guarda hoje: revisar quando dados ou cookies mudarem.
 export default function PrivacyPage() {
   return (
     <LegalLayout current="privacidade" title="Privacidade">

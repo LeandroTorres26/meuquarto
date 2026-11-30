@@ -24,13 +24,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * What the platforms with a JSON API and a project key share (ADR 0018, hierarchy 1): Last.fm and
- * MyAnimeList. It is the JSON counterpart of {@link RssActivityProvider}. It is abstract because it knows
- * how to ask safely (key and name checked, timeout, size limit, spaced requests, failures turned into one
- * answer) but not what to ask: each leaf says that in {@link #check} and {@link #readEntries}.
- * <p>
- * The key is never logged, and neither is the request URL (Last.fm carries the key in it): a failure logs
- * the platform and the HTTP status or the class of the exception.
+ * Base dos provedores de atividade com API JSON e chave do projeto (Last.fm, MyAnimeList): o template method pede com segurança
+ * e cada plataforma preenche check e readEntries. A chave e a URL da requisição nunca vão para o log.
  */
 public abstract class JsonActivityProvider implements ActivityProvider {
 
@@ -40,7 +35,6 @@ public abstract class JsonActivityProvider implements ActivityProvider {
     private static final Logger log = LoggerFactory.getLogger(JsonActivityProvider.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    /** What came back: the HTTP status and the body (a missing node when it is not JSON). */
     protected record Reply(int status, JsonNode root) {}
 
     private final HttpClient client;
@@ -54,8 +48,6 @@ public abstract class JsonActivityProvider implements ActivityProvider {
         this.requestTimeout = requestTimeout;
         this.spacing = spacing;
     }
-
-    // ---- the template methods: the same steps for every JSON platform ----
 
     @Override
     public final AccountCheck checkAccountExists(String username) {
@@ -79,7 +71,7 @@ public abstract class JsonActivityProvider implements ActivityProvider {
             Thread.currentThread().interrupt();
             throw failed("interrupted");
         } catch (LinkedAccountException e) {
-            throw e; // the leaf already said what went wrong
+            throw e; // a folha já disse o que deu errado
         } catch (IOException | RuntimeException e) {
             throw failed(e.getClass().getSimpleName());
         }
@@ -91,7 +83,7 @@ public abstract class JsonActivityProvider implements ActivityProvider {
         return sorted.size() > maxEntries() ? sorted.subList(0, maxEntries()) : sorted;
     }
 
-    /** Nothing is sent without a usable key or with a name the rules refuse. */
+    /** Nada é enviado sem chave válida ou com nome que as regras recusam. */
     private void requireUsable(String username) {
         if (!isAvailable()) {
             throw new IllegalStateException("not configured");
@@ -101,27 +93,19 @@ public abstract class JsonActivityProvider implements ActivityProvider {
         }
     }
 
-    // ---- what each platform fills in ----
-
-    /** False when the project's key is missing or malformed. Abstract here: every JSON platform needs a key. */
     @Override
     public abstract boolean isAvailable();
 
-    /** Asks the platform whether the account exists and is public. The name and the key were already checked. */
     protected abstract AccountCheck check(String username) throws IOException, InterruptedException;
 
-    /** Reads the activity, in any order. The name and the key were already checked. */
     protected abstract List<ActivityEntry> readEntries(String username) throws IOException, InterruptedException;
 
-    /** How many entries one sync keeps (the newest). */
     protected abstract int maxEntries();
 
-    /** Hook: adds the key as a header. Default: nothing, for a platform that takes it in the URL. */
+    /** Gancho: põe a chave num header; o padrão não faz nada (plataforma com chave na URL). */
     protected void authorize(HttpRequest.Builder request) {}
 
-    // ---- what the platforms use ----
-
-    /** One GET. {@code uri} holds only validated or encoded values; its host is fixed by the leaf. */
+    /** Um GET; uri só tem valores validados ou codificados e o host é fixo da folha. */
     protected final Reply get(URI uri) throws IOException, InterruptedException {
         HttpRequest.Builder request = HttpRequest.newBuilder(uri)
                 .timeout(requestTimeout)
@@ -148,7 +132,7 @@ public abstract class JsonActivityProvider implements ActivityProvider {
         }
     }
 
-    /** Keeps the whole process under the platform's rate limit: each request waits for its turn. */
+    /** Respeita o limite de requisições da plataforma: cada uma espera a sua vez. */
     private void waitForSlot() throws InterruptedException {
         long wait;
         synchronized (gate) {

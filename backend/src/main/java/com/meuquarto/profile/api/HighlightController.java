@@ -20,15 +20,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The signed-in owner's highlight lists. Every route needs a session; the owner always comes from it.
- * {@code category: null} means the "Favoritos de tudo" list.
- */
+/** Listas de destaques do dono logado (dono vindo da sessão). category null é "Favoritos de tudo". */
 @RestController
 @RequestMapping("/api/highlights")
 public class HighlightController {
 
-    /** The highlight limit is far below this; it only bounds the body size. */
+    /** O limite real é bem menor; isto só limita o tamanho do corpo. */
     private static final int MAX_IDS = 100;
 
     private final ProfileHighlights highlights;
@@ -61,7 +58,6 @@ public class HighlightController {
         return ListResponse.of(highlights.reorder(userId, body.category(), body.ids()));
     }
 
-    /** A {@code null} category is the favorites list. */
     public record AddRequest(MediaCategory category, @NotNull @Positive Long collectionItemId) {}
 
     public record OrderRequest(MediaCategory category,

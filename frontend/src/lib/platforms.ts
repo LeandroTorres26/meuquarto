@@ -1,7 +1,3 @@
-// Platforms that appear as links on the public profile (S4) and as cards in the panel (S9), ADR 0023.
-// Pure helpers: no React, no fetch.
-
-/** In the fixed order the profile lists them (FR-12a). */
 export const PLATFORM_IDS = [
   "LETTERBOXD",
   "ANILIST",
@@ -28,16 +24,14 @@ export const PLATFORM_NAMES: Record<PlatformId, string> = {
   STORYGRAPH: "StoryGraph",
 };
 
-/** `platforms` of GET /api/public/profiles/{slug}: the id and the profile URL the server built (FR-12a). */
 export type PublicPlatformLink = { platform: string; url: string };
 
 export const isPlatformId = (value: string): value is PlatformId =>
   (PLATFORM_IDS as readonly string[]).includes(value);
 
-/** The CSS modifier of the mark tile: `mq-mark--letterboxd`. */
 export const markClass = (platform: PlatformId): string => `mq-mark--${platform.toLowerCase()}`;
 
-/** Only absolute https links are ever rendered; the server builds them, this is the second lock. */
+// só links https absolutos são renderizados: o servidor monta, esta é a segunda trava
 export const isHttpsUrl = (value: string): boolean => {
   try {
     return new URL(value).protocol === "https:";
@@ -48,7 +42,6 @@ export const isHttpsUrl = (value: string): boolean => {
 
 export type ShownPlatformLink = { platform: PlatformId; name: string; url: string };
 
-/** The links the header can show: a known platform and an https URL, in the order the API sent them. */
 export function shownPlatformLinks(
   links: readonly PublicPlatformLink[] | null | undefined,
 ): ShownPlatformLink[] {

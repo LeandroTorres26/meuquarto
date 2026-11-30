@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Open Library parsing against real-shaped JSON served by a local stub; nothing here reaches the real API. */
+/** Parsing do Open Library com JSON no formato real, servido por um stub local. */
 class OpenLibraryCatalogTest {
 
     private CatalogStub stub;
@@ -44,8 +44,8 @@ class OpenLibraryCatalogTest {
                 "Fantastic Mr Fox", 1970, "https://covers.openlibrary.org/b/id/8739161-M.jpg", false));
         assertThat(results.get(1).year()).isNull();
         assertThat(results.get(1).imageUrl()).isNull();
-        assertThat(results.get(2).year()).isNull(); // 99999 is not a year
-        assertThat(results.get(2).imageUrl()).isNull(); // -1 means "no cover"
+        assertThat(results.get(2).year()).isNull();
+        assertThat(results.get(2).imageUrl()).isNull();
         assertThat(results).noneMatch(CatalogEntry::adult);
     }
 

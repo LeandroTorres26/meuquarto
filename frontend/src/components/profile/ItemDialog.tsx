@@ -12,11 +12,9 @@ import {
 } from "@/lib/profile-view";
 import { ItemDetailBody, ItemDetailError, ItemDetailGone, ItemDetailLoading } from "./ItemDetail";
 
-// S17. The open item lives in the URL (`?item={ref}`), so a shared link opens the dialog on first
-// load. The URL is read with useSyncExternalStore (popstate plus our own event after pushState) and
-// written with history.pushState, which Next.js 16 keeps in sync without a server round trip: the
-// profile is not fetched again when a dialog opens or closes. Clicks on the server-rendered cards are
-// caught by one delegated listener (`a[data-item-ref]`).
+// O item aberto vive na URL (`?item={ref}`), então um link compartilhado abre o diálogo. A URL é lida
+// com useSyncExternalStore e escrita com history.pushState (o Next 16 sincroniza sem ir ao servidor);
+// um listener delegado pega os cliques nos cards.
 
 const URL_EVENT = "mq:urlchange";
 
@@ -42,13 +40,13 @@ export function ItemDialog({ slug, ownerName }: { slug: string; ownerName: strin
 
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  /** True when this page pushed the history entry itself: closing then goes back instead of rewriting. */
+  /** Verdadeiro quando esta página empurrou a entrada do histórico: fechar então volta em vez de reescrever. */
   const pushed = useRef(false);
   const [hint, setHint] = useState<Category | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  // A closed dialog forgets its content, so the next opening (or a retry after an error) starts clean.
+  // Diálogo fechado esquece o conteúdo: a próxima abertura (ou nova tentativa) começa limpa.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
@@ -73,7 +71,6 @@ export function ItemDialog({ slug, ownerName }: { slug: string; ownerName: strin
     };
   }, [slug, ref, attempt]);
 
-  // Native <dialog>: showModal gives the backdrop, the focus trap and an inert page behind it.
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -118,10 +115,10 @@ export function ItemDialog({ slug, ownerName }: { slug: string; ownerName: strin
 
   const close = useCallback(() => {
     if (pushed.current) {
-      window.history.back(); // opened by a click: going back closes it
+      window.history.back(); // aberto por clique: voltar fecha
       return;
     }
-    const url = new URL(window.location.href); // opened from a shared link: drop the parameter
+    const url = new URL(window.location.href); // aberto por link compartilhado: tira o parâmetro
     url.searchParams.delete("item");
     window.history.replaceState(null, "", url.pathname + url.search);
     window.dispatchEvent(new Event(URL_EVENT));
@@ -140,11 +137,11 @@ export function ItemDialog({ slug, ownerName }: { slug: string; ownerName: strin
       className="dialog dialog--fit"
       aria-labelledby="item-h"
       onCancel={(event) => {
-        event.preventDefault(); // Esc: close through the URL like every other way out
+        event.preventDefault(); // Esc: fecha pela URL, como as outras saídas
         close();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) close(); // the dimmed backdrop
+        if (event.target === event.currentTarget) close(); // o fundo escurecido
       }}
     >
       {view ? (

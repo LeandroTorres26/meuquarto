@@ -9,11 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface SyncedEntryRepository extends JpaRepository<SyncedEntry, Long> {
 
-    /**
-     * Records the activity unless the same (account, work, kind, time) is already there. Returns 1 for a
-     * new row and 0 for a repeat, which is how a second run over the same feed changes nothing. One atomic
-     * statement, so two runs at once cannot raise a unique violation.
-     */
+    /** Grava a atividade se ainda não existe: devolve 1 para nova e 0 para repetida. Um statement atômico, sem violação de unicidade. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(nativeQuery = true, value = """
             INSERT INTO synced_entries (linked_account_id, media_item_id, activity_type, occurred_at)

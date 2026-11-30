@@ -18,17 +18,13 @@ import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
 
 /**
- * Deny by default: every route needs authentication unless listed here (docs/security.md).
- * Sessions live in PostgreSQL through Spring Session; CSRF uses the SPA cookie-to-header pattern:
- * the XSRF-TOKEN cookie is readable by the web app, which sends it back in the X-XSRF-TOKEN header.
+ * Nega por padrão. Sessões no PostgreSQL (Spring Session); CSRF com cookie XSRF-TOKEN lido pelo app web e
+ * devolvido no header X-XSRF-TOKEN.
  */
 @Configuration
 public class SecurityConfig {
 
-    /**
-     * Session cookie flags set explicitly: Spring Session writes its own cookie and does not pick up
-     * {@code server.servlet.session.cookie.*}. Secure is fine on http://localhost (browsers allow it).
-     */
+    /** Flags do cookie de sessão explícitas: o Spring Session não lê server.servlet.session.cookie.*. */
     @Bean
     CookieSerializer cookieSerializer() {
         DefaultCookieSerializer serializer = new DefaultCookieSerializer();
@@ -48,11 +44,10 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository) throws Exception {
         return http
-                // No cors(): the browser only talks to the Next.js origin, which proxies /api, so no cross-origin
-                // request is ever allowed (no Access-Control-Allow-* headers are sent).
+                // Sem cors(): o navegador só fala com a origem do Next.js, que faz proxy de /api.
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
-                        // Spring writes HSTS only on HTTPS requests, as the spec requires.
+                        // O Spring só envia HSTS em requisições HTTPS.
                         .httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(31_536_000).includeSubDomains(true))
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
@@ -65,8 +60,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa())
-                // JSON API: never save requests in a session to redirect after login; that would open a
-                // session (and a spring_session row) for every anonymous request to a protected route.
+                // API JSON: não salva a requisição na sessão para redirecionar após o login (abriria sessão
+                // para todo anônimo).
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .securityContext(context -> context.securityContextRepository(contextRepository))
                 .logout(logout -> logout

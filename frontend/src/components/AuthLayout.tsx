@@ -3,15 +3,12 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 
 type Props = {
-  /** Top bar action: the other auth screen. */
   action: { href: string; label: string };
-  /** Handwritten line above the cover art (desktop only, decorative). */
   note: string;
   art: ReactNode;
   children: ReactNode;
 };
 
-/** Split layout of S2 and S3 (docs/design/telas/cadastro.html, entrar.html). */
 export function AuthLayout({ action, note, art, children }: Props) {
   return (
     <div className="page">

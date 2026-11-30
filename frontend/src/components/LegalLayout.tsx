@@ -10,7 +10,6 @@ type Props = {
   children: ReactNode;
 };
 
-/** Reading layout of S15 (docs/design/telas/termos.html): the two legal documents share it. */
 export function LegalLayout({ current, title, children }: Props) {
   return (
     <div className="page">
@@ -52,7 +51,6 @@ export function LegalLayout({ current, title, children }: Props) {
   );
 }
 
-/** One titled block of a legal document. */
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="pair-2">

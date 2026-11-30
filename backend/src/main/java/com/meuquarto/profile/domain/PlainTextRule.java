@@ -5,9 +5,8 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.Optional;
 
 /**
- * Text typed by the owner must be plain text: no control characters. A line break is allowed only
- * where the field says so (the bio). This is not HTML escaping: the UI never renders markup from
- * users, this rule only keeps invisible control characters out of the database.
+ * Regra de texto do dono: sem caracteres de controle; quebra de linha só onde o campo permite (bio). Não é
+ * escape de HTML.
  */
 final class PlainTextRule implements ValidationRule<String, Problem> {
 

@@ -22,14 +22,10 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Ready-made Spring Security pieces wired to our users table (ADR 0012). No hand-written crypto. */
 @Configuration
 public class IdentitySecurityConfig {
 
-    /**
-     * Argon2id with OWASP's minimum (19 MiB memory, 2 iterations, parallelism 1), behind a delegating
-     * encoder so the algorithm can be upgraded later: hashes are stored as {@code {argon2}...}.
-     */
+    /** Argon2id no mínimo da OWASP, dentro de um delegating encoder para poder trocar o algoritmo depois. */
     @Bean
     PasswordEncoder passwordEncoder() {
         String id = "argon2";
@@ -50,7 +46,7 @@ public class IdentitySecurityConfig {
         return new ProviderManager(provider);
     }
 
-    /** 5 failed sign-ins per e-mail and client address in 15 minutes. */
+    /** 5 falhas por e-mail e endereço do cliente em 15 minutos. */
     @Bean
     LoginThrottle loginThrottle() {
         return new LoginThrottle(5, Duration.ofMinutes(15), Clock.systemUTC());

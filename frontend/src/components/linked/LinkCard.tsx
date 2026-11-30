@@ -14,7 +14,6 @@ import {
   type ProviderInfo,
 } from "@/lib/linked-accounts";
 
-/** S9, a platform not linked yet: username input, hint, "Vincular" and the inline errors. */
 export function LinkCard({ provider }: { provider: ProviderInfo }) {
   const router = useRouter();
   const [username, setUsername] = useState("");
@@ -32,7 +31,7 @@ export function LinkCard({ provider }: { provider: ProviderInfo }) {
     try {
       await linkAccount({ provider: provider.id, username: value });
       setUsername("");
-      router.refresh(); // the card moves to "Vinculadas" with the server's data
+      router.refresh(); // o card passa para "Vinculadas" com os dados do servidor
     } catch (e) {
       setError(
         e instanceof ApiError

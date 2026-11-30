@@ -18,7 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** The real wiring with no TMDB token (the default until the owner has a key). */
+/** A ligação real sem token do TMDB (o padrão até haver uma chave). */
 @SpringBootTest(properties = "meuquarto.catalog.tmdb.token=")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

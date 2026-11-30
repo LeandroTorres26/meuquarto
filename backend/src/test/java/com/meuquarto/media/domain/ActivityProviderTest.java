@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The contract, the username rules and the registry, with no Spring and no network. */
+/** O contrato, as regras de username e o registry, sem Spring e sem rede. */
 class ActivityProviderTest {
 
     private final ActivityProvider provider = new FakeActivityProvider();

@@ -7,12 +7,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
-/**
- * Injects the id of the signed-in user into a controller parameter ({@code long}). The owner of any
- * data always comes from here, never from the request. The id is read from the session principal by
- * expression, so a controller outside {@code identity} does not import the identity module.
- * Endpoints using it must require authentication (the default for every route).
- */
+/** Injeta o id do usuário logado no parâmetro do controller. O dono dos dados vem sempre daqui, nunca da requisição. */
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented

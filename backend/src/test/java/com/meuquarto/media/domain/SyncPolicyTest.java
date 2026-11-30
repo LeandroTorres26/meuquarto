@@ -6,7 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-/** BR-03 (cooldown and staleness) and the backoff of ADR 0007, with a fixed clock and no Spring. */
+/** BR-03 (cooldown e defasagem) e o backoff, com relógio fixo e sem Spring. */
 class SyncPolicyTest {
 
     private static final Instant NOW = Instant.parse("2026-11-01T12:00:00Z");

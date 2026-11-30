@@ -21,15 +21,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * Works out what "Agora" shows per category (BR-06) from local data: the owner's choices
- * ({@link NowEntry}), the pinned items and the latest synced ones. The decision itself is {@link NowBlock};
- * this class only loads what it needs and drops anything the public may not see (hidden, adult).
- * Used by the public profile and by the owner's S10, so both always agree.
+ * Decide o que o "Agora" mostra por categoria (BR-06) com dados locais; descarta o que o público não vê
+ * (oculto, adulto).
  */
 @Component
 class NowBlocks {
 
-    /** The latest synced items looked at per category; adult works never get in, so the first is almost always the one. */
     private static final int CANDIDATES_PER_CATEGORY = 10;
 
     private final CollectionItemRepository items;
@@ -40,7 +37,6 @@ class NowBlocks {
         this.summaries = summaries;
     }
 
-    /** The item shown for each category that has one; a hidden or empty category is simply absent. */
     Map<MediaCategory, NowItem> resolve(long profileId, List<NowEntry> storedEntries) {
         Map<MediaCategory, NowEntry> entries = new EnumMap<>(MediaCategory.class);
         storedEntries.forEach(entry -> entries.put(entry.category(), entry));
@@ -63,7 +59,7 @@ class NowBlocks {
             }
         }
 
-        // BR-08: the media module drops adult works.
+        // BR-08: o módulo media descarta obras adultas.
         Set<Long> allowedMedia = new HashSet<>(summaries.publicIds(
                 known.values().stream().map(CollectionItem::mediaItemId).distinct().toList(), "", null));
 

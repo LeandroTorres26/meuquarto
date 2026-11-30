@@ -165,9 +165,9 @@ describe("providers", () => {
   it("offers the form only when the screen and the server both say the platform works", () => {
     const mal = providerInfo("MYANIMELIST");
     expect(isLinkable(mal, [{ provider: "MYANIMELIST", available: true }])).toBe(true);
-    expect(isLinkable(mal, [{ provider: "MYANIMELIST", available: false }])).toBe(false); // no client id
-    expect(isLinkable(mal, [{ provider: "ANILIST", available: true }])).toBe(true); // not listed: screen decides
-    expect(isLinkable(mal, null)).toBe(true); // the server could not be asked
+    expect(isLinkable(mal, [{ provider: "MYANIMELIST", available: false }])).toBe(false); // sem client id
+    expect(isLinkable(mal, [{ provider: "ANILIST", available: true }])).toBe(true); // não listada: a tela decide
+    expect(isLinkable(mal, null)).toBe(true); // o servidor não pôde ser consultado
   });
 
   it("shows the profile link without the scheme and the trailing slash", () => {

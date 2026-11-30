@@ -1,7 +1,6 @@
 import type { PublicItem } from "@/lib/profile-view";
 import { HighlightCard } from "./HighlightCard";
 
-/** "Favoritos de tudo": mixed media, so every card carries its category sticker. No "Ver todos" here. */
 export function Favorites({ items }: { items: PublicItem[] }) {
   return (
     <section aria-labelledby="fav-h">

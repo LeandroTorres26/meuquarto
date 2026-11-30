@@ -14,8 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sensitive account actions (S14). Both need the current password; wrong guesses count against the
- * same throttle as sign-in, so a stolen session cannot be used to brute-force the password.
+ * Ações sensíveis: exigem a senha atual e erros contam no mesmo limite do login (impede força bruta com sessão
+ * roubada).
  */
 @Service
 public class AccountSettings {
@@ -37,7 +37,7 @@ public class AccountSettings {
         this.sessions = sessions;
     }
 
-    /** Changes the password and ends every other session of the user (the current one stays). */
+    /** Troca a senha e encerra as outras sessões do usuário. */
     @Transactional
     public void changePassword(long userId, String currentPassword, String newPassword, String currentSessionId) {
         User user = confirmed(userId, currentPassword);
@@ -46,10 +46,7 @@ public class AccountSettings {
         sessions.endAllExcept(user.email(), currentSessionId);
     }
 
-    /**
-     * Deletes the account (FR-02). The database cascades to the profile and everything under it;
-     * orders, once they exist (#38), are kept anonymized by their own foreign key rule.
-     */
+    /** O banco apaga em cascata o perfil e tudo abaixo dele. */
     @Transactional
     public void deleteAccount(long userId, String password) {
         User user = confirmed(userId, password);

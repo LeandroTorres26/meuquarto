@@ -14,10 +14,9 @@ public interface HighlightListRepository extends JpaRepository<HighlightList, Lo
 
     Optional<HighlightList> findByProfileIdAndCategory(long profileId, MediaCategory category);
 
-    /** The "Favoritos de tudo" list (no category). */
     Optional<HighlightList> findByProfileIdAndCategoryIsNull(long profileId);
 
-    /** Filtering by the profile here is what makes someone else's highlight look like a missing one. */
+    /** Filtrar pelo perfil aqui faz o destaque de outro dono parecer inexistente. */
     @Query("""
             select l from HighlightList l join l.highlights h
             where h.id = :highlightId and l.profileId = :profileId
@@ -25,7 +24,6 @@ public interface HighlightListRepository extends JpaRepository<HighlightList, Lo
     Optional<HighlightList> findByHighlightIdAndProfileId(@Param("highlightId") long highlightId,
             @Param("profileId") long profileId);
 
-    /** Every list of the profile that holds the collection item. */
     @Query("""
             select distinct l from HighlightList l join l.highlights h
             where h.collectionItemId = :itemId and l.profileId = :profileId

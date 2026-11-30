@@ -3,7 +3,7 @@ package com.meuquarto.identity.domain;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** A sign-in e-mail: trimmed, lowercased, at most 254 characters, one {@code @} and a dotted domain. */
+/** E-mail de login, normalizado: sem espaços, minúsculo, até 254 caracteres. */
 public record EmailAddress(String value) {
 
     public static final int MAX_LENGTH = 254;
@@ -20,7 +20,6 @@ public record EmailAddress(String value) {
         return new EmailAddress(raw == null ? null : raw.strip().toLowerCase(Locale.ROOT));
     }
 
-    /** Part before the {@code @}, used to refuse passwords equal to it. */
     public String localPart() {
         return value.substring(0, value.indexOf('@'));
     }

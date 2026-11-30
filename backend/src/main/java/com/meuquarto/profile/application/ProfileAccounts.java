@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the identity module needs from profiles: create one at sign-up and find a user's slug. */
 @Service
 public class ProfileAccounts {
 
@@ -21,7 +20,7 @@ public class ProfileAccounts {
         this.availability = availability;
     }
 
-    /** Runs inside the caller's transaction, so a failed sign-up leaves no profile behind. */
+    /** Roda na transação de quem chama: se o cadastro falhar, não sobra perfil. */
     @Transactional(propagation = Propagation.MANDATORY)
     public String createProfile(long userId, String rawSlug) {
         SlugAvailability.Result result = availability.check(rawSlug);

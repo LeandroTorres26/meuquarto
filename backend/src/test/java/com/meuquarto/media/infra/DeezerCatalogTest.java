@@ -14,7 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Deezer parsing against real-shaped JSON served by a local stub; nothing here reaches the real API. */
+/** Parsing do Deezer com JSON no formato real, servido por um stub local. */
 class DeezerCatalogTest {
 
     private static final String CDN_COVER =
@@ -68,23 +68,22 @@ class DeezerCatalogTest {
         List<CatalogEntry> results = catalog().search(MediaCategory.MUSIC, "capas");
 
         assertThat(results.get(1).imageUrl()).startsWith("https://e-cdns-images.dzcdn.net/");
-        assertThat(results.get(2).imageUrl()).isNull(); // evil.example
-        assertThat(results.get(3).imageUrl()).isNull(); // missing
+        assertThat(results.get(2).imageUrl()).isNull();
+        assertThat(results.get(3).imageUrl()).isNull();
 
         String[] bad = {
-            "http://cdn-images.dzcdn.net/x.jpg", // not https
-            "https://cdn-images.dzcdn.net.evil.example/x.jpg", // look-alike
+            "http://cdn-images.dzcdn.net/x.jpg",
+            "https://cdn-images.dzcdn.net.evil.example/x.jpg",
             "https://evil.example/cdn-images.dzcdn.net/x.jpg",
-            "https://user@cdn-images.dzcdn.net/x.jpg", // user info
-            "https://cdn-images.dzcdn.net:8443/x.jpg", // port
+            "https://user@cdn-images.dzcdn.net/x.jpg",
+            "https://cdn-images.dzcdn.net:8443/x.jpg",
             "https://cdn-images.dzcdn.net/x.jpg#frag",
             "javascript:alert(1)",
             "data:image/png;base64,AAAA",
-            "https://api.deezer.com/album/1/image", // Deezer API redirect host is not on the list
+            "https://api.deezer.com/album/1/image",
         };
         for (String cover : bad) {
             stub.body = "{\"data\":[{\"id\":1,\"title\":\"A\",\"cover_medium\":\"" + cover + "\"}]}";
-            // a different query each time so the answer cache cannot hide the change
             assertThat(catalog().search(MediaCategory.MUSIC, "cover " + cover.hashCode()))
                     .extracting(CatalogEntry::imageUrl).containsExactly((String) null);
         }

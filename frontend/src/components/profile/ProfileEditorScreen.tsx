@@ -26,22 +26,21 @@ type Toast = { kind: "ok" | "bad"; text: string };
 const toError = (e: unknown): EditorError =>
   e instanceof ApiError ? profileMessage(e.code, e.status, e.retryAfterSeconds) : NETWORK_DOWN;
 
-/** S6 (docs/design/telas/painel-perfil.html): name, bio, address and theme. */
 export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [name, setName] = useState(initial.displayName);
   const [bio, setBio] = useState(initial.bio);
   const [slug, setSlug] = useState(initial.slug);
-  // `saved.theme` colours the whole site and is saved the moment it is picked; `viewed` is the one
-  // picked now, which is shown right away while the save is still on its way.
+  // `saved.theme` colore o site todo e é salvo ao escolher; `viewed` é o escolhido agora, mostrado já
+  // enquanto o save não termina.
   const [viewed, setViewed] = useState(initial.theme);
   const [themeNote, setThemeNote] = useState<string | null>(null);
-  // The saved theme for callbacks that outlive a render (a slow save, leaving the page).
+  // Tema salvo para callbacks que vivem além da renderização (save lento, sair da página).
   const savedTheme = useRef(initial.theme);
-  // Only the answer to the latest pick may change the theme (picks can be quicker than the API).
+  // Só a resposta da última escolha pode mudar o tema (escolhas podem ser mais rápidas que a API).
   const themeRequest = useRef(0);
-  // True after a save failed in a way that may pass by itself (server restarting, connection lost).
+  // Verdadeiro após falha que pode passar sozinha (servidor reiniciando, conexão perdida).
   const [canRetrySave, setCanRetrySave] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<EditorField, string>>>({});
@@ -60,8 +59,8 @@ export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
     void saveTheme(id);
   }
 
-  // The theme is saved on its own: the other fields keep their saved values, so unsaved edits to the
-  // name or the bio are neither sent nor lost.
+  // O tema é salvo à parte: os outros campos mantêm o valor salvo, então edições não salvas de nome
+  // ou bio nem são enviadas nem perdidas.
   async function saveTheme(id: string) {
     const request = ++themeRequest.current;
     setThemeNote(null);

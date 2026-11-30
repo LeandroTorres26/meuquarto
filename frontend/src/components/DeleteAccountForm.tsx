@@ -8,13 +8,12 @@ import { accountMessageFor, accountNetworkError, type AccountError } from "@/lib
 import { ApiError, deleteAccount } from "@/lib/api-client";
 import { forgetTheme } from "@/lib/theme";
 
-/** S14, danger zone: typing the password is the confirmation step (docs/design/telas/conta.html). */
 export function DeleteAccountForm({ address }: { address: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<AccountError | null>(null);
   const [sending, setSending] = useState(false);
-  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  // A página fica no documento, escondida, depois que sai (Activity): a senha não pode ficar nela.
   useLayoutEffect(
     () => () => {
       setPassword("");
@@ -31,7 +30,7 @@ export function DeleteAccountForm({ address }: { address: string }) {
     try {
       await deleteAccount({ password });
       forgetTheme();
-      // The API ended the session and cleared the cookie; the refresh drops cached signed-in pages.
+      // A API encerrou a sessão e limpou o cookie; o refresh descarta as páginas logadas em cache.
       router.replace("/");
       router.refresh();
     } catch (e) {

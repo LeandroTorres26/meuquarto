@@ -34,8 +34,8 @@ describe("softPitch", () => {
 
   it("starts at 28 and eases into the limits instead of stopping dead", () => {
     expect(softPitch(PITCH_HOME)).toBe(PITCH_HOME);
-    expect(softPitch(PITCH_HOME + 6) - PITCH_HOME).toBeLessThan(6); // slower than the finger
-    expect(softPitch(PITCH_HOME + 100)).toBeGreaterThan(softPitch(PITCH_HOME + 12)); // still moving, just slower
+    expect(softPitch(PITCH_HOME + 6) - PITCH_HOME).toBeLessThan(6);
+    expect(softPitch(PITCH_HOME + 100)).toBeGreaterThan(softPitch(PITCH_HOME + 12));
   });
 
   it("is undone by rawPitchFor, so the next drag starts where the tilt eased to", () => {
@@ -48,7 +48,6 @@ describe("fitToArea", () => {
   it("does not depend on the yaw: the room box covers every rotation", () => {
     const area = { x0: 8, x1: 808, y0: 60, y1: 560 };
     const a = fitToArea(area);
-    // The fit is a function of the area alone; the camera yaw is not even an input.
     expect(fitToArea(area)).toEqual(a);
     for (const yaw of [-88, -46, -2]) {
       for (const pitch of [22, 28, 34]) {
@@ -149,7 +148,6 @@ describe("project and frameTarget", () => {
     const frame = frameTarget(bounds, fitted, visible);
     expect(frame.zoom).toBeGreaterThanOrEqual(1);
     expect(frame.zoom).toBeLessThanOrEqual(2.4);
-    // after the pan, the object's projected center sits at the center of the visible area
     const s = fitted.fs * frame.zoom;
     const b = projectBounds(bounds, fitted);
     const centerX = fitted.cx - s * ROOM_BOX.cx + frame.px + (s * (b.x0 + b.x1)) / 2;
@@ -167,7 +165,7 @@ describe("isSideLayout", () => {
   });
 
   it("on touch only in landscape from 600px (width over 1.2 times the height)", () => {
-    expect(isSideLayout(1280, 800, true)).toBe(true); // 1.6 > 1.2
+    expect(isSideLayout(1280, 800, true)).toBe(true);
     expect(isSideLayout(390, 844, true)).toBe(false);
     expect(isSideLayout(844, 390, true)).toBe(true);
     expect(isSideLayout(1024, 900, true)).toBe(false);
@@ -182,9 +180,7 @@ describe("worldTransform", () => {
         worldTransform(cam),
       );
     expect(match).not.toBeNull();
-    // the shown size is unchanged: drawn size (x RASTER_SCALE) times the CSS scale is fs * zoom
     expect(parseFloat(match![1]) * RASTER_SCALE).toBeCloseTo(2.7, 3);
-    // depth: a CSS scale() leaves z alone, so z shrinks by the authoring scale only
     expect(parseFloat(match![3]) * RASTER_SCALE).toBeCloseTo(1, 3);
     expect(parseInt(match![4], 10)).toBe(130 * RASTER_SCALE);
   });

@@ -16,12 +16,7 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * TMDB, the canonical catalog of films and series (ADR 0005). Sends the "API Read Access Token" as a
- * Bearer token, so the secret travels in a header and never in a URL. Without a token it reports
- * itself unavailable and the template answers with empty results. Adult titles are dropped (BR-08);
- * posters are hotlinked from the TMDB image CDN (ADR 0006).
- */
+/** Catálogo canônico de filmes e séries. O token vai num header Bearer, nunca na URL; títulos adultos são descartados (BR-08). */
 public final class TmdbCatalog extends HttpCatalogProvider {
 
     public static final String ID = "TMDB";
@@ -108,7 +103,6 @@ public final class TmdbCatalog extends HttpCatalogProvider {
                 node.path("adult").asBoolean(false)));
     }
 
-    /** "2010-07-15" gives 2010; anything else gives null. */
     private static Integer year(String date) {
         if (date.length() >= 4 && date.substring(0, 4).chars().allMatch(Character::isDigit)) {
             return Integer.valueOf(date.substring(0, 4));
@@ -116,7 +110,7 @@ public final class TmdbCatalog extends HttpCatalogProvider {
         return null;
     }
 
-    /** Only a plain "/file.jpg" path is accepted, so the URL always stays on the TMDB image host. */
+    /** Só caminho "/arquivo.jpg": a URL fica sempre no host de imagens do TMDB. */
     private static String poster(String path) {
         return POSTER_PATH.matcher(path).matches() ? IMAGE_BASE + path : null;
     }

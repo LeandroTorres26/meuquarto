@@ -36,9 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * The public read API (S4, S17, S18) against a real PostgreSQL.
- */
+/** A API pública de leitura com PostgreSQL real. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, PublicProfileApiTests.Fakes.class})
@@ -46,10 +44,7 @@ class PublicProfileApiTests {
 
     private static final String PASSWORD = "cavalo bateria grampo";
 
-    /**
-     * Calls here are counted: public reads must never reach a catalog. Ids look like {@code name_1999};
-     * the year is optional. The id is TMDB so that movies get a link.
-     */
+    /** Conta as chamadas: leitura pública nunca pode chegar a um catálogo. */
     private static final class CountingCatalog implements CatalogProvider {
 
         static final AtomicInteger CALLS = new AtomicInteger();
@@ -156,8 +151,6 @@ class PublicProfileApiTests {
                 "$.items[*].title");
     }
 
-    // --- S4: the read model ---
-
     @Test
     void homeShowsFavoritesThenCategoriesWithHighlightsInTheOwnersOrderAndNotes() throws Exception {
         Cookie owner = signUp("homeowner");
@@ -166,13 +159,12 @@ class PublicProfileApiTests {
         long ran = add(owner, "MOVIE", "ran_1985");
         long dune = add(owner, "BOOK", "dune_1965");
         send(patch("/api/collection/" + alien), owner, "{\"note\":\"  melhor que o segundo  \"}").andExpect(status().isOk());
-        // highlighted out of collection order: ran, then heat; alien is not highlighted
         highlight(owner, "MOVIE", ran);
         highlight(owner, "MOVIE", heat);
         highlight(owner, null, dune);
         highlight(owner, null, alien);
 
-        mvc.perform(get("/api/public/profiles/HomeOwner")) // case-insensitive, like the sign-up
+        mvc.perform(get("/api/public/profiles/HomeOwner"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value("homeowner"))
                 .andExpect(jsonPath("$.displayName").value("homeowner"))
@@ -190,7 +182,6 @@ class PublicProfileApiTests {
                 .andExpect(jsonPath("$.categories[0].items[0].title").value("ran"))
                 .andExpect(jsonPath("$.categories[0].items[1].title").value("heat"))
                 .andExpect(jsonPath("$.categories[0].items.length()").value(2))
-                // BOOK has one item and no book highlight (dune is only in favorites): falls back to recent
                 .andExpect(jsonPath("$.categories[1].category").value("BOOK"))
                 .andExpect(jsonPath("$.categories[1].mostRecent").value(true))
                 .andExpect(jsonPath("$.categories[1].items[0].title").value("dune"));
@@ -202,7 +193,6 @@ class PublicProfileApiTests {
         for (String id : List.of("a1", "a2", "a3", "a4", "a5", "a6")) {
             add(owner, "SERIES", id);
         }
-        // adding a1 again makes it the most recent (BR-07: same item, fresh activity)
         add(owner, "SERIES", "a1");
 
         String json = profileJson("recentfallback");
@@ -248,12 +238,9 @@ class PublicProfileApiTests {
                 .doesNotContain("hidden").doesNotContain("sources");
     }
 
-    // --- linked platforms (FR-12a, ADR 0023) ---
-
     @Test
     void homeListsTheLinkedPlatformsInTheFixedOrderWithServerBuiltUrls() throws Exception {
         Cookie owner = signUp("platforms");
-        // linked out of the platform order; Letterboxd goes straight into the table (its provider needs the network)
         send(post("/api/linked-accounts"), owner, "{\"provider\":\"STORYGRAPH\",\"username\":\"Ana.B\"}")
                 .andExpect(status().isCreated());
         jdbc.update("""
@@ -305,8 +292,6 @@ class PublicProfileApiTests {
         mvc.perform(get("/api/public/profiles/leakbia")).andExpect(jsonPath("$.platforms.length()").value(0));
     }
 
-    // --- 404s ---
-
     @Test
     void unknownReservedInvalidAndOversizedSlugsAllAnswerTheSameNotFound() throws Exception {
         for (String slug : List.of("nobody-here", "admin", "api", "ab", "bad_slug", "x".repeat(200), "ação")) {
@@ -318,8 +303,6 @@ class PublicProfileApiTests {
         listing("nobody-here", "category=MOVIE").andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("PROFILE_NOT_FOUND"));
     }
-
-    // --- S17: item details ---
 
     @Test
     void itemDetailShowsNoteOriginAndTheCatalogLink() throws Exception {
@@ -340,14 +323,10 @@ class PublicProfileApiTests {
                 .andExpect(jsonPath("$.links[0].url").value("https://letterboxd.com/tmdb/heat_1995/"))
                 .andExpect(jsonPath("$.links[1].provider").value("TMDB"))
                 .andExpect(jsonPath("$.links[1].url").value("https://www.themoviedb.org/movie/heat_1995"));
-        // TMDB has no book pages: no link rather than a made-up one
         mvc.perform(get("/api/public/profiles/detail/items/" + book)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.links.length()").value(0));
     }
 
-    // --- S17: links to the work's own page on each platform (FR-10a) ---
-
-    /** A work and its place in the owner's collection, written straight to the tables (no catalog is called). */
     private long insertItem(String slug, String category, String provider, String externalId, Integer malId,
             String artist, String album, String... sources) {
         long mediaId = jdbc.queryForObject("""
@@ -433,7 +412,7 @@ class PublicProfileApiTests {
         assertThat(linkUrls("linksmisc", game)).isEmpty();
         assertThat(linkUrls("linksmisc", lastFm)).containsExactly(
                 "LASTFM https://www.last.fm/music/Elis+Regina/Elis+%26+Tom");
-        assertThat(linkUrls("linksmisc", lastFmOldRow)).isEmpty(); // names arrive with the next sync
+        assertThat(linkUrls("linksmisc", lastFmOldRow)).isEmpty();
         assertThat(linkUrls("linksmisc", deezer)).containsExactly("DEEZER https://www.deezer.com/album/302127");
     }
 
@@ -444,7 +423,6 @@ class PublicProfileApiTests {
         long album = insertItem("linkshostile", "MUSIC", "LASTFM", "zzz", null, "../..", "a\r\nHost: evil", "LASTFM");
 
         assertThat(linkUrls("linkshostile", film)).isEmpty();
-        // names are data: percent-encoded into the one fixed path, never copied raw
         assertThat(linkUrls("linkshostile", album)).containsExactly(
                 "LASTFM https://www.last.fm/music/..%2F../a%0D%0AHost%3A+evil");
     }
@@ -466,12 +444,9 @@ class PublicProfileApiTests {
                     .andExpect(jsonPath("$.error").value("ITEM_NOT_FOUND"));
         }
         mvc.perform(get("/api/public/profiles/detailowner/items/" + mine)).andExpect(status().isOk());
-        // the same ref under the right profile works, under the wrong one it does not exist
         mvc.perform(get("/api/public/profiles/detailother/items/" + theirs)).andExpect(status().isOk());
         mvc.perform(get("/api/public/profiles/detailother/items/" + mine)).andExpect(status().isNotFound());
     }
-
-    // --- S18: category listing ---
 
     @Test
     void listingPaginatesOverOneHundredItemsWithoutRepeatsOrGaps() throws Exception {
@@ -491,9 +466,7 @@ class PublicProfileApiTests {
             refs.forEach(ref -> assertThat(seen.add(ref.longValue())).isTrue());
         }
         assertThat(seen).hasSize(105);
-        // default sort is most recent first: the last one added comes first
         listing("bigshelf", "category=MOVIE").andExpect(jsonPath("$.items[0].title").value("film104"));
-        // past the end: an empty page, same total
         listing("bigshelf", "category=MOVIE&page=9").andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0)).andExpect(jsonPath("$.total").value(105));
     }
@@ -508,13 +481,11 @@ class PublicProfileApiTests {
 
         assertThat(titles(listing("sorting", "category=MOVIE&sort=recent"))).containsExactly("alphabet", "gamma", "alpha", "beta");
         assertThat(titles(listing("sorting", "category=MOVIE&sort=title"))).containsExactly("alpha", "alphabet", "beta", "gamma");
-        // newest first, no year last
         assertThat(titles(listing("sorting", "category=MOVIE&sort=year"))).containsExactly("alpha", "alphabet", "beta", "gamma");
         assertThat(titles(search("sorting", " ALPHA ", "title"))).containsExactly("alpha", "alphabet");
         search("sorting", " ALPHA ", "title").andExpect(jsonPath("$.total").value(2));
         listing("sorting", "category=MOVIE&q=zzz").andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0)).andExpect(jsonPath("$.total").value(0));
-        // LIKE wildcards in the text are plain characters
         search("sorting", "%", "recent").andExpect(jsonPath("$.total").value(0));
         search("sorting", "_lpha", "recent").andExpect(jsonPath("$.total").value(0));
     }
@@ -537,7 +508,6 @@ class PublicProfileApiTests {
                 .andExpect(jsonPath("$.items[0].highlighted").value(true))
                 .andExpect(jsonPath("$.items[1].title").value("b-film"))
                 .andExpect(jsonPath("$.items[1].highlighted").value(false));
-        // a favorite of another category does not mark the listing; and an empty category is just empty
         listing("flags", "category=GAME").andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
     }
 
@@ -554,8 +524,6 @@ class PublicProfileApiTests {
         listing("params", "category=MOVIE&size=48&q=" + "x".repeat(100)).andExpect(status().isOk());
     }
 
-    // --- fresh reads (NFR-02) ---
-
     @Test
     void homeIsBuiltFromTheDatabaseOnEveryRequest() throws Exception {
         Cookie owner = signUp("fresh");
@@ -563,11 +531,9 @@ class PublicProfileApiTests {
         send(patch("/api/collection/" + id), owner, "{\"note\":\"first\"}").andExpect(status().isOk());
         assertThat(JsonPath.<String>read(profileJson("fresh"), "$.categories[0].items[0].note")).isEqualTo("first");
 
-        // a change made behind the application's back is visible at once: nothing sits between the page and the table
         jdbc.update("update collection_items set note = 'direct' where id = ?", id);
         assertThat(JsonPath.<String>read(profileJson("fresh"), "$.categories[0].items[0].note")).isEqualTo("direct");
 
-        // so does what the owner does: highlights, adding a work and hiding one
         long other = add(owner, "MOVIE", "ran_1985");
         assertThat(JsonPath.<Integer>read(profileJson("fresh"), "$.categories[0].total")).isEqualTo(2);
         highlight(owner, "MOVIE", other);
@@ -577,8 +543,6 @@ class PublicProfileApiTests {
         assertThat(JsonPath.<Integer>read(json, "$.categories[0].total")).isEqualTo(1);
         assertThat(JsonPath.<List<String>>read(json, "$.categories[0].items[*].title")).containsExactly("heat");
     }
-
-    // --- no external calls, no session ---
 
     @Test
     void publicReadsNeverCallACatalogProvider() throws Exception {
@@ -602,7 +566,7 @@ class PublicProfileApiTests {
 
         for (String path : List.of("/api/public/profiles/nosession", "/api/public/profiles/nosession/items/" + id,
                 "/api/public/profiles/nosession/collection?category=MOVIE", "/api/public/profiles/missing")) {
-            // The CSRF token cookie may appear (it is not a session); a SESSION cookie never does.
+            // O cookie do token CSRF pode aparecer (não é sessão); o cookie SESSION nunca.
             mvc.perform(get(path)).andExpect(result ->
                     assertThat(result.getResponse().getHeaders("Set-Cookie")).noneMatch(c -> c.startsWith("SESSION")));
         }
