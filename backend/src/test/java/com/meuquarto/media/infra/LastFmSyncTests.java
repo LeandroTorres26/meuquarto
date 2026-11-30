@@ -226,6 +226,7 @@ class LastFmSyncTests {
         Cookie ana = signUp("a@example.com", "ana");
         Cookie bia = signUp("b@example.com", "bia");
         long account = link(ana, "ana_l");
+        int items = count("collection_items");
 
         mvc.perform(post("/api/linked-accounts").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"LASTFM\",\"username\":\"ana_l\"}"))
@@ -233,7 +234,7 @@ class LastFmSyncTests {
         mvc.perform(post("/api/linked-accounts/" + account + "/sync").with(RealCsrf.token(mvc)))
                 .andExpect(status().isUnauthorized());
         sync(bia, account).andExpect(status().isNotFound());
-        assertThat(count("collection_items")).isZero();
+        assertThat(count("collection_items")).isEqualTo(items);
     }
 
     private Cookie signUp(String email, String slug) throws Exception {
@@ -244,6 +245,8 @@ class LastFmSyncTests {
 
     private long link(Cookie session, String username) throws Exception {
         String body = link(session, username, status().isCreated()).andReturn().getResponse().getContentAsString();
+        // linking already ran the first sync; end its cooldown so the tests can sync by hand
+        jdbc.update("update linked_accounts set last_sync_started_at = now() - interval '1 hour'");
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 

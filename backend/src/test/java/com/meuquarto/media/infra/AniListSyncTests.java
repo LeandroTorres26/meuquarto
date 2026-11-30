@@ -172,13 +172,14 @@ class AniListSyncTests {
     void whenAniListIsRateLimitingTheSyncFailsForThatAccountOnly() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
         long account = link(session, "ana_l");
+        int items = count("collection_items");
         STUB.status = 429;
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.error").value("PROVIDER_UNAVAILABLE"));
 
-        assertThat(count("collection_items")).isZero();
+        assertThat(count("collection_items")).isEqualTo(items);
     }
 
     @Test
@@ -216,6 +217,8 @@ class AniListSyncTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"ANILIST\",\"username\":\"%s\"}".formatted(username)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        // linking already ran the first sync; end its cooldown so the tests can sync by hand
+        jdbc.update("update linked_accounts set last_sync_started_at = now() - interval '1 hour'");
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 

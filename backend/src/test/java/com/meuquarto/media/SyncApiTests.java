@@ -490,7 +490,12 @@ class SyncApiTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"LETTERBOXD\",\"username\":\"%s\"}".formatted(username)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+        // linking already ran the first sync; these tests drive the sync themselves, so undo its traces
+        jdbc.update("delete from sync_runs");
+        jdbc.update("update linked_accounts set last_sync_started_at = null, last_synced_at = null where id = ?", id);
+        fake.fetched.clear();
+        return id;
     }
 
     private long accountOf(String email, String slug, String username) throws Exception {

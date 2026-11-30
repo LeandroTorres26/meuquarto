@@ -221,7 +221,7 @@ class MyAnimeListSyncTests {
     }
 
     @Test
-    void linkingKeepsTheCaseAsTypedAndMakesOneRequestToMyAnimeList() throws Exception {
+    void linkingKeepsTheCaseAsTypedWhenAskingMyAnimeList() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
         MAL.user("Ana-L_1", List.of(), List.of());
 
@@ -232,8 +232,7 @@ class MyAnimeListSyncTests {
                 .andExpect(jsonPath("$.username").value("Ana-L_1"))
                 .andExpect(jsonPath("$.syncs").value(true))
                 .andExpect(jsonPath("$.profileUrl").value("https://myanimelist.net/profile/Ana-L_1"));
-        assertThat(MAL.listRequests()).hasSize(1);
-        assertThat(ANI.requests).isEmpty();
+        assertThat(MAL.listRequests()).isNotEmpty().allSatisfy(request -> assertThat(request.path()).contains("Ana-L_1"));
     }
 
     @Test
@@ -279,13 +278,14 @@ class MyAnimeListSyncTests {
     void whenAniListIsDownTheSyncFailsForThatAccountAndAppliesNothing() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
         long account = link(session, "MYANIMELIST", "ana_l");
+        int items = count("collection_items");
         ANI.status = 429;
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.error").value("PROVIDER_UNAVAILABLE"));
 
-        assertThat(count("collection_items")).isZero();
+        assertThat(count("collection_items")).isEqualTo(items);
     }
 
     @Test
@@ -332,14 +332,16 @@ class MyAnimeListSyncTests {
         Cookie ana = signUp("a@example.com", "ana");
         Cookie bia = signUp("b@example.com", "bia");
         long account = link(ana, "MYANIMELIST", "ana_l");
+        int items = count("collection_items");
+        int requests = MAL.listRequests().size();
 
         sync(bia, account).andExpect(status().isNotFound());
         mvc.perform(delete("/api/linked-accounts/" + account).cookie(bia).with(RealCsrf.token(mvc)))
                 .andExpect(status().isNotFound());
 
         assertThat(count("linked_accounts")).isEqualTo(1);
-        assertThat(count("collection_items")).isZero();
-        assertThat(MAL.listRequests()).hasSize(1);
+        assertThat(count("collection_items")).isEqualTo(items);
+        assertThat(MAL.listRequests()).hasSize(requests);
     }
 
     @Test
@@ -373,6 +375,8 @@ class MyAnimeListSyncTests {
 
     private long link(Cookie session, String provider, String username) throws Exception {
         String body = link(session, provider, username, status().isCreated()).andReturn().getResponse().getContentAsString();
+        // linking already ran the first sync; end its cooldown so the tests can sync by hand
+        jdbc.update("update linked_accounts set last_sync_started_at = now() - interval '1 hour'");
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 
