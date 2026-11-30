@@ -72,7 +72,6 @@ This is the P2 project of the POO course: the professor requires inheritance, ab
 
 - Every feature that matches one of the hierarchies in ADR 0018 (`ActivityProvider`, `CatalogProvider`, `ValidationRule`, `DomainException`, `RoomObject`) implements it exactly as designed there. Don't replace it with `if`/`switch` on a type or with a framework class.
 - Hierarchies are plain Java: no Spring or JPA annotations or base classes inside them, readable, small methods, no framework magic. Callers use the base type and never `instanceof`.
-- Update `docs/poo-no-projeto.md` (the owner's study guide, pt-BR) in the same PR whenever a hierarchy is added or changed.
 
 ## Workflow
 
