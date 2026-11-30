@@ -1,7 +1,7 @@
 import { itemClasses, itemStyle, type PublicItem } from "@/lib/profile-view";
 import { ItemCover } from "./ItemCover";
 
-// Obras de exemplo com as capas de placeholder do design system: arte nossa, nunca dado do dono.
+// Obras de exemplo com as capas de placeholder do design system, só para perfil vazio.
 const SAMPLES: { item: PublicItem; cover: string }[] = [
   {
     item: {
@@ -48,13 +48,18 @@ export function ThemePreview({
   slug,
   bio,
   label,
+  items,
 }: {
   theme: string;
   name: string;
   slug: string;
   bio: string;
   label: string;
+  /** As obras do próprio perfil; vazio mostra os exemplos. */
+  items: PublicItem[];
 }) {
+  const shown: { item: PublicItem; cover?: string }[] =
+    items.length > 0 ? items.map((item) => ({ item })) : SAMPLES;
   return (
     <div className="theme-preview profile-themed" data-theme={theme} role="img" aria-label={label}>
       <div aria-hidden="true">
@@ -62,7 +67,7 @@ export function ThemePreview({
         <p className="mq-profile__name">{name}</p>
         {bio ? <p className="mq-profile__bio bio-text">{bio}</p> : null}
         <ul className="shelf" style={{ marginTop: "var(--space-3)" }}>
-          {SAMPLES.map(({ item, cover }) => (
+          {shown.map(({ item, cover }) => (
             <li key={item.ref}>
               <article className={itemClasses(item)} style={itemStyle(item)}>
                 <div className="mq-item__link">

@@ -7,6 +7,7 @@ import { AlertBox } from "@/components/AlertBox";
 import { FieldError } from "@/components/FieldError";
 import { ApiError, saveProfile } from "@/lib/api-client";
 import { ThemePreview } from "@/components/profile/ThemePreview";
+import type { PublicItem } from "@/lib/profile-view";
 import { normalizeSlug } from "@/lib/slug";
 import { applyTheme } from "@/lib/theme";
 import {
@@ -26,7 +27,13 @@ type Toast = { kind: "ok" | "bad"; text: string };
 const toError = (e: unknown): EditorError =>
   e instanceof ApiError ? profileMessage(e.code, e.status, e.retryAfterSeconds) : NETWORK_DOWN;
 
-export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
+export function ProfileEditorScreen({
+  initial,
+  previewItems,
+}: {
+  initial: OwnProfile;
+  previewItems: PublicItem[];
+}) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [name, setName] = useState(initial.displayName);
@@ -272,6 +279,7 @@ export function ProfileEditorScreen({ initial }: { initial: OwnProfile }) {
           slug={normalizeSlug(slug) || saved.slug}
           bio={bio}
           label={`Prévia do tema ${THEME_LABELS[viewed] ?? viewed}`}
+          items={previewItems}
         />
         <p className="help" role="status">
           {themeNote ? `${themeNote} ` : null}

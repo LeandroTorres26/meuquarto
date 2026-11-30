@@ -43,6 +43,11 @@
 .theme-preview .shelf {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+/* Na prévia estreita, o nome em tamanho de display quebrava no meio da palavra. */
+.theme-preview .mq-profile__name {
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-line);
+}
 
 .bio-text {
   white-space: pre-line;

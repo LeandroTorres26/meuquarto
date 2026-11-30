@@ -12,6 +12,7 @@ import {
   linkLabel,
   originCaption,
   parseItemRef,
+  previewItems,
   safeImageUrl,
   seeAllHref,
   shapeClasses,
@@ -228,6 +229,18 @@ describe("profile content", () => {
     expect(isProfileEmpty({ favorites: [], categories: [empty] })).toBe(true);
     expect(isProfileEmpty({ favorites: [item(1)], categories: [] })).toBe(false);
     expect(visibleSections([empty, { ...empty, items: [item(2)] }])).toHaveLength(1);
+  });
+
+  it("previews the first works in profile order, favorites first, without repeats", () => {
+    const section = (refs: number[]) => ({
+      total: refs.length,
+      mostRecent: false,
+      category: "MOVIE" as const,
+      items: refs.map(item),
+    });
+    const profile = { favorites: [item(5)], categories: [section([5, 1]), section([2, 3])] };
+    expect(previewItems(profile, 3).map((i) => i.ref)).toEqual([5, 1, 2]);
+    expect(previewItems({ favorites: [], categories: [] }, 3)).toEqual([]);
   });
 });
 
