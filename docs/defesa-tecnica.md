@@ -2,6 +2,8 @@
 
 Guia para responder, sem hesitar, sobre cada tecnologia usada no meuquarto. O professor liberou o uso de IA, mas cobra que você saiba explicar tudo o que está no projeto. Este guia complementa o `docs/poo-no-projeto.md`, que cobre as hierarquias de POO. Aqui ficam o resto: Spring, banco de dados, Docker, frontend e segurança.
 
+O `docs/guia-do-codigo.md` segue uma requisição inteira pelo código, com trechos comentados. Leia-o junto com os fluxos abaixo.
+
 Caminhos Java são relativos a `backend/src/main/java/com/meuquarto/`. Caminhos do frontend são relativos a `frontend/src/`.
 
 ## Como estudar com este guia

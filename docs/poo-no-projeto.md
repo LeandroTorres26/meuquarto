@@ -4,6 +4,8 @@ Guia para a entrega do P2 de Programação Orientada a Objetos. O professor perg
 
 As outras tecnologias do projeto (Spring, JPA, PostgreSQL, Flyway, Docker, Next.js, segurança) estão no `docs/defesa-tecnica.md`, organizadas pelos fluxos do código.
 
+Para ler o código em si, camada por camada e com trechos comentados, use o `docs/guia-do-codigo.md`.
+
 Este arquivo é mantido junto com o código: quem criar ou mudar uma hierarquia atualiza o guia no mesmo PR (regra no `CLAUDE.md`). A decisão de projeto está em `docs/adr/0018-own-object-oriented-hierarchies.md`.
 
 Todos os caminhos são relativos a `backend/src/main/java/com/meuquarto/`. Testes ficam em `backend/src/test/java/com/meuquarto/`.
