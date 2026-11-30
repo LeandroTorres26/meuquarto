@@ -25,10 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * JSON sign-up, sign-in and current user. Sign-out is Spring Security's logout at
- * {@code POST /api/auth/logout}. Every POST needs the CSRF header (cookie-to-header, see SecurityConfig).
- */
+/** Cadastro, login e usuário atual. Todo POST exige o header CSRF (cookie para header). */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -43,11 +40,11 @@ public class AuthController {
         this.contextRepository = contextRepository;
     }
 
-    /** Lets the web app obtain the CSRF cookie before its first POST. */
+    /** Deixa o app web obter o cookie CSRF antes do primeiro POST. */
     @GetMapping("/csrf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void csrf(CsrfToken token) {
-        token.getToken(); // loading the deferred token writes the XSRF-TOKEN cookie
+        token.getToken(); // ler o token adiado grava o cookie XSRF-TOKEN
     }
 
     @PostMapping("/signup")
@@ -72,7 +69,7 @@ public class AuthController {
         return new MeResponse(principal.getUsername(), accounts.slugOf(principal.userId()).orElse(null));
     }
 
-    /** New session id on every sign-in (no session fixation), then the context goes into the session. */
+    /** Novo id de sessão a cada login (evita session fixation). */
     private void startSession(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         request.getSession(true);
         sessionFixation.onAuthentication(authentication, request, response);

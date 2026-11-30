@@ -21,14 +21,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Base of every catalog that talks HTTP (ADR 0018, hierarchy 2). It is abstract because it knows the
- * algorithm but not the platform: {@link #search} and {@link #fetch} are the template method (check
- * availability, build the request, call with timeouts, cache, survive failures) and the abstract
- * steps below are what each leaf (TMDB, AniList...) fills in.
- * <p>
- * Failures never reach the caller: a timeout, a bad status, a huge body or broken JSON become an
- * empty answer plus one warning. The warning names the provider and the kind of failure only, never
- * the URL or any header, so no secret can end up in a log.
+ * Base dos catálogos HTTP: o template method (search e fetch) fica aqui e cada plataforma preenche os passos abstratos.
+ * Falha vira resposta vazia e um aviso que nunca traz URL nem header, para nenhum segredo ir parar no log.
  */
 public abstract class HttpCatalogProvider implements CatalogProvider {
 
@@ -51,7 +45,6 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
         this(client, clock, cacheTtl, REQUEST_TIMEOUT);
     }
 
-    /** Overload with a shorter timeout, so tests do not wait five seconds. */
     protected HttpCatalogProvider(HttpClient client, Clock clock, Duration cacheTtl, Duration requestTimeout) {
         this.client = client;
         this.clock = clock;
@@ -59,15 +52,13 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
         this.requestTimeout = requestTimeout;
     }
 
-    /** A client with the connect timeout and no redirects (a catalog never needs to send us elsewhere). */
+    /** Sem redirects: um catálogo nunca precisa nos mandar para outro lugar. */
     public static HttpClient newClient() {
         return HttpClient.newBuilder()
                 .connectTimeout(CONNECT_TIMEOUT)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     }
-
-    // ---- the template methods: the same steps for every platform ----
 
     @Override
     public final List<CatalogEntry> search(MediaCategory category, String query) {
@@ -87,17 +78,14 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
                 .flatMap(body -> parse(() -> parseFetch(category, body), Optional.<CatalogEntry>empty()));
     }
 
-    /** What to send: the address and, for a POST, the JSON body ({@code null} means a plain GET). */
     private record Call(URI uri, String body) {}
 
-    /** What came back: the status and, only for a 200, the body (limited in size). */
     protected record Reply(int status, String body) {}
 
     private interface Step<T> {
         T run();
     }
 
-    /** Runs a leaf step; any exception it throws becomes the fallback plus one warning. */
     private <T> T parse(Step<T> step, T fallback) {
         try {
             return step.run();
@@ -107,7 +95,6 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
         }
     }
 
-    /** Body of a successful GET, from the cache or the network; empty on any failure. */
     private Optional<String> load(Step<Call> callStep) {
         Call call;
         try {
@@ -135,7 +122,7 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
     private Optional<String> download(Call call) throws IOException, InterruptedException {
         Reply reply = attempt(call);
         if (reply.status() == 401 && onUnauthorized()) {
-            reply = attempt(call); // one retry, with whatever credential the leaf renewed
+            reply = attempt(call); // nova tentativa, com a credencial que a folha renovou
         }
         if (reply.status() != 200) {
             return failed("HTTP " + reply.status());
@@ -156,11 +143,7 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
         return send(request.build());
     }
 
-    /**
-     * One POST of a JSON body with the same safe limits as the catalog calls (connect and request
-     * timeouts, no redirects, body limited to {@link #MAX_BODY_BYTES}). For a subclass that talks to the
-     * same API for something other than the catalog (the AniList activity); it throws on I/O problems.
-     */
+    /** POST de corpo JSON com os mesmos limites seguros, para a subclasse que fala com a mesma API fora do catálogo (atividade do AniList). */
     protected final Reply postJson(URI uri, String jsonBody) throws IOException, InterruptedException {
         HttpRequest.Builder request = HttpRequest.newBuilder(uri)
                 .timeout(requestTimeout)
@@ -209,44 +192,29 @@ public abstract class HttpCatalogProvider implements CatalogProvider {
         cache.put(key, new Cached(body, clock.instant().plus(cacheTtl)));
     }
 
-    // ---- the steps each platform fills in ----
-
-    /** Where to ask for a text search. Must percent-encode the query. */
     protected abstract URI searchUri(MediaCategory category, String query);
 
-    /** Where to ask for one work. Must reject ids that are not valid for the platform. */
     protected abstract URI fetchUri(MediaCategory category, String externalId);
 
-    /** Turns a search response into normalized entries. May throw; the template turns that into "no results". */
     protected abstract List<CatalogEntry> parseSearch(MediaCategory category, String body);
 
-    /** Turns a detail response into one entry. May throw; the template turns that into "not found". */
     protected abstract Optional<CatalogEntry> parseFetch(MediaCategory category, String body);
 
-    /**
-     * Optional step: the JSON body of a search that must be a POST (GraphQL). The default {@code null}
-     * keeps the plain GET, so the catalogs that use a query string do not change.
-     */
+    /** Passo opcional: corpo JSON de busca que precisa ser POST (GraphQL); o padrão null mantém o GET. */
     protected String searchBody(MediaCategory category, String query) {
         return null;
     }
 
-    /** Optional step, like {@link #searchBody}, for the detail request. */
     protected String fetchBody(MediaCategory category, String externalId) {
         return null;
     }
 
-    /**
-     * Optional step: the platform answered 401. A leaf whose credential expires (IGDB's Twitch token)
-     * drops it here and returns {@code true}, and the template repeats the call once; the default
-     * {@code false} keeps the 401 as a plain failure.
-     */
+    /** Passo opcional: a plataforma respondeu 401; quem tem credencial que expira (IGDB) a descarta e devolve true para repetir a chamada uma vez. */
     protected boolean onUnauthorized() {
         return false;
     }
 
-    /** Optional step with a default that does nothing: platforms that need a key override it. */
     protected void authorize(HttpRequest.Builder request) {
-        // public catalog: nothing to add
+        // catálogo público: nada a acrescentar
     }
 }

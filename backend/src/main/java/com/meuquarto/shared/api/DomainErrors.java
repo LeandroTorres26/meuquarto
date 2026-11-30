@@ -9,9 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * One handler for every {@link DomainException} (ADR 0018). Polymorphism does the work: the handler
- * asks the exception for its code, kind and wait time instead of testing which class it is.
- * Never echoes input or internals.
+ * Um handler para toda DomainException, por polimorfismo: pergunta o código e o tipo à exceção. Nunca devolve
+ * a entrada nem detalhes internos.
  */
 @RestControllerAdvice
 class DomainErrors {

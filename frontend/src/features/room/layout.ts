@@ -9,11 +9,6 @@ export type LayoutElements = {
 };
 export type LayoutFlags = { collapsed: boolean; side: boolean; touch: boolean };
 
-/**
- * Measures the free area of the screen and fits the room into it: below the top bar, and above the
- * sheet and the tools (bottom layout) or left of the side panel. It also publishes the sheet's
- * height as `--sheet-h` (the tools and the hint sit above it). Null while the elements do not exist.
- */
 export function measureRoomLayout(els: LayoutElements, flags: LayoutFlags): Fit | null {
   const { room, bar, tools, sheet, expand } = els;
   if (!room || !bar || !tools || !sheet) return null;
@@ -25,7 +20,7 @@ export function measureRoomLayout(els: LayoutElements, flags: LayoutFlags): Fit 
   );
   const barBottom = bar.getBoundingClientRect().bottom;
   const toolsBox = tools.getBoundingClientRect();
-  // a folded panel is one small button: that button's top replaces the sheet's
+  // painel dobrado é um botão pequeno: o topo dele substitui o da folha
   const panelLeft = collapsed ? window.innerWidth + 8 : sheetBox.left;
   const panelTop = collapsed
     ? (expand?.getBoundingClientRect().top ?? window.innerHeight)
@@ -40,7 +35,6 @@ export function measureRoomLayout(els: LayoutElements, flags: LayoutFlags): Fit 
   });
 }
 
-/** The part of the screen where a selected object is framed on touch. */
 export function visibleArea(
   tools: HTMLElement,
   sheet: HTMLElement,

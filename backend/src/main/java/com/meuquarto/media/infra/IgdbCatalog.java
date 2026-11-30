@@ -22,13 +22,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * IGDB, the canonical catalog of games (ADR 0005). It belongs to Twitch: the client id and secret buy an
- * <em>app access token</em>, kept in memory until a minute before it expires and renewed once on a 401.
- * Without them the catalog is unavailable. The secret and the token never go in a URL or a log.
- * <p>
- * Queries are text in Apicalypse. The only variable part is what the user typed, written between quotes
- * with {@code "} and {@code \} escaped (see {@link #quote}), so it cannot add clauses. {@link #throttle}
- * keeps us under 4 requests per second. Only main games (no editions or DLC); theme 42 means adult (BR-08).
+ * Catálogo canônico de jogos (Twitch). O token fica em memória e é renovado num 401; segredo e token nunca vão em URL nem em log.
+ * O texto do usuário é escapado em quote(), para não criar cláusulas.
  */
 public final class IgdbCatalog extends HttpCatalogProvider {
 
@@ -36,7 +31,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
     static final String API_URL = "https://api.igdb.com/v4/games";
     static final String TOKEN_URL = "https://id.twitch.tv/oauth2/token";
     static final String IMAGE_BASE = "https://images.igdb.com/igdb/image/upload/t_cover_big/";
-    /** IGDB's theme id for erotic games. */
     static final int EROTIC_THEME = 42;
 
     private static final String FIELDS = "fields name,first_release_date,cover.image_id,themes;";
@@ -66,13 +60,12 @@ public final class IgdbCatalog extends HttpCatalogProvider {
     private Instant tokenExpiresAt = Instant.MIN;
     private Instant lastCall = Instant.MIN;
 
-    /** What production uses: the real hosts, answers cached for ten minutes, 4 requests per second. */
     public IgdbCatalog(Clock clock, String clientId, String clientSecret) {
         this(HttpCatalogProvider.newClient(), clock, Duration.ofMinutes(10), API_URL, TOKEN_URL, clientId,
                 clientSecret, REQUEST_TIMEOUT, Duration.ofMillis(250));
     }
 
-    /** For tests only (local stub servers); the addresses are never read from configuration or from a user. */
+    /** Só para testes (servidor local); o endereço nunca vem de configuração nem do usuário. */
     IgdbCatalog(HttpClient client, Clock clock, Duration cacheTtl, String apiUrl, String tokenUrl, String clientId,
             String clientSecret, Duration timeout, Duration minInterval) {
         super(client, clock, cacheTtl, timeout);
@@ -100,8 +93,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
     public boolean isAvailable() {
         return !clientId.isEmpty() && !clientSecret.isEmpty();
     }
-
-    // ---- the request: everything is a POST to one endpoint, the body is the query ----
 
     @Override
     protected URI searchUri(MediaCategory category, String query) {
@@ -131,11 +122,7 @@ public final class IgdbCatalog extends HttpCatalogProvider {
         }
     }
 
-    /**
-     * Writes the user's text as an Apicalypse string. It must be 1 to 100 characters; control
-     * characters (newlines included) are removed, then {@code \} and {@code "} are escaped, in that
-     * order, so nothing in the text can end the string or start a clause.
-     */
+    /** Escreve o texto do usuário como string Apicalypse: remove controles e escapa a barra invertida e as aspas, nessa ordem, para nada encerrar a string nem abrir cláusula. */
     static String quote(String text) {
         if (text == null || text.isBlank() || text.codePointCount(0, text.length()) > MAX_QUERY) {
             throw new IllegalArgumentException("Invalid search text");
@@ -149,8 +136,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
         return "\"" + escaped + "\"";
     }
 
-    // ---- authorization: Twitch app token, cached, renewed on 401 ----
-
     @Override
     protected void authorize(HttpRequest.Builder request) {
         throttle();
@@ -159,7 +144,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
                 .setHeader("Content-Type", "text/plain");
     }
 
-    /** IGDB said the token is no good: forget it so the next {@link #authorize} buys a new one. */
     @Override
     protected synchronized boolean onUnauthorized() {
         accessToken = null;
@@ -173,7 +157,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
         return accessToken;
     }
 
-    /** Spaces IGDB calls at least {@link #minInterval} apart (its limit is 4 requests per second). */
     private synchronized void throttle() {
         Instant now = clock.instant();
         Instant next = lastCall.equals(Instant.MIN) ? now : lastCall.plus(minInterval);
@@ -188,7 +171,7 @@ public final class IgdbCatalog extends HttpCatalogProvider {
         lastCall = clock.instant();
     }
 
-    /** The secret travels in the POST form, never in the URL. Any failure is a message without secrets. */
+    /** O segredo vai no formulário do POST, nunca na URL; falha vira mensagem sem segredo. */
     private void requestToken() {
         String form = "client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8)
                 + "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8)
@@ -226,8 +209,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
         }
     }
 
-    // ---- the answer ----
-
     @Override
     protected List<CatalogEntry> parseSearch(MediaCategory category, String body) {
         List<CatalogEntry> entries = new ArrayList<>();
@@ -262,7 +243,6 @@ public final class IgdbCatalog extends HttpCatalogProvider {
                 isAdult(node.path("themes"))));
     }
 
-    /** Epoch seconds to the UTC year; missing or absurd gives null. */
     private static Integer year(long epochSeconds) {
         if (epochSeconds <= 0) {
             return null;
@@ -271,7 +251,7 @@ public final class IgdbCatalog extends HttpCatalogProvider {
         return year >= MIN_YEAR && year <= MAX_YEAR ? Integer.valueOf(year) : null;
     }
 
-    /** We build the URL from a validated image id, so it always stays on IGDB's image host. */
+    /** URL montada de id de imagem validado: fica sempre no host de imagens do IGDB. */
     private static String cover(String imageId) {
         return IMAGE_ID.matcher(imageId).matches() ? IMAGE_BASE + imageId + ".jpg" : null;
     }

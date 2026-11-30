@@ -7,53 +7,35 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A platform whose public activity we read by username (Letterboxd, AniList, MyAnimeList,
- * Last.fm, Goodreads), seen only through this contract (ADR 0018, hierarchy 1). The sync and the linking code
- * hold an {@code ActivityProvider} and never ask which class it really is.
- * <p>
- * Features of the course used here: an interface, {@code default} methods ({@link #normalizeUsername},
- * {@link #validateUsernameFormat}) and generics (the username rules are
- * {@code ValidationRule<String, UsernameProblem>}).
+ * Interface das plataformas de atividade (Letterboxd, AniList...): o sync usa só este contrato, sem instanceof.
+ * Usa default methods e generics (as regras de usuário são ValidationRule).
  */
 public interface ActivityProvider {
 
     ProviderId id();
 
-    /**
-     * Default method: false when the platform cannot work now, for instance because the project's key for it
-     * is not configured (Last.fm, MyAnimeList). The linking screen reads it to say "Em breve" instead of
-     * letting the user try. A platform that needs nothing keeps the default.
-     */
+    /** Default: false quando a plataforma não funciona agora (ex.: chave não configurada). */
     default boolean isAvailable() {
         return true;
     }
 
-    /** The categories this platform can feed (Letterboxd: movies; AniList: anime and manga...). */
     Set<MediaCategory> categories();
 
-    /** The format rules for a normalized username of this platform (see {@link UsernameRules}). */
     List<ValidationRule<String, UsernameProblem>> usernameRules();
 
-    /** Default: trim. A platform whose names are case-insensitive overrides it to lower-case them. */
+    /** Default: trim; quem não diferencia maiúsculas sobrescreve para minúsculas. */
     default String normalizeUsername(String raw) {
         return raw == null ? "" : raw.strip();
     }
 
-    /**
-     * Default method: runs the rules of the platform over a username already normalized. Nothing is
-     * sent to the network before this answers empty.
-     */
+    /** Default: aplica as regras num usuário já normalizado; nada vai à rede antes de passar. */
     default Optional<UsernameProblem> validateUsernameFormat(String normalizedUsername) {
         return ValidationRule.firstProblem(usernameRules(), normalizedUsername);
     }
 
-    /** Asks the platform whether the account exists and is public. Network; never throws for provider failures. */
+    /** Falha do provedor vira UNAVAILABLE, nunca exceção. */
     AccountCheck checkAccountExists(String username);
 
-    /**
-     * Reads the recent activity of the user. Network. The username must already be valid; a provider
-     * failure throws a {@code LinkedAccountException} with problem {@code PROVIDER_UNAVAILABLE}, so a
-     * sync can record the failure for this one account and go on with the others.
-     */
+    /** Falha do provedor lança PROVIDER_UNAVAILABLE, para o sync registrar só essa conta e seguir com as outras. */
     ActivitySnapshot fetchActivity(String username);
 }

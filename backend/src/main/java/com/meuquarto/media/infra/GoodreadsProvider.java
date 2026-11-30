@@ -25,21 +25,11 @@ import java.util.regex.Pattern;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
-/**
- * Goodreads, the second leaf of {@link RssActivityProvider} (ADR 0018, hierarchy 1): it only says
- * <b>where</b> the feeds are and <b>how</b> one {@code <item>} becomes an {@link ActivityEntry}.
- * <p>
- * There is one feed per shelf (see {@link #feedQueries}) and the user is the <b>numeric</b> Goodreads id;
- * {@link #normalizeUsername} drops the {@code -name} a user may paste. Shelf {@code read} is
- * {@link ActivityType#FINISHED}, {@code currently-reading} is {@link ActivityType#IN_PROGRESS} (BR-10); the
- * dates used do not change between syncs. The feed has no Open Library id, so the work is a provisional
- * row {@code BOOK:GOODREADS:{book_id}} (ADR 0005).
- */
+/** Segunda folha de RssActivityProvider: só diz onde estão os feeds (um por estante) e como um item vira ActivityEntry. O usuário é o id numérico. */
 public final class GoodreadsProvider extends RssActivityProvider {
 
     static final URI BASE = URI.create("https://www.goodreads.com");
 
-    /** The only hosts a cover may come from: Goodreads' own image CDN. */
     static final Set<String> IMAGE_HOSTS = Set.of("i.gr-assets.com", "images.gr-assets.com", "s.gr-assets.com");
 
     static final String PROVIDER = "GOODREADS";
@@ -56,15 +46,11 @@ public final class GoodreadsProvider extends RssActivityProvider {
 
     private final URI base;
 
-    /** What production uses: the real Goodreads origin. */
     public GoodreadsProvider() {
         this(HttpCatalogProvider.newClient(), BASE, REQUEST_TIMEOUT);
     }
 
-    /**
-     * For tests only (a local stub server). Nothing in the application reads this from configuration or
-     * from a user: the production bean is built with the constructor above.
-     */
+    /** Só para testes (servidor local); o endereço nunca vem de configuração nem do usuário. */
     GoodreadsProvider(HttpClient client, URI base, Duration timeout) {
         super(client, timeout);
         this.base = base;
@@ -80,16 +66,12 @@ public final class GoodreadsProvider extends RssActivityProvider {
         return Set.of(MediaCategory.BOOK);
     }
 
-    /** The numeric Goodreads user id: 1 to 12 digits (the normalized form, without the {@code -name} suffix). */
     @Override
     public List<ValidationRule<String, UsernameProblem>> usernameRules() {
         return UsernameRules.of(1, 12, "[0-9]+");
     }
 
-    /**
-     * Accepts {@code 12345678} or {@code 12345678-name} (as in the profile address) and keeps the digits.
-     * Anything else is returned trimmed, for the rules to refuse.
-     */
+    /** Aceita 12345678 ou 12345678-nome e guarda só os dígitos; o resto volta aparado para as regras recusarem. */
     @Override
     public String normalizeUsername(String raw) {
         String trimmed = super.normalizeUsername(raw);
@@ -132,13 +114,12 @@ public final class GoodreadsProvider extends RssActivityProvider {
                 when.get()));
     }
 
-    /** The first of these RFC 1123 dates that parses; empty fields and broken ones are passed over. */
     private static Optional<Instant> firstDate(String... candidates) {
         for (String candidate : candidates) {
             try {
                 return Optional.of(ZonedDateTime.parse(candidate, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
             } catch (DateTimeParseException notADate) {
-                // try the next one
+                // tenta a próxima
             }
         }
         return Optional.empty();
@@ -153,7 +134,6 @@ public final class GoodreadsProvider extends RssActivityProvider {
         return null;
     }
 
-    /** The first usable cover among the sizes the feed offers; none if no one is https on an allowed host. */
     private static String cover(Element item) {
         for (String field : List.of("book_medium_image_url", "book_image_url", "book_large_image_url")) {
             String url = allowedImage(text(item, field));
@@ -166,7 +146,7 @@ public final class GoodreadsProvider extends RssActivityProvider {
 
     private static String allowedImage(String raw) {
         if (raw.isEmpty() || raw.length() > MAX_URL || raw.toLowerCase(Locale.ROOT).contains("nophoto")) {
-            return null; // Goodreads' grey placeholder is not a cover
+            return null; // o placeholder cinza do Goodreads não é capa
         }
         try {
             URI uri = new URI(raw);
@@ -179,7 +159,7 @@ public final class GoodreadsProvider extends RssActivityProvider {
         }
     }
 
-    /** Text of the first <em>direct</em> child with this local name (a nested {@code <book>} cannot shadow it); empty when absent. */
+    /** Texto do primeiro filho direto com este nome (um book aninhado não o encobre). */
     private static String text(Element item, String localName) {
         for (Node child = item.getFirstChild(); child != null; child = child.getNextSibling()) {
             if (child.getNodeType() == Node.ELEMENT_NODE && localName.equals(child.getLocalName())) {

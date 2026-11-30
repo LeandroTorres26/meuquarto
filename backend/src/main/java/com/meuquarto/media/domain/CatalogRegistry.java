@@ -4,11 +4,7 @@ import com.meuquarto.shared.domain.MediaCategory;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Holds every catalog and finds the one for a category by asking each of them ({@code serves}),
- * the same loop as the PetShop: no {@code instanceof}, no {@code switch} on the provider class.
- * Adding a catalog is a new class; this one does not change.
- */
+/** Guarda os catálogos e acha o da categoria perguntando a cada um (serves), como no PetShop. */
 public final class CatalogRegistry {
 
     private final List<CatalogProvider> providers;

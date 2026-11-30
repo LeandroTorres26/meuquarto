@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** The highlights API against a real PostgreSQL, with a fake catalog. */
+/** A API de destaques com PostgreSQL real e um catálogo falso. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, HighlightApiTests.Fakes.class})
@@ -43,7 +43,6 @@ class HighlightApiTests {
 
     private static final String PASSWORD = "cavalo bateria grampo";
 
-    /** Serves movies "m1".."m20" (MOVIE), series "s1" and books "b1". */
     private record FakeCatalog() implements CatalogProvider {
 
         @Override
@@ -101,7 +100,6 @@ class HighlightApiTests {
                 .andExpect(status().isCreated()).andReturn().getResponse().getCookie("SESSION");
     }
 
-    /** Adds a work to the collection and returns the collection item id. */
     private long addToCollection(Cookie session, String category, String externalId) throws Exception {
         String body = mvc.perform(post("/api/collection").cookie(session).with(RealCsrf.token(mvc))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -134,7 +132,6 @@ class HighlightApiTests {
         return send(put("/api/highlights/order"), session, "{\"category\":%s,\"ids\":[%s]}".formatted(categoryJson(category), list));
     }
 
-    /** The titles of one list in the overview, in order; {@code category} null is favorites. */
     @SuppressWarnings("unchecked")
     private List<String> titlesOf(Cookie session, String category) throws Exception {
         String body = mvc.perform(get("/api/highlights").cookie(session)).andExpect(status().isOk())
@@ -153,8 +150,6 @@ class HighlightApiTests {
         return jdbc.queryForObject("select count(*) from " + table, Long.class);
     }
 
-    // --- mark, list, unmark ---
-
     @Test
     void markingAddsAtTheEndAndTheOverviewShowsTheOrderAndLimit() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -168,7 +163,6 @@ class HighlightApiTests {
 
         mvc.perform(get("/api/highlights").cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan").doesNotExist()).andExpect(jsonPath("$.limit").value(4))
-                // favorites first, then the seven categories, empty lists included
                 .andExpect(jsonPath("$.lists.length()").value(8))
                 .andExpect(jsonPath("$.lists[0].category").doesNotExist())
                 .andExpect(jsonPath("$.lists[0].items.length()").value(0));
@@ -196,8 +190,6 @@ class HighlightApiTests {
                 .andExpect(jsonPath("$.error").value("HIGHLIGHT_NOT_FOUND"));
     }
 
-    // --- BR-02 limit ---
-
     @Test
     void fifthHighlightIsRefused_BR02() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -219,8 +211,6 @@ class HighlightApiTests {
 
         highlight(session, "SERIES", addToCollection(session, "SERIES", "s1")).andExpect(status().isCreated());
     }
-
-    // --- other rules ---
 
     @Test
     void sameItemTwiceInOneListIsRefusedButOneItemMayBeInTwoLists_BR07() throws Exception {
@@ -261,8 +251,6 @@ class HighlightApiTests {
                 .andExpect(jsonPath("$.error").value("NOT_IN_COLLECTION"));
     }
 
-    // --- favorites (FR-11) ---
-
     @Test
     void favoritesMixCategoriesAndKeepTheirOwnOrderAndLimit_FR11() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -279,7 +267,6 @@ class HighlightApiTests {
         highlight(session, null, movie3).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("HIGHLIGHT_LIMIT_REACHED"));
         assertThat(titlesOf(session, null)).containsExactly("Title m1", "Title s1", "Title b1", "Title m2");
-        // a favorites list does not count against the movie list
         highlight(session, "MOVIE", movie3).andExpect(status().isCreated());
 
         long d = jdbc.queryForObject("select id from highlights where position = 3 and list_id = "
@@ -303,8 +290,6 @@ class HighlightApiTests {
                         () -> jdbc.update("insert into highlight_lists (profile_id, category) values (?, 'MOVIE')", profileId))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
-
-    // --- reorder ---
 
     @Test
     void reorderPersistsTheNewOrder() throws Exception {
@@ -360,8 +345,6 @@ class HighlightApiTests {
                 .andExpect(status().isBadRequest());
     }
 
-    // --- the collection and the highlights ---
-
     @Test
     void hidingACollectionItemRemovesItFromEveryListAndClosesTheGap() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -378,7 +361,6 @@ class HighlightApiTests {
         assertThat(titlesOf(session, "MOVIE")).containsExactly("Title m1", "Title m3");
         assertThat(titlesOf(session, null)).isEmpty();
         assertThat(jdbc.queryForList("select position from highlights order by position", Integer.class)).containsExactly(0, 1);
-        // showing it again does not bring the highlight back
         send(patch("/api/collection/" + two), session, "{\"hidden\":false}").andExpect(status().isOk());
         assertThat(titlesOf(session, "MOVIE")).containsExactly("Title m1", "Title m3");
     }
@@ -410,8 +392,6 @@ class HighlightApiTests {
         assertThat(countRows("highlight_lists")).isZero();
         assertThat(countRows("highlights")).isZero();
     }
-
-    // --- authorization ---
 
     @Test
     void anonymousVisitorsAreRejectedOnEveryEndpoint() throws Exception {
@@ -447,10 +427,8 @@ class HighlightApiTests {
                 .andExpect(jsonPath("$.error").value("NOT_IN_COLLECTION"));
         send(delete("/api/highlights/" + ownersHighlight), other, "").andExpect(status().isNotFound());
         reorder(other, "MOVIE", ownersHighlight).andExpect(status().isBadRequest());
-        // the other user's overview never shows the owner's lists
         assertThat(titlesOf(other, "MOVIE")).isEmpty();
         assertThat(titlesOf(owner, "MOVIE")).containsExactly("Title m1");
-        // and the other user's own item is theirs only
         highlight(owner, "MOVIE", othersItem).andExpect(status().isNotFound());
         assertThat(countRows("highlights")).isEqualTo(1);
     }

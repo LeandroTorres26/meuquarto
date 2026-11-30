@@ -33,18 +33,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.ResultMatcher;
 
-/**
- * The real {@link LastFmProvider} through the whole stack against a real PostgreSQL: link an account,
- * run a manual sync and check the collection and the "Agora" block (BR-04, BR-10, FR-15). Only the origin
- * and the key are replaced, by a local stub server; the stub is a test-only constructor, never configuration.
- */
+/** O Last.fm real de ponta a ponta com PostgreSQL real; só a origem e a chave são trocadas por um stub local. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, LastFmSyncTests.Stubs.class})
 class LastFmSyncTests {
 
     private static final String PASSWORD = "cavalo bateria grampo";
-    /** Random per run: nothing in the repository looks like a credential. */
+    /** Aleatória a cada execução: nada no repositório parece uma credencial. */
     private static final String KEY = UUID.randomUUID().toString().replace("-", "");
     private static final LastFmStub STUB = new LastFmStub(KEY);
     private static final long NEWEST = System.currentTimeMillis() / 1000 - 3600;
@@ -52,7 +48,7 @@ class LastFmSyncTests {
     @TestConfiguration
     static class Stubs {
 
-        /** First in the registry, ahead of the production bean that points at the real host (and has no key). */
+        /** Vem antes do bean de produção, que aponta para o host real. */
         @Bean
         @Order(Ordered.HIGHEST_PRECEDENCE)
         ActivityProvider stubbedLastFm() {
@@ -102,7 +98,7 @@ class LastFmSyncTests {
     void aManualSyncAddsTheAlbumsPlayedEnoughAndWhatIsPlayingNowButNeverIndividualPlays() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
         long account = link(session, "ana_l");
-        STUB.requests.clear(); // linking asked for one scrobble, to check that the account exists
+        STUB.requests.clear();
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
@@ -111,12 +107,12 @@ class LastFmSyncTests {
         assertThat(jdbc.queryForList(
                 "select title from media_items where category = 'MUSIC' and canonical_provider = 'LASTFM' order by title",
                 String.class)).containsExactly("Discovery", "Homogenic", "In Rainbows");
-        assertThat(jdbc.queryForObject("select count(*) from collection_items", Integer.class)).isEqualTo(3); // not 40 plays
+        assertThat(jdbc.queryForObject("select count(*) from collection_items", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForList("select source from collection_item_sources", String.class)).hasSize(3).containsOnly("LASTFM");
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'LOVED'", Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'IN_PROGRESS'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select image_url from media_items where title like 'Homogenic%'", String.class)).isEqualTo(LastFmStub.COVER);
-        assertThat(jdbc.queryForObject("select image_url from media_items where title like 'Discovery%'", String.class)).isNull(); // star placeholder
+        assertThat(jdbc.queryForObject("select image_url from media_items where title like 'Discovery%'", String.class)).isNull();
         assertThat(STUB.requests).hasSize(1);
         assertThat(STUB.requests.getFirst()).contains("limit=200", "user=ana_l");
     }
@@ -166,7 +162,7 @@ class LastFmSyncTests {
         jdbc.update("insert into linked_accounts (profile_id, provider, username) values (?, 'LASTFM', 'bia_down')", profileId);
         long down = jdbc.queryForObject("select id from linked_accounts where username = 'bia_down'", Long.class);
 
-        STUB.status = 500; // Last.fm is down for this call only
+        STUB.status = 500;
         sync(bia, down).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.error").value("PROVIDER_UNAVAILABLE"));
@@ -239,8 +235,6 @@ class LastFmSyncTests {
         sync(bia, account).andExpect(status().isNotFound());
         assertThat(count("collection_items")).isZero();
     }
-
-    // --- helpers ---
 
     private Cookie signUp(String email, String slug) throws Exception {
         return mvc.perform(post("/api/auth/signup").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)

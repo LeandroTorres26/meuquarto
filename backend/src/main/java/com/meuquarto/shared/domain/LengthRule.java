@@ -2,11 +2,7 @@ package com.meuquarto.shared.domain;
 
 import java.util.Optional;
 
-/**
- * Template for "length between min and max" rules. It is abstract because it does not know how to
- * measure a value nor which problem to report: each subclass fills those in. The order of the
- * checks lives here, once (template method).
- */
+/** Template method de "tamanho entre mínimo e máximo": cada subclasse define como medir e qual problema devolver. */
 public abstract class LengthRule<T, P> implements ValidationRule<T, P> {
 
     private final int min;
@@ -20,7 +16,6 @@ public abstract class LengthRule<T, P> implements ValidationRule<T, P> {
         this.max = max;
     }
 
-    /** Length of a non-null value. Slugs count chars; passwords count code points. */
     protected abstract int lengthOf(T value);
 
     protected abstract P tooShort();

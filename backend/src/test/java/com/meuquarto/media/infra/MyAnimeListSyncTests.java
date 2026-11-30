@@ -39,19 +39,14 @@ import org.springframework.test.web.servlet.ResultMatcher;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * The real {@link MyAnimeListProvider} through the whole stack against a real PostgreSQL, together with the
- * real {@link AniListProvider}: link, sync, unlink, and an account linked on both platforms (ADR 0005, ADR 0023,
- * BR-04, BR-10, FR-16). Only the two origins and the client id are replaced, by local stub servers; the stubs
- * are test-only constructors, never configuration.
- */
+/** MyAnimeList e AniList reais de ponta a ponta com PostgreSQL real; só as origens e o client id são trocados por stubs. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, MyAnimeListSyncTests.Stubs.class})
 class MyAnimeListSyncTests {
 
     private static final String PASSWORD = "cavalo bateria grampo";
-    /** Random per run: nothing in the repository looks like a credential. */
+    /** Aleatória a cada execução: nada no repositório parece uma credencial. */
     private static final String CLIENT_ID = UUID.randomUUID().toString().replace("-", "");
     private static final MyAnimeListStub MAL = new MyAnimeListStub(CLIENT_ID);
     private static final AniListStub ANI = new AniListStub();
@@ -60,7 +55,7 @@ class MyAnimeListSyncTests {
     @TestConfiguration
     static class Stubs {
 
-        /** First in both registries, ahead of the production bean that points at the real host. */
+        /** Vem antes do bean de produção, que aponta para o host real. */
         @Bean
         @Order(Ordered.HIGHEST_PRECEDENCE)
         AniListProvider stubbedAniList() {
@@ -86,14 +81,13 @@ class MyAnimeListSyncTests {
     void freshStubs() {
         MAL.reset();
         ANI.reset();
-        // MAL 52991 and MAL 1 are works the AniList fixture list also has (154587 and 139630); MAL 9000 is new.
         MAL.user("ana_l", List.of(
                 MyAnimeListStub.entry(52991, "watching", false, false, "2026-10-29", null, RECENT),
                 MyAnimeListStub.entry(1, "completed", false, false, null, "2025-05-24", RECENT),
                 MyAnimeListStub.entry(9000, "completed", false, false, null, "2025-01-10", RECENT),
                 MyAnimeListStub.anime(2, "plan_to_watch", RECENT),
                 MyAnimeListStub.anime(3, "dropped", RECENT),
-                MyAnimeListStub.anime(404, "completed", RECENT)), // AniList has no work with this MAL id
+                MyAnimeListStub.anime(404, "completed", RECENT)),
                 List.of(MyAnimeListStub.manga(21, "reading", RECENT)));
         ANI.malToAniList.put("ANIME", Map.of(52991L, 154587L, 1L, 139630L, 9000L, 9000L, 2L, 7002L, 3L, 7003L));
         ANI.malToAniList.put("MANGA", Map.of(21L, 30002L));
@@ -119,7 +113,7 @@ class MyAnimeListSyncTests {
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
-                .andExpect(jsonPath("$.itemsCount").value(4)); // plan, dropped and the unmatched entry are out
+                .andExpect(jsonPath("$.itemsCount").value(4));
 
         assertThat(jdbc.queryForObject("select username from linked_accounts", String.class)).isEqualTo("ana_l");
         assertThat(jdbc.queryForList("select source from collection_item_sources", String.class))
@@ -133,7 +127,7 @@ class MyAnimeListSyncTests {
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'IN_PROGRESS'", Integer.class))
                 .isEqualTo(2);
         assertThat(jdbc.queryForObject("select title from media_items where external_id = '9000'", String.class))
-                .isEqualTo("Work 9000"); // AniList's title
+                .isEqualTo("Work 9000");
         assertThat(jdbc.queryForObject("select count(*) from media_items where title like '%MAL title%'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from media_items where canonical_provider <> 'ANILIST'", Integer.class))
                 .isZero();
@@ -148,11 +142,10 @@ class MyAnimeListSyncTests {
         sync(session, aniList).andExpect(status().isOk()).andExpect(jsonPath("$.itemsCount").value(8));
         sync(session, myAnimeList).andExpect(status().isOk()).andExpect(jsonPath("$.itemsCount").value(4));
 
-        // 8 from AniList plus only MAL 9000 (new); Frieren, Hero Academia and the manga were already there
         assertThat(count("collection_items")).isEqualTo(9);
         assertThat(jdbc.queryForObject("select count(*) from media_items where external_id = '154587'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select title from media_items where external_id = '154587'", String.class))
-                .isEqualTo("Sousou no Frieren"); // MyAnimeList does not overwrite AniList's metadata
+                .isEqualTo("Sousou no Frieren");
         assertThat(jdbc.queryForList("""
                 select s.source from collection_item_sources s join collection_items i on i.id = s.collection_item_id
                 join media_items m on m.id = i.media_item_id where m.external_id = '154587' order by s.source""", String.class))
@@ -171,7 +164,7 @@ class MyAnimeListSyncTests {
         assertThat(count("collection_items")).isEqualTo(9);
         assertThat(jdbc.queryForObject("select count(*) from media_items where external_id = '154587'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select title from media_items where external_id = '154587'", String.class))
-                .isEqualTo("Sousou no Frieren"); // AniList is the canonical writer and refreshes the row
+                .isEqualTo("Sousou no Frieren");
     }
 
     @Test
@@ -184,7 +177,7 @@ class MyAnimeListSyncTests {
 
         sync(session, account).andExpect(status().isOk());
 
-        assertThat(count("collection_items")).isEqualTo(4); // Frieren once, plus three more
+        assertThat(count("collection_items")).isEqualTo(4);
         assertThat(jdbc.queryForObject("select count(*) from media_items where external_id = '154587'", Integer.class)).isEqualTo(1);
     }
 
@@ -222,7 +215,7 @@ class MyAnimeListSyncTests {
         mvc.perform(delete("/api/linked-accounts/" + myAnimeList).cookie(session).with(RealCsrf.token(mvc)))
                 .andExpect(status().isNoContent());
 
-        assertThat(count("collection_items")).isEqualTo(8); // MAL 9000 is gone; what AniList also brought stays
+        assertThat(count("collection_items")).isEqualTo(8);
         assertThat(jdbc.queryForList("select distinct source from collection_item_sources", String.class))
                 .containsExactly("ANILIST");
     }
@@ -321,8 +314,6 @@ class MyAnimeListSyncTests {
         assertThat(ANI.requests).allSatisfy(r -> assertThat(r.path() + r.body()).doesNotContain(CLIENT_ID));
     }
 
-    // --- authorization (the owner always comes from the session) ---
-
     @Test
     void anonymousCannotLinkSyncOrListProviders() throws Exception {
         Cookie ana = signUp("a@example.com", "ana");
@@ -348,7 +339,7 @@ class MyAnimeListSyncTests {
 
         assertThat(count("linked_accounts")).isEqualTo(1);
         assertThat(count("collection_items")).isZero();
-        assertThat(MAL.listRequests()).hasSize(1); // the link check only
+        assertThat(MAL.listRequests()).hasSize(1);
     }
 
     @Test
@@ -358,10 +349,8 @@ class MyAnimeListSyncTests {
         mvc.perform(get("/api/linked-accounts/providers").cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.provider == 'MYANIMELIST')].available").value(true))
                 .andExpect(jsonPath("$[?(@.provider == 'ANILIST')].available").value(true))
-                .andExpect(jsonPath("$[?(@.provider == 'BACKLOGGD')]").isEmpty()); // link-only: no provider to ask
+                .andExpect(jsonPath("$[?(@.provider == 'BACKLOGGD')]").isEmpty());
     }
-
-    // --- the migration (V16) ---
 
     @Test
     void v16_theProviderCheckAcceptsMyAnimeListAndStillRejectsUnknownNames() throws Exception {
@@ -375,8 +364,6 @@ class MyAnimeListSyncTests {
                 "insert into linked_accounts (profile_id, provider, username) values (?, 'MYSPACE', 'ana_l')", profileId))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
-
-    // --- helpers ---
 
     private Cookie signUp(String email, String slug) throws Exception {
         return mvc.perform(post("/api/auth/signup").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)

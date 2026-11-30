@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Account settings for the signed-in user only; the user always comes from the session. */
+/** O usuário vem sempre da sessão, nunca da requisição. */
 @RestController
 @RequestMapping("/api/account")
 public class AccountController {

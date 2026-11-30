@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** GET /api/catalog/search with a fake catalog behind the registry: no test reaches a real provider. */
+/** GET /api/catalog/search com catálogo falso no registry: nenhum teste chega a um provider real. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CatalogApiTests.FakeCatalogs.class})
@@ -35,7 +35,6 @@ class CatalogApiTests {
 
     private static final String PASSWORD = "cavalo bateria grampo";
 
-    /** MOVIE: available, returns one clean and one adult entry. SERIES: served but unavailable. */
     private record FakeCatalog(MediaCategory served, boolean available) implements CatalogProvider {
 
         @Override

@@ -8,26 +8,19 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Where the profile of a linked account lives on its platform (FR-12a, ADR 0023). The host and the path
- * are fixed here, per platform, and only the stored username is appended after it is checked and
- * percent-encoded, so a username can never turn into a link to somewhere else. A URL typed by the user
- * is never stored or shown. A name that would not be safe in a path simply has no link.
- * <p>
- * Also holds the format rules of the link-only platforms (Steam, Backloggd, Trakt, StoryGraph), which have no
- * provider class: the name is only checked for format, never looked up (ADR 0023, decision 5).
+ * Perfil da conta em cada plataforma: host fixo, e só o usuário validado e codificado é anexado.
+ * Guarda também as regras de formato das plataformas só de link (sem provider).
  */
 public final class ProfileUrls {
 
-    /** Letters, digits, underscore, dot, hyphen; never only dots (that would be {@code .} or {@code ..} in a path). */
+    /** Letras, dígitos, _ . -; nunca só pontos (seria "." ou ".." no caminho). */
     private static final String LINK_ONLY_CHARACTERS = "(?!\\.+\\z)[A-Za-z0-9_.-]+";
     private static final Pattern SAFE_NAME = Pattern.compile(LINK_ONLY_CHARACTERS);
     private static final int MAX_NAME = 64;
-    /** A SteamID64 of an individual account: 17 digits, always starting with 7656. */
     private static final Pattern STEAM_ID64 = Pattern.compile("7656[0-9]{13}");
 
     private ProfileUrls() {}
 
-    /** The profile link of {@code username} on {@code platform}; empty when the name is not a plain, safe token. */
     public static Optional<String> urlFor(ProviderId platform, String username) {
         if (platform == null || username == null || username.length() > MAX_NAME
                 || !SAFE_NAME.matcher(username).matches()) {
@@ -49,7 +42,6 @@ public final class ProfileUrls {
         });
     }
 
-    /** Format rules for the username of a link-only platform: 1 to 40 conservative characters. */
     public static List<ValidationRule<String, UsernameProblem>> linkOnlyUsernameRules() {
         return UsernameRules.of(1, 40, LINK_ONLY_CHARACTERS);
     }

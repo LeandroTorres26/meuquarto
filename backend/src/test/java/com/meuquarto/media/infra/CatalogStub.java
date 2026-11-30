@@ -11,10 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * A local stand-in for a GET catalog API (Open Library, Deezer): answers every request with the body and
- * status the test sets, and records the path and User-Agent of each one. Nothing here touches the network.
- */
+/** Stub local de uma API de catálogo por GET (Open Library, Deezer): responde com o corpo e o status definidos pelo teste. */
 final class CatalogStub implements AutoCloseable {
 
     record Request(String path, String userAgent) {}
@@ -22,7 +19,6 @@ final class CatalogStub implements AutoCloseable {
     final List<Request> requests = new CopyOnWriteArrayList<>();
     volatile int status = 200;
     volatile String body = "{}";
-    /** Milliseconds to wait before answering (for the timeout test). */
     volatile long delayMillis = 0;
 
     private final HttpServer server;

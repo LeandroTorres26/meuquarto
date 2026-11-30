@@ -16,14 +16,10 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Read side of {@code media_items} for other modules: other modules hold only media item ids and ask
- * here for what to show and in which order, so they never touch the media tables or entities.
- */
+/** Leitura de media_items para outros módulos, que guardam só ids e não tocam nas tabelas. */
 @Service
 public class MediaSummaries {
 
-    /** How a list of media items is ordered when the other module cannot do it itself. */
     public enum Order { TITLE, YEAR }
 
     private static final int UNORDERED_CHUNK = 10_000;
@@ -34,7 +30,6 @@ public class MediaSummaries {
         this.items = items;
     }
 
-    /** Summaries by media item id; ids that do not exist are simply missing from the map. */
     @Transactional(readOnly = true)
     public Map<Long, Summary> byId(Collection<Long> ids) {
         if (ids.isEmpty()) {
@@ -44,7 +39,6 @@ public class MediaSummaries {
                 .collect(Collectors.toMap(Summary::id, Function.identity()));
     }
 
-    /** The same ids, ordered: title A to Z, or year newest first (works without a year last). */
     @Transactional(readOnly = true)
     public List<Long> sortedIds(Collection<Long> ids, Order order) {
         if (ids.isEmpty()) {
@@ -53,11 +47,7 @@ public class MediaSummaries {
         return order == Order.TITLE ? items.idsByTitle(ids) : items.idsByYearDesc(ids);
     }
 
-    /**
-     * For public pages (BR-08): the given ids without the adult-flagged works, optionally only those whose
-     * title contains {@code titleContains} (case-insensitive, blank means all), in the given order
-     * ({@code null}: unspecified). Another module that shows works to anonymous visitors goes through here.
-     */
+    /** Para páginas públicas (BR-08): tira as obras adultas. */
     @Transactional(readOnly = true)
     public List<Long> publicIds(Collection<Long> ids, String titleContains, Order order) {
         if (ids.isEmpty()) {
@@ -65,7 +55,7 @@ public class MediaSummaries {
         }
         String pattern = likePattern(titleContains);
         if (order == null) {
-            // Order does not matter, so very large inputs can be cut under the driver's parameter limit.
+            // a ordem não importa, então entradas enormes podem ser cortadas no limite de parâmetros do driver
             List<Long> all = new ArrayList<>(ids);
             List<Long> result = new ArrayList<>();
             for (int from = 0; from < all.size(); from += UNORDERED_CHUNK) {
@@ -76,7 +66,7 @@ public class MediaSummaries {
         return order == Order.TITLE ? items.publicIdsByTitle(ids, pattern) : items.publicIdsByYearDesc(ids, pattern);
     }
 
-    /** "contains" pattern with LIKE wildcards in the text neutralized (escape character '!'). */
+    /** Padrão "contém" com os curingas do LIKE neutralizados (escape '!'). */
     static String likePattern(String text) {
         String clean = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
         return "%" + clean.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
@@ -90,22 +80,16 @@ public class MediaSummaries {
     public record Summary(long id, MediaCategory category, String provider, String externalId, String title,
             Integer year, String imageUrl, LinkHints hints) {
 
-        /** The artist of an album, null for any other work. */
         public String artist() {
             return hints.artist();
         }
 
-        /**
-         * Links to the work's own page on each platform that has one (FR-10a), the platform the item came
-         * from first. {@code sources} are the item's source names ({@code LETTERBOXD}, {@code MANUAL}...).
-         * Built from stored ids on fixed hosts, never from user input and never by calling a provider.
-         */
+        /** Montados de ids guardados em hosts fixos, nunca de entrada do usuário nem de chamada a provedor. */
         public List<Link> links(Collection<String> sources) {
             return MediaLinks.forWork(new MediaKey(category, provider, externalId), hints, sources).stream()
                     .map(link -> new Link(link.platform().name(), link.url())).toList();
         }
     }
 
-    /** {@code provider} names the platform ({@code TMDB}, {@code LETTERBOXD}...); the url is on a fixed host. */
     public record Link(String provider, String url) {}
 }

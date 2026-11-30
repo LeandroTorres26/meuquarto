@@ -27,11 +27,6 @@ import {
 
 type Outcome = { kind: "ok" | "bad"; message: string };
 
-/**
- * S9, a linked account (ADR 0023): the link to the profile on the platform, then, where the platform's list
- * is read, the status and "Sincronizar agora" with the BR-03 cooldown; always "Desvincular" (FR-16). A
- * link-only platform has no status and no sync button.
- */
 export function ConnectedCard({
   account,
   slug,
@@ -46,7 +41,7 @@ export function ConnectedCard({
   const now = useNow(serverNow);
   const [syncing, setSyncing] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  /** Cooldown learned from a 429 Retry-After; the server value (nextManualSyncAt) covers the rest. */
+  /** Cooldown aprendido de um 429 Retry-After; o valor do servidor (nextManualSyncAt) cobre o resto. */
   const [localUntil, setLocalUntil] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
@@ -92,7 +87,7 @@ export function ConnectedCard({
       }
     } finally {
       setSyncing(false);
-      router.refresh(); // status, last sync and the cooldown come from the server
+      router.refresh(); // status, última sync e cooldown vêm do servidor
     }
   }
 
@@ -106,7 +101,7 @@ export function ConnectedCard({
       router.refresh();
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
-        setConfirming(false); // already gone
+        setConfirming(false); // já foi embora
         router.refresh();
       } else {
         setUnlinkError(

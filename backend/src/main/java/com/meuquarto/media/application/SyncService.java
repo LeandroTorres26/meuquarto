@@ -30,28 +30,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The sync engine (FR-13, BR-03, BR-10, ADR 0007): reads the activity of a linked account from its
- * platform and applies it to the owner's collection. It is the caller of the polymorphism in ADR 0018,
- * hierarchy 1: it asks the {@link ActivityRegistry} for an {@link ActivityProvider} and calls
- * {@link ActivityProvider#fetchActivity} on it, like the PetShop calling {@code gritaria()} on every animal.
- * Nothing here knows which platform it is talking to, so adding one never changes this class.
- * <p>
- * Order of a run, chosen for safety and cost:
- * <ol>
- *   <li>claim the run with one atomic update (the BR-03 cooldown, also against the scheduler);</li>
- *   <li>fetch from the platform, <b>outside any database transaction</b> (network is slow and not ours);</li>
- *   <li>apply everything in one transaction: skip adult works (BR-08), snapshot each work, store the raw
- *       activity (deduplicated, so a repeated run inserts nothing) and record new activity into the
- *       collection through the {@link AccountOwners} port (ADR 0020);</li>
- *   <li>record the run and the account's health, with the backoff on failure.</li>
- * </ol>
- * A failure is recorded for this one account and never stops the others (NFR-03). Only our own error
- * codes are stored, never provider text.
+ * Motor do sync: usa o polimorfismo de ActivityProvider (como o PetShop chamando gritaria() em cada animal).
+ * Não sabe qual plataforma é, então adicionar uma não muda esta classe.
  */
 @Service
 public class SyncService {
 
-    /** A provider returns at most a few hundred entries; this only bounds a misbehaving one. */
     static final int MAX_ENTRIES_PER_RUN = 1000;
 
     private static final String FAILURE_CODE = "SYNC_FAILED";
@@ -80,20 +64,14 @@ public class SyncService {
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
-    /**
-     * "Sincronizar agora" (BR-03). The account must be the signed-in user's (anyone else's looks missing).
-     * Runs in the caller's thread, bounded by the provider's timeouts; if it ever needs to be asynchronous
-     * only this method changes (ADR 0007). A provider failure is a result ({@code FAILED}), not an error.
-     *
-     * @throws SyncCooldownException when the account was synced less than 15 minutes ago
-     */
+    /** "Sincronizar agora" (BR-03): a conta tem de ser do usuário logado; falha do provedor é resultado (FAILED), não erro. */
     public SyncOutcome syncNow(long userId, long accountId) {
         long profileId = owners.profileIdOf(userId)
                 .orElseThrow(() -> new LinkedAccountException(Problem.LINKED_ACCOUNT_NOT_FOUND));
         LinkedAccount account = accounts.findByIdAndProfileId(accountId, profileId)
                 .orElseThrow(() -> new LinkedAccountException(Problem.LINKED_ACCOUNT_NOT_FOUND));
         if (account.provider().linkOnly()) {
-            throw new LinkedAccountException(Problem.SYNC_NOT_SUPPORTED); // ADR 0023: a link-only platform is never read
+            throw new LinkedAccountException(Problem.SYNC_NOT_SUPPORTED); // plataforma só de link nunca é lida
         }
         Instant now = clock.instant();
         Optional<Duration> wait = SyncPolicy.cooldownRemaining(account.lastSyncStartedAt(), now);
@@ -101,7 +79,7 @@ public class SyncService {
             throw new SyncCooldownException(wait.get());
         }
         if (!claim(account.id(), now)) {
-            // Another run (a click or the scheduler) started between the check and the claim.
+            // outra execução (clique ou agendador) começou entre a checagem e o claim
             Duration remaining = accounts.findById(account.id())
                     .flatMap(fresh -> SyncPolicy.cooldownRemaining(fresh.lastSyncStartedAt(), clock.instant()))
                     .orElse(SyncPolicy.MANUAL_COOLDOWN);
@@ -110,12 +88,7 @@ public class SyncService {
         return run(account.id(), now);
     }
 
-    /**
-     * What the scheduler calls: syncs up to {@code batchSize} accounts that are due (stale, not backing off,
-     * not synced in the cooldown), oldest first. Each account is isolated from the others.
-     *
-     * @return how many accounts were synced (successfully or not)
-     */
+    /** Chamado pelo agendador: sincroniza até batchSize contas vencidas, as mais antigas primeiro. */
     public int syncDueAccounts(int batchSize) {
         Instant now = clock.instant();
         List<LinkedAccount> due = accounts.findDue(now.minus(SyncPolicy.STALE_AFTER), now,
@@ -129,7 +102,7 @@ public class SyncService {
                     synced++;
                 }
             } catch (RuntimeException e) {
-                // Defensive: run() already turns failures into results; this keeps one account from ending the batch.
+                // defensivo: uma conta não pode encerrar o lote
                 log.warn("scheduled sync of one account aborted: {}", e.getClass().getSimpleName());
             }
         }
@@ -140,11 +113,11 @@ public class SyncService {
         return accounts.claimSync(accountId, now, now.minus(SyncPolicy.MANUAL_COOLDOWN)) == 1;
     }
 
-    /** One claimed run: fetch (no transaction), apply (one transaction), record. Never throws for provider failures. */
+    /** Uma execução: busca (sem transação), aplica (uma transação) e registra. Falha do provedor não lança. */
     private SyncOutcome run(long accountId, Instant startedAt) {
         Optional<LinkedAccount> found = accounts.findById(accountId);
         if (found.isEmpty()) {
-            return SyncOutcome.skipped(Problem.LINKED_ACCOUNT_NOT_FOUND.name()); // unlinked meanwhile
+            return SyncOutcome.skipped(Problem.LINKED_ACCOUNT_NOT_FOUND.name()); // desvinculada no meio
         }
         LinkedAccount account = found.get();
         Optional<ActivityProvider> provider = registry.find(account.provider());
@@ -161,7 +134,7 @@ public class SyncService {
     private SyncOutcome fetchAndApply(LinkedAccount account, ActivityProvider provider) {
         ActivitySnapshot activity;
         try {
-            activity = provider.fetchActivity(account.username()); // network: no transaction is open
+            activity = provider.fetchActivity(account.username()); // rede: sem transação aberta
         } catch (LinkedAccountException e) {
             return SyncOutcome.failed(e.code());
         } catch (RuntimeException e) {
@@ -176,13 +149,13 @@ public class SyncService {
         }
     }
 
-    /** BR-10 and BR-08, generic for every platform; what a platform counts as activity is the provider's own rule. */
+    /** BR-10 e BR-08, igual para toda plataforma; o que conta como atividade é regra do provedor. */
     private SyncOutcome apply(LinkedAccount account, ActivityProvider provider, ActivitySnapshot activity) {
         int applied = 0;
         for (ActivityEntry entry : activity.entries().stream().limit(MAX_ENTRIES_PER_RUN).toList()) {
             CatalogEntry work = entry.work();
             if (work.adult() || !provider.categories().contains(work.category())) {
-                continue; // BR-08: adult works never enter; a category the platform cannot feed is not trusted
+                continue; // BR-08: obra adulta nunca entra; categoria que a plataforma não alimenta não é confiável
             }
             MediaSnapshots.Snapshot media = snapshots.snapshot(work, MetadataSource.activity(account.provider()));
             int inserted = entries.insertIfNew(account.id(), media.id(), entry.type().name(), entry.occurredAt());
@@ -195,7 +168,7 @@ public class SyncService {
         return SyncOutcome.success(applied);
     }
 
-    /** Stores the run and updates the account's health. If the account was unlinked meanwhile there is nothing to update. */
+    /** Grava a execução e atualiza a saúde da conta (se foi desvinculada, não há o que atualizar). */
     private void finish(long accountId, Instant startedAt, SyncOutcome outcome) {
         try {
             transaction.executeWithoutResult(status -> accounts.findById(accountId).ifPresent(account -> {

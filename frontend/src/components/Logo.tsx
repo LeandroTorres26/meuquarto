@@ -1,17 +1,11 @@
 import Link from "next/link";
 
 type Props = {
-  /** Renders a link to this path; without it the lockup is a plain span. */
   href?: string;
   id?: string;
-  /**
-   * "color" is the fixed four-color symbol, used everywhere. "mono" is the one-color symbol in `ink`,
-   * for places where four colors do not fit. Nothing picks it yet.
-   */
   variant?: "color" | "mono";
 };
 
-/** Room corner symbol, 32px. Decorative: the visible wordmark text is the accessible name. */
 function Mark({ variant }: { variant: "color" | "mono" }) {
   if (variant === "mono") {
     return (
@@ -36,7 +30,7 @@ function Mark({ variant }: { variant: "color" | "mono" }) {
       </svg>
     );
   }
-  // Fixed brand colors (docs/design-system README, Marks): they do not follow the theme.
+  // Cores fixas da marca: não seguem o tema.
   return (
     <svg className="lockup__mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true">
       <polygon points="32,6 32,34 8,46 8,18" fill="hsl(14 100% 62%)" />
@@ -52,7 +46,6 @@ function Mark({ variant }: { variant: "color" | "mono" }) {
   );
 }
 
-/** Top bar lockup: 32px symbol before the 24px wordmark (docs/design/telas/site.css, `.lockup`). */
 export function Logo({ href, id, variant = "color" }: Props) {
   const content = (
     <>

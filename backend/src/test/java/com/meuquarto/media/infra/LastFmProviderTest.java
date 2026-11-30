@@ -34,10 +34,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 
-/** The Last.fm leaf against Last.fm-shaped answers from a local stub (no real network, no real key). */
+/** A folha do Last.fm contra respostas no formato do Last.fm, vindas de um stub local. */
 class LastFmProviderTest {
 
-    /** A fresh random key per run: nothing in the repository looks like a credential. */
+    /** Aleatória a cada execução: nada no repositório parece uma credencial. */
     private static final String KEY = UUID.randomUUID().toString().replace("-", "");
     private static final Instant NOW = Instant.parse("2026-10-30T12:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -82,12 +82,10 @@ class LastFmProviderTest {
         return provider.fetchActivity("ana_l").entries();
     }
 
-    // ---- identity ----
-
     @Test
     void itIsTheLastFmMusicProviderAndExtendsTheJsonBase() {
         LastFmProvider real = new LastFmProvider(KEY, CLOCK);
-        ActivityProvider asInterface = real; // callers only ever hold the base type
+        ActivityProvider asInterface = real;
 
         assertThat(asInterface.id()).isEqualTo(ProviderId.LASTFM);
         assertThat(asInterface.categories()).containsExactly(MediaCategory.MUSIC);
@@ -95,8 +93,6 @@ class LastFmProviderTest {
         assertThat(real.getClass().getSuperclass()).isEqualTo(JsonActivityProvider.class);
         assertThat(java.lang.reflect.Modifier.isFinal(real.getClass().getModifiers())).isTrue();
     }
-
-    // ---- BR-10: albums with enough scrobbles, never individual plays ----
 
     @Test
     void anAlbumWithEnoughScrobblesBecomesOneLovedEntryAtItsNewestScrobble() {
@@ -157,8 +153,8 @@ class LastFmProviderTest {
     @Test
     void tracksWithoutAnAlbumOrArtistAreSkippedNotCounted() {
         List<Map<String, Object>> tracks = all(
-                LastFmStub.plays("Radiohead", "", 12, NEWEST, LastFmStub.COVER), // singles: no album
-                LastFmStub.plays("", "Orphan", 12, NEWEST, LastFmStub.COVER), // no artist
+                LastFmStub.plays("Radiohead", "", 12, NEWEST, LastFmStub.COVER),
+                LastFmStub.plays("", "Orphan", 12, NEWEST, LastFmStub.COVER),
                 LastFmStub.plays("Radiohead", "Kid A", 10, NEWEST - DAY, LastFmStub.COVER));
         stub.answer = LastFmStub.pageOf(tracks);
 
@@ -173,8 +169,6 @@ class LastFmProviderTest {
 
         assertThat(entries(provider())).extracting(e -> e.work().title()).containsExactly("New", "Old");
     }
-
-    // ---- Agora: what is playing now ----
 
     @Test
     void theTrackPlayingNowIsAnInProgressEntryTimedAtTheFetch() {
@@ -191,7 +185,7 @@ class LastFmProviderTest {
 
     @Test
     void aSingleNowPlayingTrackAnswerAsAnObjectIsReadToo() {
-        // Last.fm turns a one-element list into a bare object in its JSON
+        // o Last.fm transforma lista de um elemento em objeto no JSON
         stub.forcedBody = "{\"recenttracks\":{\"track\":" + toJson(LastFmStub.nowPlaying("Radiohead", "In Rainbows", null))
                 + "}}";
 
@@ -226,8 +220,6 @@ class LastFmProviderTest {
         assertThat(entries(provider())).extracting(ActivityEntry::type).containsExactly(ActivityType.IN_PROGRESS);
     }
 
-    // ---- ADR 0005: a provisional row with a deterministic key ----
-
     @Test
     void theWorkIsAProvisionalLastFmRowKeyedByANormalizedArtistAndAlbumHash() {
         stub.answer = LastFmStub.pageOf(LastFmStub.plays("Radiohead", "OK Computer", 10, NEWEST, null));
@@ -244,10 +236,10 @@ class LastFmProviderTest {
         String key = LastFmProvider.keyOf("Radiohead", "OK Computer");
 
         assertThat(LastFmProvider.keyOf("  RADIOHEAD ", "ok   computer")).isEqualTo(key);
-        assertThat(LastFmProvider.keyOf("Beyoncé", "Lemonade")).isEqualTo(LastFmProvider.keyOf("Beyoncé", "Lemonade")); // NFKC
-        assertThat(LastFmProvider.keyOf("Radiohead", "OK Computer (Deluxe)")).isNotEqualTo(key); // no fuzzy matching
+        assertThat(LastFmProvider.keyOf("Beyoncé", "Lemonade")).isEqualTo(LastFmProvider.keyOf("Beyoncé", "Lemonade"));
+        assertThat(LastFmProvider.keyOf("Radiohead", "OK Computer (Deluxe)")).isNotEqualTo(key);
         assertThat(LastFmProvider.keyOf("Radiohead", "OK Computer ")).isEqualTo(key);
-        assertThat(LastFmProvider.keyOf("Ra", "diohead\nOK Computer")).isNotEqualTo(key); // the separator cannot be forged
+        assertThat(LastFmProvider.keyOf("Ra", "diohead\nOK Computer")).isNotEqualTo(key);
     }
 
     @Test
@@ -258,8 +250,6 @@ class LastFmProviderTest {
 
         assertThat(entries(provider())).hasSize(1);
     }
-
-    // ---- covers: Last.fm hosts only, no placeholder ----
 
     @Test
     void theLargestUsableCoverIsKeptAndThePlaceholderStarIsDropped() {
@@ -316,8 +306,6 @@ class LastFmProviderTest {
         assertThat(entries(provider()).getFirst().work().imageUrl()).isEqualTo(legacy);
     }
 
-    // ---- hostile content and bounds ----
-
     @Test
     void markupStaysPlainTextAndHugeNamesAreCut() {
         String album = "<script>alert(1)</script>" + "x".repeat(5000);
@@ -325,7 +313,7 @@ class LastFmProviderTest {
 
         String title = entries(provider()).getFirst().work().title();
 
-        assertThat(title).startsWith("<script>alert(1)</script>").hasSizeLessThanOrEqualTo(300); // data; the UI escapes it
+        assertThat(title).startsWith("<script>alert(1)</script>").hasSizeLessThanOrEqualTo(300);
     }
 
     @Test
@@ -348,8 +336,6 @@ class LastFmProviderTest {
         assertThat(entries(provider())).isEmpty();
         assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.EXISTS);
     }
-
-    // ---- the request ----
 
     @Test
     void theSyncIsOneGetOfTheNewestTwoHundredScrobblesAndTheCheckAsksForOne() {
@@ -374,16 +360,14 @@ class LastFmProviderTest {
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(3 * 150 - 20));
     }
 
-    // ---- account check and failures ----
-
     @Test
     void errorSixAndSeventeenMeanNoPublicAccountAndEverythingElseMeansUnavailable() {
         stub.knownUsers = List.of();
-        assertThat(provider().checkAccountExists("nobody")).isEqualTo(AccountCheck.NOT_FOUND); // error 6 with a 404
+        assertThat(provider().checkAccountExists("nobody")).isEqualTo(AccountCheck.NOT_FOUND);
 
         stub.knownUsers = List.of("ana_l");
         stub.privateUsers = List.of("ana_l");
-        assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.NOT_FOUND); // error 17: private listening
+        assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.NOT_FOUND);
 
         stub.reset();
         assertThat(provider().checkAccountExists("ana_l")).isEqualTo(AccountCheck.EXISTS);
@@ -464,8 +448,6 @@ class LastFmProviderTest {
         assertThat(stub.requests).hasSize(1);
     }
 
-    // ---- the key ----
-
     @Test
     void withoutAKeyNothingIsSentAndTheProviderIsUnavailable() {
         for (String missing : new String[] {null, "", "   "}) {
@@ -496,7 +478,7 @@ class LastFmProviderTest {
         root.addAppender(logs);
         try {
             LastFmProvider wrongKey = provider(UUID.randomUUID().toString().replace("-", ""), Duration.ofSeconds(2), Duration.ZERO);
-            wrongKey.checkAccountExists("ana_l"); // error 10 answered by Last.fm
+            wrongKey.checkAccountExists("ana_l");
             stub.status = 500;
             provider().checkAccountExists("ana_l");
             assertThatThrownBy(() -> provider().fetchActivity("ana_l")).isInstanceOf(LinkedAccountException.class);
@@ -507,7 +489,6 @@ class LastFmProviderTest {
             stub.delayMillis = 2500;
             assertThatThrownBy(() -> provider(KEY, Duration.ofMillis(200), Duration.ZERO).fetchActivity("ana_l"))
                     .isInstanceOf(LinkedAccountException.class);
-            // a connection refused: the stub's own port, closed
             LastFmStub gone = new LastFmStub(KEY);
             URI closedUri = gone.uri();
             gone.close();
@@ -526,8 +507,6 @@ class LastFmProviderTest {
         }
     }
 
-    // ---- username rules ----
-
     @Test
     void validLastFmNamesPass() {
         for (String name : List.of("ab", "ana_l", "Ana-Souza", "x1234567890_-ab", "A1")) {
@@ -539,7 +518,7 @@ class LastFmProviderTest {
     void theLengthAndCharacterRulesReportTheProblem() {
         assertThat(provider().validateUsernameFormat("a")).contains(UsernameProblem.TOO_SHORT);
         assertThat(provider().validateUsernameFormat("a".repeat(16))).contains(UsernameProblem.TOO_LONG);
-        assertThat(provider().validateUsernameFormat("1abc")).contains(UsernameProblem.INVALID_CHARACTERS); // letter first
+        assertThat(provider().validateUsernameFormat("1abc")).contains(UsernameProblem.INVALID_CHARACTERS);
         assertThat(provider().validateUsernameFormat("_abc")).contains(UsernameProblem.INVALID_CHARACTERS);
         assertThat(provider().validateUsernameFormat("ana l")).contains(UsernameProblem.INVALID_CHARACTERS);
     }

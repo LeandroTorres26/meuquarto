@@ -20,7 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** TMDB parsing against recorded-style JSON served by a local stub; nothing here reaches the real TMDB. */
+/** Parsing do TMDB com JSON gravado, servido por um stub local. */
 class TmdbCatalogTest {
 
     private static final String MOVIES = """
@@ -75,9 +75,9 @@ class TmdbCatalogTest {
         CatalogEntry matrix = results.get(0);
         assertThat(matrix).isEqualTo(new CatalogEntry(MediaCategory.MOVIE, "TMDB", "603", "Matrix", 1999,
                 "https://image.tmdb.org/t/p/w342/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg", false));
-        assertThat(results.get(1).imageUrl()).isNull(); // missing poster
-        assertThat(results.get(1).year()).isNull(); // missing date
-        assertThat(results.get(2).imageUrl()).isNull(); // poster outside the TMDB CDN is refused
+        assertThat(results.get(1).imageUrl()).isNull();
+        assertThat(results.get(1).year()).isNull();
+        assertThat(results.get(2).imageUrl()).isNull();
     }
 
     @Test

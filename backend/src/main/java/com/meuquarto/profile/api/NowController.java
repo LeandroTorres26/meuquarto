@@ -17,10 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The signed-in owner's "Agora" settings (S10). Every route needs a session; the owner always comes from it.
- * The category is a path variable and is validated by the enum conversion.
- */
+/** "Agora" do dono logado (dono vindo da sessão). A categoria vem da rota e é validada pela conversão do enum. */
 @RestController
 @RequestMapping("/api/now")
 public class NowController {
@@ -31,20 +28,18 @@ public class NowController {
         this.now = now;
     }
 
-    /** The seven categories, in order, each with its mode and what the profile shows. */
     @GetMapping
     public List<EntryResponse> overview(@CurrentUserId long userId) {
         return now.overview(userId).stream().map(EntryResponse::of).toList();
     }
 
-    /** Automatic, pinned (with {@code collectionItemId}) or hidden. */
     @PutMapping("/{category}")
     public EntryResponse change(@CurrentUserId long userId, @PathVariable MediaCategory category,
             @Valid @RequestBody ChangeRequest body) {
         return EntryResponse.of(now.change(userId, category, body.mode(), body.collectionItemId()));
     }
 
-    /** {@code collectionItemId} is required for {@code PINNED} and refused for the other modes. */
+    /** collectionItemId é obrigatório para PINNED e recusado nos outros modos. */
     public record ChangeRequest(@NotNull NowMode mode, @Positive Long collectionItemId) {}
 
     public record EntryResponse(MediaCategory category, NowMode mode, boolean automaticAvailable, ShownResponse shown) {
@@ -55,7 +50,6 @@ public class NowController {
         }
     }
 
-    /** {@code source} is {@code MANUAL} for a pin, else the platform name; {@code at} is null for a pin. */
     public record ShownResponse(long collectionItemId, String title, String artist, Integer year,
             String imageUrl, String source, Instant at) {
 

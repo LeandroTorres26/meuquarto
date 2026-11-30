@@ -36,7 +36,7 @@ class SlugAvailabilityApiTests {
 
     @AfterEach
     void cleanUp() {
-        jdbc.update("delete from users"); // cascades to profiles
+        jdbc.update("delete from users");
     }
 
     private long user(String email) {
@@ -78,7 +78,7 @@ class SlugAvailabilityApiTests {
 
     @Test
     void onlyGetIsPublic() throws Exception {
-        // Without a CSRF token a state-changing request is refused before anything else.
+        // Sem token CSRF, a requisição que muda estado é recusada antes de tudo.
         mvc.perform(post("/api/slugs/{slug}/availability", "leandro")).andExpect(status().isForbidden());
     }
 

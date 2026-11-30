@@ -28,11 +28,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/**
- * GET /api/catalog/search for GAME through the real endpoint, with the real {@link IgdbCatalog} pointed at a
- * local stub of Twitch and IGDB (the stub constructor is package-private, hence this package). The
- * credentials are random values made for the run. No test reaches Twitch or IGDB.
- */
+/** Busca de GAME pelo endpoint real, com o IgdbCatalog apontando para um stub local da Twitch e do IGDB. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, GameSearchApiTests.StubbedCatalogs.class})

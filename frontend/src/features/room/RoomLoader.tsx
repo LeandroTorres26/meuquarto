@@ -3,9 +3,8 @@
 import dynamic from "next/dynamic";
 import type { ComponentProps } from "react";
 
-// The room is loaded only when this page is opened, as its own chunk: the profile (S4) never pays
-// for it. It cannot render on the server (it measures the window and reads the input model), so the
-// server sends this placeholder and the scene takes over in the browser.
+// Carregado só nesta página (chunk próprio) e só no navegador: mede a janela,
+// então o servidor manda um placeholder.
 const RoomScene = dynamic(() => import("./RoomScene"), {
   ssr: false,
   loading: () => (

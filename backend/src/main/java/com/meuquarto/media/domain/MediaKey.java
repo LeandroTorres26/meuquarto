@@ -2,10 +2,7 @@ package com.meuquarto.media.domain;
 
 import com.meuquarto.shared.domain.MediaCategory;
 
-/**
- * Canonical key of a media item (BR-04): category + canonical catalog + id in that catalog. Two works
- * with the same key are the same item, whatever source they came from. As a record, equality is by value.
- */
+/** Chave canônica (BR-04): categoria + catálogo + id nele; igualdade por valor (record). */
 public record MediaKey(MediaCategory category, String provider, String externalId) {
 
     public MediaKey {

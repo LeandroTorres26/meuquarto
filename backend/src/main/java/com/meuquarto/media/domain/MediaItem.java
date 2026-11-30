@@ -11,11 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/**
- * Snapshot of a work's metadata (ADR 0006), identified by its {@link MediaKey} (BR-04). Shared by all
- * users; profiles read this row and never call the provider. Rows are written by the snapshot
- * service; this class only reads.
- */
 @Entity
 @Table(name = "media_items")
 public class MediaItem {
@@ -61,7 +56,7 @@ public class MediaItem {
     private String musicAlbum;
 
     protected MediaItem() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     public Long id() {
@@ -92,12 +87,10 @@ public class MediaItem {
         return fetchedAt;
     }
 
-    /** What is stored only to link the work on other platforms (FR-10a). */
     public LinkHints linkHints() {
         return new LinkHints(malId, musicArtist, musicAlbum);
     }
 
-    /** Who wrote the metadata last: a canonical catalog name, or the activity source that created the row. */
     public String metadataSource() {
         return metadataSource;
     }

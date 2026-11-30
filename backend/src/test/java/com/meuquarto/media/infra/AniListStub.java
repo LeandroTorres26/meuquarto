@@ -19,11 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * A local stand-in for graphql.anilist.co: answers GraphQL POSTs with the fixtures in
- * {@code src/test/resources/fixtures/anilist}, chosen by what the query asks for. Records every request
- * (method, path, body) so a test can prove what was and was not sent. Nothing here touches the network.
- */
+/** Stub local do graphql.anilist.co: responde POSTs GraphQL com fixtures e registra cada requisição. */
 final class AniListStub implements AutoCloseable {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -32,16 +28,11 @@ final class AniListStub implements AutoCloseable {
     record Request(String method, String path, String body) {}
 
     final List<Request> requests = new CopyOnWriteArrayList<>();
-    /** When not 200, every answer has this status and an empty body (429, 500...). */
     volatile int status = 200;
-    /** When not null, every answer carries this body instead of the fixture. */
     volatile String forcedBody;
-    /** Users the stub knows; any other name gets the 404 AniList sends for a missing or private user. */
     volatile List<String> knownUsers = List.of("ana_l");
 
-    /** For the lookup by MyAnimeList id: per type ("ANIME", "MANGA"), the MAL id each AniList work carries. */
     final Map<String, Map<Long, Long>> malToAniList = new ConcurrentHashMap<>();
-    /** AniList ids the lookup answers with {@code isAdult: true}. */
     volatile Set<Long> adultAniList = Set.of();
 
     private final HttpServer server;
@@ -98,7 +89,6 @@ final class AniListStub implements AutoCloseable {
         adultAniList = Set.of();
     }
 
-    /** The {@code Page { media(idMal_in: ...) }} answer: only the ids the test registered, each with its AniList work. */
     private String malLookup(String type, JsonNode ids) {
         Map<Long, Long> known = malToAniList.getOrDefault(type, Map.of());
         List<Map<String, Object>> media = new ArrayList<>();
@@ -135,7 +125,7 @@ final class AniListStub implements AutoCloseable {
         }
         String name = variables.path("name").asString("");
         if (!knownUsers.contains(name)) {
-            return null; // AniList answers 404 for a user that does not exist or whose list is private
+            return null;
         }
         return query.contains("status_in") ? read("list-" + type + ".json") : read("user.json");
     }

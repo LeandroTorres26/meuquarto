@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.meuquarto.shared.domain.MediaCategory;
 import org.junit.jupiter.api.Test;
 
-/** BR-04: the canonical catalog owns the metadata; other sources only fill gaps. */
+/** BR-04: o catálogo canônico manda nos metadados; as outras fontes só preenchem lacunas. */
 class MetadataSourceTest {
 
     private static final CatalogEntry FILM = new CatalogEntry(MediaCategory.MOVIE, "TMDB", "603", "Matrix", 1999, null, false);

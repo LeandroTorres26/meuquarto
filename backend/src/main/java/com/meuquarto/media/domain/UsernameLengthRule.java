@@ -2,7 +2,7 @@ package com.meuquarto.media.domain;
 
 import com.meuquarto.shared.domain.LengthRule;
 
-/** Username length in characters (all allowed characters are ASCII, so chars and code points agree). */
+/** Regra de tamanho do usuário (só ASCII, então chars e code points coincidem). */
 final class UsernameLengthRule extends LengthRule<String, UsernameProblem> {
 
     UsernameLengthRule(int min, int max) {

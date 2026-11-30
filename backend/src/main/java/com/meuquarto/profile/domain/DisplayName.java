@@ -5,10 +5,7 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * The name shown at the top of a profile (FR-05): plain text, trimmed, 1 to 40 characters. Checked
- * by the same {@link ValidationRule} list pattern as {@link Slug}.
- */
+/** Nome no topo do perfil: texto simples, 1 a 40 caracteres, validado pela mesma lista de ValidationRule do Slug. */
 public record DisplayName(String value) {
 
     public static final int MIN_LENGTH = 1;
@@ -25,7 +22,6 @@ public record DisplayName(String value) {
         }
     }
 
-    /** Trims the raw input and validates it. */
     public static DisplayName of(String raw) {
         return new DisplayName(normalize(raw));
     }
@@ -34,7 +30,6 @@ public record DisplayName(String value) {
         return raw == null ? "" : raw.strip();
     }
 
-    /** Why an already normalized value is not a valid name, if it isn't. */
     public static Optional<Problem> check(String normalized) {
         return ValidationRule.firstProblem(RULES, normalized);
     }

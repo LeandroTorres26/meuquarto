@@ -2,7 +2,7 @@ package archfixture.shared;
 
 import archfixture.media.application.Sync;
 
-/** Violation: shared depends on a business module. */
+/** Violação: shared depende de um módulo de negócio. */
 public class Util {
     Sync sync;
 }

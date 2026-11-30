@@ -7,7 +7,7 @@ import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-/** The signed-in user as Spring Security sees it; stored in the session (no password after login). */
+/** O usuário logado para o Spring Security, guardado na sessão (sem a senha). */
 public class AccountPrincipal implements UserDetails, CredentialsContainer {
 
     @Serial

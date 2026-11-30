@@ -1,9 +1,4 @@
-/**
- * The TMDB logo that TMDB's API terms ask for next to the attribution notice (§3, ADR 0010). Path from
- * Simple Icons 16.35.0 ("The Movie Database", CC0; the mark belongs to TMDB). Its color is TMDB's
- * own (#01B4E4) and does not follow the theme, like the platform marks. Kept smaller than our own
- * marks, as the terms require.
- */
+/** Logo exigido pelos termos da API do TMDB junto ao aviso de atribuição (ADR 0010); cor própria, não segue o tema. */
 export function TmdbLogo() {
   return (
     <svg

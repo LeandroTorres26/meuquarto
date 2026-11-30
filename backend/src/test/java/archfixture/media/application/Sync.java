@@ -2,7 +2,7 @@ package archfixture.media.application;
 
 import archfixture.profile.domain.Profile;
 
-/** Violation: another module reaches into the profile domain (and media -> profile closes the cycle). */
+/** Violação: um módulo acessa o domínio de profile (e media -> profile fecha o ciclo). */
 public class Sync {
     Profile profile;
 }

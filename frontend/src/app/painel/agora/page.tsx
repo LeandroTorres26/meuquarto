@@ -10,8 +10,6 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Agora, painel do meuquarto" };
 
-// S10 (docs/design/telas/painel-agora.html). The first paint is rendered on the server with the
-// visitor's session; every change runs from the browser (CSRF) and answers with the new state.
 async function Agora() {
   const session = await getSession();
   if (!session) redirect("/entrar");
@@ -41,7 +39,7 @@ export default function AgoraPage() {
   );
 }
 
-// The shell is static; "Ver meu perfil" needs the slug, so it is a small dynamic island.
+// A casca é estática; "Ver meu perfil" precisa do slug, então é uma pequena ilha dinâmica.
 function AgoraShell({ children }: { children: ReactNode }) {
   return (
     <div className="page">

@@ -9,7 +9,7 @@ import com.meuquarto.shared.domain.MediaCategory;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-/** Collection rules (BR-07, FR-09, FR-10) with no Spring and no database. */
+/** Regras da coleção (BR-07), sem Spring e sem banco. */
 class CollectionItemTest {
 
     private static final Instant T0 = Instant.parse("2026-10-01T10:00:00Z");
@@ -166,8 +166,6 @@ class CollectionItemTest {
         assertThat(problemOf(() -> item.changeNote("linha1\nlinha2"))).isEqualTo(Problem.NOTE_INVALID);
         assertThat(problemOf(() -> item.changeNote("nul\u0000"))).isEqualTo(Problem.NOTE_INVALID);
     }
-
-    // ---- FR-16: unlinking an account ----
 
     @Test
     void fr16AnItemOnlyFromTheAccountLeavesTheCollection() {

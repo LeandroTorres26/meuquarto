@@ -22,7 +22,6 @@ import type { RoomObject } from "./objects/RoomObject";
 
 type Loaded = { status: "ready"; detail: PublicItemDetail } | { status: "gone" | "error" };
 
-/** S17 inside the panel: the same body as the dialog on the profile, fetched from the same endpoint. */
 function ItemPanel({
   slug,
   ownerName,
@@ -54,7 +53,7 @@ function ItemPanel({
     };
   }, [slug, itemRef]);
 
-  // Focus follows the content: the heading of the loading state, then the heading of the item.
+  // o foco acompanha o conteúdo: título do carregamento, depois título do item
   const status = loaded?.status ?? "loading";
   useEffect(() => {
     const heading = document.getElementById("item-h");
@@ -74,12 +73,9 @@ function ItemPanel({
 type Props = {
   slug: string;
   ownerName: string;
-  /** Session-aware call to action under the chips (visitors only), from the server page. */
   invite: ReactNode;
-  /** The selectable objects, in chip order. */
   objects: readonly RoomObject[];
   activeId: string | null;
-  /** The raw `?item=` value, or null. */
   itemRaw: string | null;
   side: boolean;
   touch: boolean;
@@ -87,15 +83,9 @@ type Props = {
   collapseRef: RefObject<HTMLButtonElement | null>;
   onChip: (id: string) => void;
   onCollapse: () => void;
-  /** The sheet was dragged down far enough: clear the selection. */
   onDismiss: () => void;
 };
 
-/**
- * The info panel of S5: side panel or bottom sheet. Top to bottom: the title, the selected object's
- * items (or S17 when an item is open), the object chips and the visitors-only "Crie o seu quarto". No how-to text here:
- * it is the scene's accessible description.
- */
 export function RoomPanel({
   slug,
   ownerName,
@@ -116,14 +106,14 @@ export function RoomPanel({
   const [attempt, setAttempt] = useState(0);
   const lastOpened = useRef<number | null>(null);
 
-  // After closing an item, focus goes back to the button that opened it.
+  // ao fechar um item, o foco volta ao botão que o abriu
   useEffect(() => {
     if (itemRaw !== null || lastOpened.current === null) return;
     document.querySelector<HTMLElement>(`[data-item="${lastOpened.current}"]`)?.focus();
     lastOpened.current = null;
   }, [itemRaw]);
 
-  // Touch: dragging the handle or the title down more than 72px clears the selection.
+  // toque: arrastar a alça ou o título mais de 72px limpa a seleção
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ y: number; dy: number } | null>(null);
   const canDrag = touch && active !== null;
@@ -148,7 +138,6 @@ export function RoomPanel({
     if (dy > 72) onDismiss();
   }
 
-  // The chips row fades at its right edge until it is scrolled to the end.
   const chips = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(false);
   useEffect(() => {

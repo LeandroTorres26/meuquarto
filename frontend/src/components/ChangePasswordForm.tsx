@@ -11,7 +11,6 @@ import {
 } from "@/lib/account-errors";
 import { ApiError, changePassword } from "@/lib/api-client";
 
-/** S14, "Trocar senha": current password, new password, repetition checked before sending. */
 export function ChangePasswordForm() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -19,7 +18,7 @@ export function ChangePasswordForm() {
   const [error, setError] = useState<AccountError | null>(null);
   const [saved, setSaved] = useState(false);
   const [sending, setSending] = useState(false);
-  // The page stays in the document, hidden, after it is left (Next.js Activity): no password stays in it.
+  // A página fica no documento, escondida, depois que sai (Activity): a senha não pode ficar nela.
   useLayoutEffect(
     () => () => {
       setCurrent("");

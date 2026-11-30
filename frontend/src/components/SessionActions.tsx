@@ -3,18 +3,12 @@ import { Suspense } from "react";
 import { currentSession } from "@/lib/session";
 import { HIGHLIGHTS_HREF, PANEL_HREF, profileHref, viewerState } from "@/lib/viewer-state";
 
-// The session-aware calls to action of the public screens (docs/screens.md, "Session states").
-// The pages that use them are prerendered; these components read the session cookie, so each one
-// sits inside <Suspense> and is the only dynamic part. The cached HTML holds the placeholder, never
-// a button that depends on who is looking.
+// Chamadas para ação que dependem da sessão. As páginas são pré-renderizadas: cada uma fica em
+// <Suspense> e o HTML em cache só guarda o placeholder, nunca um botão que depende de quem olha.
 
-/** The slug of the profile a page belongs to: known, still to be awaited (route params), or none. */
 export type OwnerSlug = string | Promise<string> | undefined;
 
-/**
- * Suspense fallback of every slot: an invisible, inert button of the same size, so the layout does
- * not move when the real buttons arrive and no wrong call to action is shown meanwhile.
- */
+/** Fallback do Suspense: botão invisível e inerte do mesmo tamanho, para o layout não mexer. */
 export function ActionsPlaceholder({ size = "sm" }: { size?: "sm" | "md" }) {
   return (
     <span
@@ -72,10 +66,6 @@ async function TopBarButtons({ ownerSlug }: { ownerSlug: OwnerSlug }) {
   );
 }
 
-/**
- * Top bar actions of the public screens (S1, S4, S5's neighbours S15, S16, S18). `ownerSlug` is the
- * profile the page shows; leave it out on pages that have no owner.
- */
 export function SessionActions({ ownerSlug }: { ownerSlug?: OwnerSlug }) {
   return (
     <nav className="actions" aria-label="Conta">
@@ -113,7 +103,6 @@ async function HeroButtons() {
   );
 }
 
-/** Hero call to action of the landing page (S1). */
 export function HeroSessionActions() {
   return (
     <div className="actions">
@@ -144,7 +133,6 @@ async function NotFoundButtons({ primary }: { primary: "claim" | "home" }) {
   );
 }
 
-/** The sign-up button of S16 ("Usar esse endereço" / "Crie o seu"); "Ir para o painel" when signed in. */
 export function NotFoundSessionAction({ primary }: { primary: "claim" | "home" }) {
   return (
     <Suspense fallback={<ActionsPlaceholder size="md" />}>

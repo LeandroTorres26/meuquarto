@@ -36,10 +36,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * The "Agora" block (FR-15, BR-06) against a real PostgreSQL: the owner's S10 API, the public profile that
- * shows it, and the sync side (a fake sync calls the same application method the real providers do).
- */
+/** O bloco "Agora" com PostgreSQL real: a API do dono, o perfil público e o lado do sync. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, NowApiTests.Fakes.class})
@@ -49,7 +46,6 @@ class NowApiTests {
     private static final Instant T1 = Instant.parse("2026-10-01T10:00:00Z");
     private static final Instant T2 = Instant.parse("2026-10-05T10:00:00Z");
 
-    /** Serves every category, any id, never adult. */
     private record FakeCatalog() implements CatalogProvider {
 
         @Override
@@ -126,7 +122,6 @@ class NowApiTests {
         return jdbc.queryForObject("select id from linked_accounts where profile_id = ?", Long.class, profileId);
     }
 
-    /** What a sync does for one activity; returns the collection item id. */
     private long synced(String slug, MediaCategory category, String externalId, Instant occurredAt) {
         long profileId = profileOf(slug);
         long mediaId = snapshots.snapshot(entry(category, externalId)).id();
@@ -157,8 +152,6 @@ class NowApiTests {
     private ResultActions publicProfile(String slug) throws Exception {
         return mvc.perform(get("/api/public/profiles/" + slug)).andExpect(status().isOk());
     }
-
-    // --- BR-06: automatic ---
 
     @Test
     void theLatestSyncedItemOfEachCategoryIsShownAutomatically_BR06() throws Exception {
@@ -238,8 +231,6 @@ class NowApiTests {
         publicProfile("leandro").andExpect(jsonPath("$.now[0].title").value("Title kept"));
     }
 
-    // --- BR-06: pin, hide, back to automatic ---
-
     @Test
     void pinningWinsOverTheAutomaticItemAndClearingGoesBack_BR06() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -317,8 +308,6 @@ class NowApiTests {
         assertThat(rows("now_entries")).isZero();
     }
 
-    // --- validation ---
-
     @Test
     void invalidChangesAreRefusedWithAReasonAndChangeNothing() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -345,8 +334,6 @@ class NowApiTests {
 
         assertThat(rows("now_entries where collection_item_id is not null or hidden")).isZero();
     }
-
-    // --- authorization ---
 
     @Test
     void anonymousVisitorsAreRejectedOnEveryEndpoint() throws Exception {
@@ -376,7 +363,6 @@ class NowApiTests {
                 .andExpect(jsonPath("$.error").value("NOT_IN_COLLECTION"));
         change(other, "MOVIE", "PINNED", ownersItem).andExpect(status().isNotFound());
 
-        // the owner is untouched and the other user still shows their own pin
         overview(owner).andExpect(jsonPath("$[0].mode").value("AUTOMATIC"));
         overview(other).andExpect(jsonPath("$[0].mode").value("PINNED"))
                 .andExpect(jsonPath("$[0].shown.collectionItemId").value(othersItem));
@@ -392,7 +378,6 @@ class NowApiTests {
 
         String json = publicProfile("leandro").andReturn().getResponse().getContentAsString();
 
-        // the item stays in its category shelf; only the "Agora" entry is gone, and no flag or e-mail leaks
         assertThat(JsonPath.<List<Object>>read(json, "$.now")).isEmpty();
         assertThat(json).doesNotContain("hidden").doesNotContain("a@example.com").doesNotContain("MANUAL");
     }

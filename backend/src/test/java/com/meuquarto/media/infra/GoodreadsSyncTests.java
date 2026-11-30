@@ -39,11 +39,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * The real {@link GoodreadsProvider} through the whole stack against a real PostgreSQL: link an account
- * by Goodreads id, run a manual sync and check the collection (BR-04, BR-10). Only the origin is replaced,
- * by a local stub server that serves the fixtures; the stub is a test-only constructor, never configuration.
- */
+/** O Goodreads real de ponta a ponta com PostgreSQL real; só a origem é trocada por um stub local. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, GoodreadsSyncTests.Stubs.class})
@@ -55,7 +51,6 @@ class GoodreadsSyncTests {
     private static final HttpServer STUB = startStub();
     private static final List<String> REQUESTS = new CopyOnWriteArrayList<>();
 
-    /** Ids the stub treats as down (503); every other id except 12345678 does not exist (404). */
     private static final String DOWN_ID = "55555555";
 
     private static HttpServer startStub() {
@@ -91,7 +86,7 @@ class GoodreadsSyncTests {
     @TestConfiguration
     static class Stubs {
 
-        /** First in the registry, ahead of the production bean that points at the real host. */
+        /** Vem antes do bean de produção, que aponta para o host real. */
         @Bean
         @Order(Ordered.HIGHEST_PRECEDENCE)
         ActivityProvider stubbedGoodreads() {
@@ -125,8 +120,8 @@ class GoodreadsSyncTests {
     @Test
     void aManualSyncFillsTheCollectionWithProvisionalGoodreadsBooks() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
-        long account = link(session, "12345678-ana"); // the profile address suffix is dropped on the way in
-        REQUESTS.clear(); // linking asked the read shelf once, to check that the account exists
+        long account = link(session, "12345678-ana");
+        REQUESTS.clear();
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
@@ -142,9 +137,9 @@ class GoodreadsSyncTests {
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'FINISHED'", Integer.class))
                 .isEqualTo(3);
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'IN_PROGRESS'", Integer.class))
-                .isEqualTo(2); // Neuromancer, and Dune again (a re-read)
+                .isEqualTo(2);
         assertThat(jdbc.queryForObject("select title from media_items where external_id = '777'", String.class))
-                .isEqualTo("<script>alert(1)</script><b>Bold</b>"); // plain text; the UI escapes
+                .isEqualTo("<script>alert(1)</script><b>Bold</b>");
         assertThat(jdbc.queryForObject("select image_url from media_items where external_id = '234225'", String.class))
                 .startsWith("https://i.gr-assets.com/");
         assertThat(jdbc.queryForObject("select image_url from media_items where external_id = '777'", String.class)).isNull();
@@ -182,7 +177,6 @@ class GoodreadsSyncTests {
         Cookie ana = signUp("a@example.com", "ana");
         Cookie bia = signUp("b@example.com", "bia");
         long good = link(ana, "12345678");
-        // The stub answers the account check with 404 for ids it does not know, so the failing account is seeded directly.
         long profileId = jdbc.queryForObject("select id from profiles where slug = 'bia'", Long.class);
         jdbc.update("insert into linked_accounts (profile_id, provider, username) values (?, 'GOODREADS', ?)", profileId, DOWN_ID);
         long down = jdbc.queryForObject("select id from linked_accounts where username = ?", Long.class, DOWN_ID);
@@ -192,7 +186,7 @@ class GoodreadsSyncTests {
                 .andExpect(jsonPath("$.error").value("PROVIDER_UNAVAILABLE"));
         sync(ana, good).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCESS"));
 
-        assertThat(count("collection_items")).isEqualTo(4); // only ana's books
+        assertThat(count("collection_items")).isEqualTo(4);
     }
 
     @Test
@@ -230,8 +224,6 @@ class GoodreadsSyncTests {
         sync(bia, account).andExpect(status().isNotFound());
         assertThat(count("collection_items")).isZero();
     }
-
-    // --- helpers ---
 
     private Cookie signUp(String email, String slug) throws Exception {
         return mvc.perform(post("/api/auth/signup").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)

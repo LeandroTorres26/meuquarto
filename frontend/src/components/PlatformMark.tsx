@@ -1,11 +1,8 @@
 import { Gamepad2 } from "lucide-react";
 import { markClass, type PlatformId } from "@/lib/platforms";
 
-// Platform marks (ADR 0023). The paths are the ones of docs/design/telas/icons.svg (symbols
-// brand-<platform>): Simple Icons 16.35.0, CC0. The marks belong to their owners and only name the
-// platform a link goes to. Inline on purpose: no icon is fetched at run time and no package is added.
-// Letterboxd uses its three dots (brand-letterboxd-dots, in the platform colors); Backloggd has no
-// Simple Icons mark, so it uses the Lucide Gamepad2 icon (stroke style, see .mq-mark in bundle.css).
+// Marcas inline de propósito: nenhum ícone é buscado em execução e nenhum pacote é adicionado
+// (caminhos do icons.svg, Simple Icons, CC0). Backloggd não tem marca lá e usa o Gamepad2 do Lucide.
 const PATHS: Record<Exclude<PlatformId, "LETTERBOXD" | "BACKLOGGD">, string> = {
   ANILIST:
     "M24 17.53v2.421c0 .71-.391 1.101-1.1 1.101h-5l-.057-.165L11.84 3.736c.106-.502.46-.788 1.053-.788h2.422c.71 0 1.1.391 1.1 1.1v12.38H22.9c.71 0 1.1.392 1.1 1.101zM11.034 2.947l6.337 18.104h-4.918l-1.052-3.131H6.019l-1.077 3.131H0L6.361 2.948h4.673zm-.66 10.96-1.69-5.014-1.541 5.015h3.23z",
@@ -40,7 +37,6 @@ function Glyph({ platform }: { platform: PlatformId }) {
   );
 }
 
-/** The mark of a platform on its tile in the platform colors (decorative: the name always sits next to it). */
 export function PlatformMark({
   platform,
   large = false,

@@ -14,8 +14,6 @@ import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = { title: "Contas vinculadas, painel do meuquarto" };
 
-// S9 (docs/design/telas/painel-contas.html). The list is rendered on the server with the visitor's
-// session; link, sync and unlink run from the browser (CSRF) and then refresh this data.
 async function LinkedAccounts() {
   const session = await getSession();
   if (!session) redirect("/entrar");
@@ -23,8 +21,8 @@ async function LinkedAccounts() {
     fetchLinkedAccounts(),
     fetchProviderAvailability(),
   ]);
-  // The clock is request-time data: wait for the request before reading it, so the prerendered
-  // shell never freezes a time (Cache Components). This component already sits inside Suspense.
+  // O relógio é dado da requisição: espera a requisição antes de lê-lo, para a casca
+  // pré-renderizada não congelar a hora (Cache Components).
   await connection();
   const serverNow = nowMs();
   const unlinked = accounts ? unlinkedProviders(accounts) : [];

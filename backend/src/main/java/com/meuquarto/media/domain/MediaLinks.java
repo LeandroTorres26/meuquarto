@@ -11,34 +11,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Where a work lives on each platform that has its own page for it (FR-10a, ADR 0023 decision 7). Every
- * link opens the work itself, built from an id we stored, never a search; a platform without an id for the
- * work has no link. The hosts are fixed here and only a validated id (or a percent-encoded name) is
- * appended, so a stored value can never turn into a link to somewhere else.
- * <p>
- * Order: the platform the item came from first (its sources, in the order given), then the others in the
- * order of the category: film Letterboxd then TMDB; series TMDB; anime and manga AniList then MyAnimeList;
- * book Open Library; music Last.fm then Deezer. A game has no link, because IGDB
- * cannot be linked by id.
- * <p>
- * Where each id comes from: TMDB, AniList, Open Library and Deezer are the work's canonical key (BR-04);
- * Letterboxd reuses the TMDB id ({@code letterboxd.com/tmdb/{id}} redirects to the film); MyAnimeList uses
- * the {@code idMal} AniList reports ({@link LinkHints#malId()}); Last.fm is addressed by artist and album
- * names and only for an album that came from Last.fm.
- */
+/** Links para a página própria da obra em cada plataforma, com hosts fixos: um valor guardado nunca vira link para outro lugar. */
 public final class MediaLinks {
 
     private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private MediaLinks() {}
 
-    /**
-     * The links of one work, in display order.
-     *
-     * @param sources where the item came from (provider names such as {@code LETTERBOXD}; {@code MANUAL} and
-     *                anything that is not a link platform are ignored), the first one leading
-     */
     public static List<ItemLink> forWork(MediaKey key, LinkHints hints, Collection<String> sources) {
         if (key == null) {
             return List.of();
@@ -60,7 +39,6 @@ public final class MediaLinks {
         return List.copyOf(links);
     }
 
-    /** The platforms that can have a page for a category, in the order they are shown when nothing leads. */
     private static List<LinkPlatform> platformsOf(MediaCategory category) {
         return switch (category) {
             case MOVIE -> List.of(LinkPlatform.LETTERBOXD, LinkPlatform.TMDB);
@@ -89,13 +67,12 @@ public final class MediaLinks {
         };
     }
 
-    /** The work's id when its canonical catalog is the given one and the id is a plain token. */
     private static Optional<String> canonical(MediaKey key, String provider) {
         boolean usable = key.provider().equals(provider) && SAFE_ID.matcher(key.externalId()).matches();
         return usable ? Optional.of(key.externalId()) : Optional.empty();
     }
 
-    /** {@code last.fm/music/{artist}/{album}}: names percent-encoded with spaces as "+", never "." or "..". */
+    /** Nomes codificados, espaço como "+", nunca "." nem "..". */
     private static Optional<String> lastFmAlbum(LinkHints hints) {
         if (hints.artist() == null || hints.album() == null) {
             return Optional.empty();

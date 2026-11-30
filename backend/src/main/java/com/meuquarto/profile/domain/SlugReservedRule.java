@@ -5,16 +5,16 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.Optional;
 import java.util.Set;
 
-/** Routes and names a profile must never shadow (BR-01). */
+/** Regra de slug: rotas e nomes que um perfil não pode ocupar (BR-01). */
 final class SlugReservedRule implements ValidationRule<String, Problem> {
 
     static final Set<String> RESERVED = Set.of(
-            // app routes
+            // rotas do app
             "api", "painel", "entrar", "sair", "cadastro", "esqueci-senha", "redefinir-senha",
             "termos", "privacidade", "loja", "compras", "conta", "quarto", "item", "obra", "busca",
-            // framework and infrastructure paths
+            // caminhos de framework e infraestrutura
             "static", "assets", "public", "favicon", "robots", "sitemap", "manifest", "health", "status",
-            // identity and support
+            // identidade e suporte
             "meuquarto", "admin", "administrador", "root", "suporte", "ajuda", "sobre", "contato",
             "login", "logout", "signup", "signin", "register", "settings", "config", "dashboard",
             "www", "mail", "email", "blog", "app", "null", "undefined");

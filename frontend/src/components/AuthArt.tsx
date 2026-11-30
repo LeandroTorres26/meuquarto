@@ -1,9 +1,6 @@
 import { Gamepad2 } from "lucide-react";
 import type { CSSProperties } from "react";
 
-// Static markup of Meuquarto.HighlightCard for the decorative cover shelf of S2 and S3
-// (docs/design-system/components/HighlightCard/README.md). The covers are abstract placeholders.
-
 type Cover = {
   kind: "poster" | "vinyl" | "game" | "book";
   tilt: number;
@@ -11,7 +8,7 @@ type Cover = {
   title: string;
   year: string;
   slip?: string;
-  /** Finish variant, set by hand here because the covers have no id: only the book carries one. */
+  /** Acabamento definido à mão: as capas não têm id, só o livro tem. */
   variant?: "ribbon";
 };
 
@@ -32,7 +29,6 @@ function ArtCard({ kind, tilt, src, title, year, slip, variant }: Cover) {
                 <Gamepad2 className="mq-icon icon" />
               </span>
             )}
-            {/* Decorative SVG from /public: nothing for next/image to optimize. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="mq-art" src={src} alt="" />
             {slip && <p className="mq-slip">{slip}</p>}

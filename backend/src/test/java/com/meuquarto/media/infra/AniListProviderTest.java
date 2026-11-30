@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The AniList class as catalog and as activity source, against a local stub; nothing here reaches the real AniList. */
+/** A classe do AniList como catálogo e como fonte de atividade, contra um stub local. */
 class AniListProviderTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -46,8 +46,6 @@ class AniListProviderTest {
         stub.close();
     }
 
-    // ---- one class, two interfaces ----
-
     @Test
     void oneObjectIsACatalogProviderAndAnActivityProvider() {
         CatalogProvider asCatalog = anilist;
@@ -62,8 +60,6 @@ class AniListProviderTest {
         assertThat(asActivity.categories()).containsExactlyInAnyOrder(MediaCategory.ANIME, MediaCategory.MANGA);
         assertThat(asCatalog.isAvailable()).isTrue();
     }
-
-    // ---- catalog ----
 
     @Test
     void searchNormalizesAnimeAndDropsAdultAndBrokenEntries() {
@@ -80,10 +76,10 @@ class AniListProviderTest {
         List<CatalogEntry> results = anilist.search(MediaCategory.ANIME, "bebop");
 
         assertThat(results.get(0).hints().malId()).isEqualTo(1);
-        assertThat(results.get(1).hints().malId()).isNull(); // idMal absent from the answer
+        assertThat(results.get(1).hints().malId()).isNull();
         assertThat(anilist.fetch(MediaCategory.ANIME, "154587")).get().extracting(entry -> entry.hints().malId())
                 .isEqualTo(52991);
-        assertThat(stub.requests).allSatisfy(request -> assertThat(request.body()).contains("idMal")); // asked for, not guessed
+        assertThat(stub.requests).allSatisfy(request -> assertThat(request.body()).contains("idMal"));
     }
 
     @Test
@@ -91,17 +87,17 @@ class AniListProviderTest {
         CatalogEntry onlyEnglish = anilist.search(MediaCategory.ANIME, "x").get(1);
 
         assertThat(onlyEnglish.title()).isEqualTo("Only English Title");
-        assertThat(onlyEnglish.year()).isEqualTo(2005); // startDate.year is null, seasonYear is used
-        assertThat(onlyEnglish.imageUrl()).isNull(); // missing cover
+        assertThat(onlyEnglish.year()).isEqualTo(2005);
+        assertThat(onlyEnglish.imageUrl()).isNull();
     }
 
     @Test
     void aCoverOutsideTheAllowedHostOrWithoutHttpsIsDropped() {
         List<CatalogEntry> results = anilist.search(MediaCategory.ANIME, "x");
 
-        assertThat(results.get(2).imageUrl()).isNull(); // evil.example
-        assertThat(results.get(3).imageUrl()).isNull(); // http, not https
-        assertThat(results.get(3).title()).isEqualTo("<script>alert(1)</script>"); // plain text, the UI escapes
+        assertThat(results.get(2).imageUrl()).isNull();
+        assertThat(results.get(3).imageUrl()).isNull();
+        assertThat(results.get(3).title()).isEqualTo("<script>alert(1)</script>");
     }
 
     @Test
@@ -138,14 +134,14 @@ class AniListProviderTest {
         assertThat(request.path("query").asString("")).doesNotContain("evil");
         assertThat(request.path("variables").path("search").asString("")).isEqualTo(nasty);
         assertThat(stub.requests.get(0).method()).isEqualTo("POST");
-        assertThat(stub.requests.get(0).path()).isEqualTo("/"); // fixed endpoint, nothing from the user in the URL
+        assertThat(stub.requests.get(0).path()).isEqualTo("/"); // endpoint fixo, nada do usuário na URL
     }
 
     @Test
     void theSameSearchIsServedFromTheCache() {
         anilist.search(MediaCategory.ANIME, "bebop");
         anilist.search(MediaCategory.ANIME, "bebop");
-        anilist.search(MediaCategory.MANGA, "bebop"); // another type is another request
+        anilist.search(MediaCategory.MANGA, "bebop");
 
         assertThat(stub.requests).hasSize(2);
     }
@@ -172,8 +168,6 @@ class AniListProviderTest {
         assertThat(stub.requests).isEmpty();
     }
 
-    // ---- activity: username ----
-
     @Test
     void usernameRulesAcceptTheUsualNamesAndRefuseTheRest() {
         assertThat(anilist.normalizeUsername("  Ana_L ")).isEqualTo("ana_l");
@@ -195,8 +189,6 @@ class AniListProviderTest {
         }
         assertThat(stub.requests).isEmpty();
     }
-
-    // ---- activity: existence ----
 
     @Test
     void anExistingUserIsFoundWithOneRequestAndTheNameInTheVariables() {
@@ -225,18 +217,14 @@ class AniListProviderTest {
         assertThat(anilist.checkAccountExists("ana_l")).isEqualTo(AccountCheck.UNAVAILABLE);
     }
 
-    // ---- activity: lists (BR-04, BR-10, BR-08) ----
-
     @Test
     void theListMapsEveryAcceptedStatusAndSkipsTheRest() {
         List<ActivityEntry> entries = anilist.fetchActivity("ana_l").entries();
 
-        // anime: current, completed (full date), partial date, impossible date, paused, repeating; manga: completed, current
         assertThat(entries).extracting(entry -> entry.work().externalId())
                 .containsExactlyInAnyOrder("154587", "139630", "100", "101", "200", "300", "30002", "30013");
-        // not in the list: planning 400, dropped 500, adult 666, only in a custom list 777, entry without id 0
 
-        assertThat(of(entries, "154587").work().hints().malId()).isEqualTo(52991); // the sync backfills idMal
+        assertThat(of(entries, "154587").work().hints().malId()).isEqualTo(52991);
         assertThat(of(entries, "139630").work().hints().malId()).isNull();
 
         assertThat(of(entries, "139630")).satisfies(entry -> {
@@ -247,14 +235,14 @@ class AniListProviderTest {
         });
         assertThat(of(entries, "154587").type()).isEqualTo(ActivityType.IN_PROGRESS);
         assertThat(of(entries, "154587").occurredAt()).isEqualTo(Instant.parse("2025-05-28T00:00:00Z"));
-        assertThat(of(entries, "200").type()).isEqualTo(ActivityType.IN_PROGRESS); // paused
-        assertThat(of(entries, "300").type()).isEqualTo(ActivityType.FINISHED); // repeating
+        assertThat(of(entries, "200").type()).isEqualTo(ActivityType.IN_PROGRESS);
+        assertThat(of(entries, "300").type()).isEqualTo(ActivityType.FINISHED);
         assertThat(of(entries, "30002").work().category()).isEqualTo(MediaCategory.MANGA);
     }
 
     @Test
     void adultEntriesNeverLeaveTheProvider() {
-        // BR-08, twice: the sync drops adult works for every platform and this provider does not even return them.
+        // BR-08 duas vezes: o sync descarta obra adulta em toda plataforma e este provider nem a devolve.
         List<ActivityEntry> entries = anilist.fetchActivity("ana_l").entries();
 
         assertThat(entries).noneMatch(entry -> entry.work().adult());
@@ -265,7 +253,7 @@ class AniListProviderTest {
         List<ActivityEntry> entries = anilist.fetchActivity("ana_l").entries();
 
         assertThat(of(entries, "100").occurredAt()).isEqualTo(Instant.ofEpochSecond(1700000000L));
-        assertThat(of(entries, "101").occurredAt()).isEqualTo(Instant.ofEpochSecond(1690000000L)); // 30 February
+        assertThat(of(entries, "101").occurredAt()).isEqualTo(Instant.ofEpochSecond(1690000000L));
     }
 
     @Test
@@ -274,7 +262,7 @@ class AniListProviderTest {
 
         List<Instant> times = entries.stream().map(ActivityEntry::occurredAt).toList();
         assertThat(times).isSortedAccordingTo(Comparator.reverseOrder());
-        assertThat(stub.requests).hasSize(2); // anime and manga, nothing else
+        assertThat(stub.requests).hasSize(2);
         assertThat(request(0).path("query").asString("")).contains("COMPLETED", "CURRENT", "PAUSED", "REPEATING")
                 .doesNotContain("PLANNING", "DROPPED");
         assertThat(variables(0).path("type").asString("")).isEqualTo("ANIME");
@@ -328,8 +316,6 @@ class AniListProviderTest {
         assertThat(unreachable.search(MediaCategory.ANIME, "x")).isEmpty();
         assertThatThrownBy(() -> unreachable.fetchActivity("ana_l")).isInstanceOf(LinkedAccountException.class);
     }
-
-    // ---- helpers ----
 
     private static ActivityEntry of(List<ActivityEntry> entries, String externalId) {
         return entries.stream().filter(entry -> entry.work().externalId().equals(externalId)).findFirst().orElseThrow();

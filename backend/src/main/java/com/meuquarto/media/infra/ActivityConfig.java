@@ -8,40 +8,27 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Spring wiring for the activity providers, kept outside the hierarchy on purpose: the provider classes
- * know nothing about Spring. Every {@link ActivityProvider} bean goes into the registry; a new platform
- * is just a new bean. A platform without a provider answers {@code PROVIDER_UNAVAILABLE} when linked.
- */
+/** Liga os provedores de atividade ao Spring, fora da hierarquia: as classes dela não conhecem o Spring. Plataforma nova é só um bean novo. */
 @Configuration
 class ActivityConfig {
 
-    /** Letterboxd reads a public RSS feed: no key, fixed origin. */
     @Bean
     ActivityProvider letterboxdProvider() {
         return new LetterboxdProvider();
     }
 
-    /** Goodreads reads public per-shelf RSS feeds: no key, fixed origin. */
     @Bean
     ActivityProvider goodreadsProvider() {
         return new GoodreadsProvider();
     }
 
-    /**
-     * Last.fm needs an API key, read only from the environment ({@code LASTFM_API_KEY}). Without it the
-     * provider reports itself unavailable and nothing is sent.
-     */
+    /** Last.fm: a chave vem só do ambiente (LASTFM_API_KEY); sem ela o provedor se declara indisponível e nada é enviado. */
     @Bean
     ActivityProvider lastFmProvider(@Value("${meuquarto.activity.lastfm.api-key:}") String apiKey) {
         return new LastFmProvider(apiKey, Clock.systemUTC());
     }
 
-    /**
-     * MyAnimeList needs the project's client id, read only from the environment ({@code MAL_CLIENT_ID}).
-     * Without it the provider reports itself unavailable and nothing is sent. Its entries are mapped to the
-     * AniList catalog, so it is built with the AniList bean (the first one, so a test can put its own first).
-     */
+    /** MyAnimeList: o client id vem só do ambiente (MAL_CLIENT_ID); usa o primeiro bean do AniList, para um teste poder pôr o seu antes. */
     @Bean
     ActivityProvider myAnimeListProvider(@Value("${meuquarto.activity.myanimelist.client-id:}") String clientId,
             ObjectProvider<AniListProvider> anilist) {

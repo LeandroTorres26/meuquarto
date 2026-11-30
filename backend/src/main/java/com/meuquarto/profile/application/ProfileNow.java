@@ -19,10 +19,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The owner's "Agora" settings (S10, FR-15, BR-06). The owner always comes from the session; an item that
- * is not in the owner's collection behaves exactly like one that does not exist.
- */
+/** "Agora" do dono (BR-06). Item fora da coleção do dono se comporta como inexistente. */
 @Service
 public class ProfileNow {
 
@@ -39,21 +36,16 @@ public class ProfileNow {
         this.blocks = blocks;
     }
 
-    /** One entry per category, in the order of {@link MediaCategory}, with what the profile shows now. */
     @Transactional(readOnly = true)
     public List<Entry> overview(long userId) {
         long profileId = profileIdOf(userId);
         return entriesOf(profileId, entries.findByProfileId(profileId));
     }
 
-    /**
-     * Sets the mode of one category: automatic, pinned to {@code collectionItemId} (required) or hidden.
-     * Returns the new state of that category.
-     */
     @Transactional
     public Entry change(long userId, MediaCategory category, NowMode mode, Long collectionItemId) {
         long profileId = profileIdOf(userId);
-        // Same lock as the collection and the highlights: hiding an item cannot interleave with pinning it.
+        // Mesmo lock da coleção e dos destaques: ocultar não pode se misturar com fixar.
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new NowException(Problem.NOT_IN_COLLECTION));
         CollectionItem item = collectionItemId == null ? null
                 : items.findByIdAndProfileId(collectionItemId, profileId)
@@ -84,9 +76,6 @@ public class ProfileNow {
                 .orElseThrow(() -> new NowException(Problem.NOT_IN_COLLECTION));
     }
 
-    /**
-     * The state of one category. {@code automaticAvailable} is false where no platform feeds it (Séries);
-     * {@code shown} is what the profile shows, or {@code null} when nothing is shown (hidden, or nothing synced yet).
-     */
+    /** automaticAvailable é false onde nenhuma plataforma alimenta (Séries); shown é null quando nada aparece. */
     public record Entry(MediaCategory category, NowMode mode, boolean automaticAvailable, NowItem shown) {}
 }

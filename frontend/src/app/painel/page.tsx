@@ -10,8 +10,6 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Seu perfil, painel do meuquarto" };
 
-// S6 (docs/design/telas/painel-perfil.html). The first paint is rendered on the server with the
-// visitor's session; every change runs from the browser (CSRF).
 async function Perfil() {
   const session = await getSession();
   if (!session) redirect("/entrar");

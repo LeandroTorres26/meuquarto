@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** BR-01: slug format, length and reserved words. */
+/** BR-01: formato, tamanho e palavras reservadas do slug. */
 class SlugTest {
 
     @Nested

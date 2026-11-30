@@ -47,7 +47,6 @@ const NETWORK: FieldError = {
   message: "Não foi possível falar com o servidor. Confira sua conexão e tente de novo.",
 };
 
-/** "Tente de novo em X minutos." from a Retry-After value in seconds. */
 export function waitMessage(retryAfterSeconds?: number): string {
   if (!retryAfterSeconds || retryAfterSeconds <= 0) {
     return "Muitas tentativas. Tente de novo em alguns minutos.";
@@ -56,7 +55,6 @@ export function waitMessage(retryAfterSeconds?: number): string {
   return `Muitas tentativas. Tente de novo em ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`;
 }
 
-/** Maps a backend `{error}` code (plus status and Retry-After) to the field and the pt-BR text. */
 export function messageFor(
   code: string | undefined,
   status?: number,
@@ -70,7 +68,6 @@ export function messageFor(
 
 export const networkError = (): FieldError => NETWORK;
 
-/** Slug availability reasons (GET /api/slugs/{slug}/availability) in pt-BR. */
 const SLUG_REASONS: Record<string, string> = {
   TOO_SHORT: "Use pelo menos 3 caracteres.",
   TOO_LONG: "Use no máximo 30 caracteres.",

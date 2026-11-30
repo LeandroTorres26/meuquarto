@@ -15,10 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Public, read-only view of a profile (S4, S17, S18). No session: the routes are open for GET only, and
- * nothing here depends on who asks. Every response is built from local data, never from a provider.
- */
+/** Leitura pública (só GET, sem sessão). Tudo vem de dados locais, nunca de um provedor. */
 @RestController
 @RequestMapping("/api/public/profiles")
 public class PublicProfileController {
@@ -63,13 +60,9 @@ public class PublicProfileController {
         }
     }
 
-    /** A linked platform (FR-12a): its id and the profile URL the server built from the fixed template. */
+    /** A URL é montada no servidor a partir de um modelo fixo. */
     public record PlatformLinkResponse(String platform, String url) {}
 
-    /**
-     * One "Agora" entry (FR-15): {@code source} is {@code MANUAL} for a pin, else the platform name;
-     * {@code at} is when it happened there (null for a pin).
-     */
     public record NowResponse(long ref, MediaCategory category, String title, String artist, Integer year,
             String imageUrl, String source, Instant at) {
 
@@ -79,7 +72,6 @@ public class PublicProfileController {
         }
     }
 
-    /** {@code total} counts the visible collection of the category; {@code mostRecent} marks the no-highlight fallback. */
     public record SectionResponse(MediaCategory category, long total, boolean mostRecent, List<ItemResponse> items) {
 
         static SectionResponse of(PublicProfile.Section section) {

@@ -7,13 +7,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * The timer of ADR 0007: every 15 minutes it asks {@link SyncService} to sync a bounded batch of due
- * accounts. All the rules (what is due, cooldown, backoff, isolation) live in the service and the domain;
- * this class only ticks, so tests call {@link #runBatch()} directly and never wait for the clock.
- * <p>
- * Single instance only: with two API instances both would tick. The atomic claim in the service keeps them
- * from syncing the same account twice, but a real lock (ShedLock) or a queue would be needed for scale.
- * Scheduling can be switched off with {@code meuquarto.sync.scheduler.enabled=false} (see {@code SyncSchedulingConfig}).
+ * Timer do sync (ADR 0007): a cada 15 min pede ao SyncService um lote de contas; as regras ficam no serviço e no domínio.
+ * Só uma instância: com duas, ambas rodariam; o claim atômico evita sincronizar a mesma conta duas vezes.
  */
 @Component
 public class SyncScheduler {

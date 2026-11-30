@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
-/** The single handler maps ErrorKind to HTTP; no Spring context needed to test it. */
+/** O handler único mapeia ErrorKind para HTTP; não precisa de contexto Spring. */
 class DomainErrorsTest {
 
     private final DomainErrors handler = new DomainErrors();

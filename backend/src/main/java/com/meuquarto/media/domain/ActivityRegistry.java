@@ -3,11 +3,7 @@ package com.meuquarto.media.domain;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Holds every activity provider and finds one by id by asking each of them, the same loop as the
- * PetShop: no {@code instanceof}, no {@code switch} on the provider class. Adding a platform is a new
- * class and a new bean; this one does not change.
- */
+/** Guarda os provedores e acha um perguntando a cada um (como no PetShop): sem instanceof nem switch. */
 public final class ActivityRegistry {
 
     private final List<ActivityProvider> providers;
@@ -25,7 +21,6 @@ public final class ActivityRegistry {
         return Optional.empty();
     }
 
-    /** What the sync iterates (#29): the same call on every provider. */
     public List<ActivityProvider> all() {
         return providers;
     }

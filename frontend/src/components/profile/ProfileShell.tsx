@@ -3,11 +3,7 @@ import type { OwnerSlug } from "@/components/SessionActions";
 import { ProfileFooter } from "./ProfileFooter";
 import { ProfileTopBar } from "./ProfileTopBar";
 
-/**
- * The whole public profile page: top bar, content and footer inside the owner's theme (`data-theme`), so
- * the bars follow it too. Without a profile (not found, API down) the page keeps the default theme.
- * `ownerSlug` lets the bars tell the owner from other signed-in viewers.
- */
+/** Barra, conteúdo e rodapé dentro do tema do dono (`data-theme`); sem perfil (não achado, API fora) vale o tema padrão. */
 export function ProfileShell({
   theme,
   ownerSlug,

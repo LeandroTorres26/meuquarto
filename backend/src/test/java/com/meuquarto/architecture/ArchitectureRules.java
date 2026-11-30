@@ -11,10 +11,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Module and layer rules from ADR 0001 and ADR 0014, built for a root package so the same rules
- * can be checked against the real code and against fixtures that break them on purpose.
- */
+/** Regras de módulo e de camada (ADR 0001 e 0014), montadas para um pacote raiz: valem para o código real e para o fixture. */
 final class ArchitectureRules {
 
     static final List<String> MODULES = List.of("identity", "profile", "media");

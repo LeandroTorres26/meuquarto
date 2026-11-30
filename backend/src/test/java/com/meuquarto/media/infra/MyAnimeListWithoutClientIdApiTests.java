@@ -22,11 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * The real wiring with no {@code MAL_CLIENT_ID}: the provider exists in the registry (the one the application
- * builds) but says it is unavailable, linking answers so and stores nothing, and the providers list tells the
- * panel to show "Em breve".
- */
+/** A ligação real sem MAL_CLIENT_ID: o provider existe, mas se diz indisponível. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

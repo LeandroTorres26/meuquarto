@@ -37,8 +37,7 @@ import { RoomPanel } from "./RoomPanel";
 import { usePointerGestures, type PanMode } from "./usePointerGestures";
 import { CameraController } from "./CameraController";
 
-// S5. The scene is a RoomObject[]: this component iterates it and calls the same methods on every
-// object (boxes, anchor, onSelect). It never checks which kind of object it holds.
+// A cena é um RoomObject[]: itera e chama os mesmos métodos em todo objeto, sem checar o tipo.
 
 const PANEL_KEY = "mq-quarto-painel";
 const HINT_KEY = "mq-quarto-dica";
@@ -50,7 +49,6 @@ function subscribeMedia(query: string) {
     return () => media.removeEventListener("change", onChange);
   };
 }
-/** A CSS media query, live. */
 function useMedia(query: string): boolean {
   const subscribe = useMemo(() => subscribeMedia(query), [query]);
   return useSyncExternalStore(
@@ -64,7 +62,6 @@ function subscribeResize(onChange: () => void) {
   window.addEventListener("resize", onChange);
   return () => window.removeEventListener("resize", onChange);
 }
-/** The window size as "WxH" (a primitive, so React can compare snapshots). */
 function useViewport(): { w: number; h: number; key: string } {
   const key = useSyncExternalStore(
     subscribeResize,
@@ -86,7 +83,7 @@ function store(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // private mode or blocked storage: the choice just is not remembered
+    // modo privado ou storage bloqueado: a escolha só não é lembrada
   }
 }
 
@@ -105,7 +102,7 @@ function ShareRoom({ slug }: { slug: string }) {
       await navigator.clipboard.writeText(url);
       setState("copied");
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return; // the visitor closed the sheet
+      if (error instanceof DOMException && error.name === "AbortError") return; // o visitante fechou a folha
       setState("failed");
     }
     timer.current = setTimeout(() => setState("idle"), 2500);
@@ -135,9 +132,8 @@ type Props = {
   slug: string;
   ownerName: string;
   sections: RoomSection[];
-  /** Server-rendered, session-aware call to action for the panel (RoomInvite). */
   invite: ReactNode;
-  /** The owner's theme: the room is part of their profile, so it never takes the visitor's. */
+  /** Tema do dono: o quarto é parte do perfil dele, nunca usa o do visitante. */
   theme: string;
 };
 
@@ -152,8 +148,8 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
   }, [camera, pins]);
   useEffect(() => () => camera.dispose(), [camera]);
 
-  // The page under the room never scrolls (site.css `html.room-open`). A layout effect, so the lock goes
-  // away as soon as the room is left: Next.js keeps visited pages hidden in the document (Activity).
+  // A página sob o quarto nunca rola (site.css html.room-open). Layout effect: o Next.js mantém
+  // páginas visitadas ocultas (Activity), então o bloqueio sai assim que o quarto é deixado.
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.add("room-open");
@@ -164,7 +160,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
   const viewport = useViewport();
   const side = isSideLayout(viewport.w, viewport.h, touch);
 
-  // ----- selection -----
   const itemRaw = useItemParam();
   const groupOfItem = useCallback(
     (raw: string | null) => {
@@ -185,7 +180,7 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
   const [hint, setHint] = useState<"on" | "gone" | "off">(() =>
     window.matchMedia("(hover: none)").matches && readStored(HINT_KEY) !== "1" ? "on" : "off",
   );
-  // An open item selects its object (a shared link, Back, Forward), so the panel and the glow agree.
+  // item aberto seleciona o objeto dele (link, Voltar, Avançar), para painel e brilho concordarem
   const activeId = groupOfItem(itemRaw) ?? sel;
 
   const roomRef = useRef<HTMLDivElement>(null);
@@ -198,7 +193,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
   const focusAfter = useRef<"expand" | "collapse" | null>(null);
   const [frameRequest, setFrameRequest] = useState<{ id: string; n: number } | null>(null);
 
-  // ----- layout: the room never sits under the panel -----
   const live = useRef({ collapsed, side, touch });
   useLayoutEffect(() => {
     live.current = { collapsed, side, touch };
@@ -227,12 +221,11 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
 
   const lastViewport = useRef<string | null>(null);
   useLayoutEffect(() => {
-    // a resize jumps; a panel change (side, folded, touch) eases
+    // resize pula; mudança de painel (lado, dobrado, toque) suaviza
     relayoutRef.current(lastViewport.current !== viewport.key);
     lastViewport.current = viewport.key;
   }, [viewport.key, side, collapsed, touch]);
 
-  // The panel changes height with the selection or an item: the room eases into the new free area.
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
@@ -241,7 +234,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
     return () => observer.disconnect();
   }, []);
 
-  // Touch: pan and zoom so the selected object sits in the visible area above the sheet.
   useEffect(() => {
     if (!frameRequest) return;
     const id = requestAnimationFrame(() => {
@@ -256,7 +248,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
     return () => cancelAnimationFrame(id);
   }, [frameRequest, byId, camera]);
 
-  // ----- actions -----
   const dropOpenItem = () => {
     if (readItemParam() !== null) dropItem();
   };
@@ -291,7 +282,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
     camera.moveTo({ zoom: 1, px: 0, py: 0 });
   }
 
-  /** What an object is allowed to do to the scene when clicked (RoomObject.onSelect). */
   const actions: SceneActions = { select, reveal: setRevealed };
   function pick(id: string | null) {
     if (id === null) clearSelection();
@@ -306,7 +296,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
     onPanMode: setPanMode,
   });
 
-  // Esc closes the open item; on touch it also clears the selection.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
@@ -320,7 +309,7 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  // First touch visit: every label for about 2s with the hint, then they fade and never return.
+  // primeira visita no toque: todos os rótulos por uns 2s com a dica, depois somem
   useEffect(() => {
     if (hint !== "on") return;
     const fade = setTimeout(() => {
@@ -334,7 +323,6 @@ export default function RoomScene({ slug, ownerName, sections, invite, theme }: 
     };
   }, [hint === "on"]); // eslint-disable-line react-hooks/exhaustive-deps -- only the on/off edge matters
 
-  // ----- what is lit -----
   const lit = new Set<string>();
   for (const id of [activeId, hover, focus]) if (id) lit.add(id);
   const labelsShown = new Set(hint === "on" ? selectable.map((o) => o.id) : lit);

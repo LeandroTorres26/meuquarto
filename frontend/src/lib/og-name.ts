@@ -1,8 +1,4 @@
-/**
- * Font size (px) for the heading on the share image: the big condensed face fits about 14
- * characters on a line at the top size, so longer text steps down. The image clamps whatever is
- * left after the last step to two lines.
- */
+/** Tamanho da fonte do título da imagem: cabem cerca de 14 caracteres no tamanho máximo, textos longos descem de degrau. */
 export function nameFontSize(name: string): number {
   const length = [...name.trim()].length;
   if (length <= 14) return 176;

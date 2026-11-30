@@ -8,7 +8,6 @@ import {
 } from "@/lib/profile-view";
 import { HighlightCard } from "./HighlightCard";
 
-/** One category of the profile: heading with the collection count, its highlights, "Ver todos" when there is more. */
 export function CategoryShelf({ slug, section }: { slug: string; section: PublicSection }) {
   const meta = CATEGORY_META[section.category];
   const headingId = `cat-${meta.tag}-h`;

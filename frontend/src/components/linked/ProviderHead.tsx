@@ -2,7 +2,6 @@ import { PlatformMark } from "@/components/PlatformMark";
 import { ProviderTags } from "@/components/linked/ProviderTags";
 import type { ProviderInfo } from "@/lib/linked-accounts";
 
-/** First row of every S9 card (ADR 0023): the platform's mark and name, and the category stickers it feeds. */
 export function ProviderHead({
   provider,
   headingId,

@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Signed-in users only (anyRequest is authenticated): catalog search for adding items (FR-08). */
+/** Só usuários logados: busca no catálogo para adicionar itens (FR-08). */
 @RestController
 @RequestMapping("/api/catalog")
 public class CatalogController {

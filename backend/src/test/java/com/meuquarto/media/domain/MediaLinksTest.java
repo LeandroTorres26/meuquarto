@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** FR-10a: every link is the work's own page on a fixed host, built from a stored id, in a fixed order. */
+/** Cada link aponta para a página da própria obra, em host fixo, montado a partir do id guardado. */
 class MediaLinksTest {
 
     private static MediaKey key(MediaCategory category, String provider, String id) {
@@ -23,8 +23,6 @@ class MediaLinksTest {
     private static ItemLink link(LinkPlatform platform, String url) {
         return new ItemLink(platform, url);
     }
-
-    // --- one test per platform ---
 
     @Test
     void aFilmLinksLetterboxdThroughItsTmdbIdAndThenTmdb() {
@@ -94,7 +92,6 @@ class MediaLinksTest {
         assertThat(links(album, LinkHints.ofAlbum("Artist", null), "LASTFM")).isEmpty();
         assertThat(links(album, LinkHints.ofAlbum(null, "Album"), "LASTFM")).isEmpty();
         assertThat(links(album, LinkHints.NONE, "LASTFM")).isEmpty();
-        // names are not enough: the album did not come from Last.fm
         assertThat(links(album, LinkHints.ofAlbum("Artist", "Album"), "MANUAL")).isEmpty();
         assertThat(links(album, LinkHints.ofAlbum("Artist", "Album"))).isEmpty();
     }
@@ -112,8 +109,6 @@ class MediaLinksTest {
                 link(LinkPlatform.LASTFM, "https://www.last.fm/music/Novos+Baianos/Acabou+Chorare"),
                 link(LinkPlatform.DEEZER, "https://www.deezer.com/album/1"));
     }
-
-    // --- order: the platform the item came from first ---
 
     @Test
     void theActivityPlatformComesFirstAndTheRestKeepTheCategoryOrder() {
@@ -134,7 +129,6 @@ class MediaLinksTest {
         MediaKey film = key(MediaCategory.MOVIE, "TMDB", "976893");
         assertThat(links(film, LinkHints.NONE, "LETTERBOXD")).extracting(ItemLink::platform)
                 .containsExactly(LinkPlatform.LETTERBOXD, LinkPlatform.TMDB);
-        // Goodreads and anything unknown do not lead or add a link to a film
         assertThat(links(film, LinkHints.NONE, "GOODREADS", "nonsense", "")).extracting(ItemLink::platform)
                 .containsExactly(LinkPlatform.LETTERBOXD, LinkPlatform.TMDB);
     }
@@ -144,8 +138,6 @@ class MediaLinksTest {
         assertThat(links(key(MediaCategory.MOVIE, "TMDB", "1"), LinkHints.NONE, "LETTERBOXD", "LETTERBOXD", "TMDB"))
                 .extracting(ItemLink::platform).containsExactly(LinkPlatform.LETTERBOXD, LinkPlatform.TMDB);
     }
-
-    // --- a link exists only for a platform whose id we hold ---
 
     @Test
     void aWorkKeyedByAnotherCatalogGetsNoLinkOnAPlatformThatIsNotItsCatalog() {
@@ -161,8 +153,6 @@ class MediaLinksTest {
         assertThat(MediaLinks.forWork(key(MediaCategory.MOVIE, "TMDB", "1"), null, null))
                 .extracting(ItemLink::platform).containsExactly(LinkPlatform.LETTERBOXD, LinkPlatform.TMDB);
     }
-
-    // --- hostile ids and names ---
 
     static Stream<String> hostileIds() {
         return Stream.of("../../evil", "..", "1/../2", "1?x=y", "1#frag", "me@evil.example", "1\r\nHost: evil", "1\n",
@@ -199,7 +189,6 @@ class MediaLinksTest {
         for (ItemLink link : links(album, LinkHints.ofAlbum(name, name), "LASTFM")) {
             String rest = link.url().substring("https://www.last.fm/music/".length());
             assertThat(link.url()).startsWith("https://www.last.fm/music/");
-            // exactly two path segments, and nothing outside the unreserved set or a percent escape
             assertThat(rest.split("/", -1)).hasSize(2).doesNotContain(".", "..");
             assertThat(rest).matches("[A-Za-z0-9.*_+%/-]+");
         }

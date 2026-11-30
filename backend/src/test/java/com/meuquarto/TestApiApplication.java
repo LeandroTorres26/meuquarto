@@ -3,7 +3,7 @@ package com.meuquarto;
 import com.meuquarto.support.TestcontainersConfiguration;
 import org.springframework.boot.SpringApplication;
 
-/** Runs the API locally against a throwaway PostgreSQL: {@code ./mvnw spring-boot:test-run}. */
+/** Roda a API local contra um PostgreSQL descartável: ./mvnw spring-boot:test-run. */
 public class TestApiApplication {
 
     public static void main(String[] args) {

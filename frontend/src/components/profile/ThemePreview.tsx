@@ -1,8 +1,7 @@
 import { itemClasses, itemStyle, type PublicItem } from "@/lib/profile-view";
 import { ItemCover } from "./ItemCover";
 
-// Sample works with the placeholder covers the design system ships (public/covers). They are our own
-// art, never the owner's data, and exist only so the colors of a theme can be judged on real cards.
+// Obras de exemplo com as capas de placeholder do design system: arte nossa, nunca dado do dono.
 const SAMPLES: { item: PublicItem; cover: string }[] = [
   {
     item: {
@@ -42,11 +41,7 @@ const SAMPLES: { item: PublicItem; cover: string }[] = [
   },
 ];
 
-/**
- * A small profile drawn inside a `data-theme` wrapper, so the owner sees a theme before saving it
- * (design system: a theme can be applied to any wrapper). The name and the address are the owner's own
- * fields as typed; the cards are samples.
- */
+/** Mini perfil dentro de um wrapper `data-theme`, para o dono ver o tema antes de salvar. */
 export function ThemePreview({
   theme,
   name,

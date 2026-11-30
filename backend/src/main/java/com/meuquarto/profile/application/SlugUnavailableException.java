@@ -3,7 +3,7 @@ package com.meuquarto.profile.application;
 import com.meuquarto.shared.domain.DomainException;
 import com.meuquarto.shared.domain.ErrorKind;
 
-/** The slug asked for at sign-up cannot be used; the code is {@code SLUG_<reason>}. */
+/** Subclasse de DomainException: slug do cadastro indisponível; o código é SLUG_<motivo>. */
 public final class SlugUnavailableException extends DomainException {
 
     private final SlugAvailability.Reason reason;

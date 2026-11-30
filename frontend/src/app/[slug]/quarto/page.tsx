@@ -6,10 +6,8 @@ import { RoomLoader } from "@/features/room/RoomLoader";
 import type { RoomSection } from "@/features/room/objects/buildRoom";
 import { getPublicProfile, siteUrl } from "@/lib/public-profile";
 
-// S5 (docs/design/telas/quarto.html): the read-only room built from the profile highlights. Same
-// data source as S4 (the public read API, never a provider), so the room costs the profile nothing.
-// `quarto` is a static segment: it wins over the dynamic [categoria] of S18, and the backend keeps
-// it in the reserved slug list. The scene itself is a client-only chunk (RoomLoader).
+// `quarto` é segmento estático: vence o [categoria] dinâmico (o backend o reserva).
+// A cena é um chunk só de cliente (RoomLoader).
 
 type Props = PageProps<"/[slug]/quarto">;
 
@@ -34,7 +32,7 @@ export async function generateMetadata(
       title,
       description,
       url: `/${encodeURIComponent(profile.slug)}/quarto`,
-      // A page that sets its own openGraph drops the share image of the segment above; take it back.
+      // Uma página com openGraph próprio perde a imagem do segmento acima; recoloca.
       images: (await parent).openGraph?.images,
     },
   };
@@ -55,7 +53,6 @@ async function Room({ params }: { params: Props["params"] }) {
     );
   }
   const { profile } = result;
-  // Only what the scene draws and lists: no notes, no totals.
   const sections: RoomSection[] = profile.categories.map((section) => ({
     category: section.category,
     items: section.items.map((item) => ({

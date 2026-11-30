@@ -10,7 +10,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** Highlight rules (BR-07, FR-09a, FR-11) with no Spring context and no database; the limit is BR02HighlightLimitTest. */
+/** Regras dos destaques (BR-07), sem Spring e sem banco; o limite está no BR02HighlightLimitTest. */
 class HighlightListTest {
 
     private static final Instant NOW = Instant.parse("2026-10-01T10:00:00Z");
@@ -31,7 +31,6 @@ class HighlightListTest {
         return HighlightList.forProfile(PROFILE, MediaCategory.MOVIE);
     }
 
-    /** Gives the new highlights the ids the database would give (500 + the item id). */
     private static void assignIds(HighlightList list) {
         for (Highlight highlight : list.highlights()) {
             if (highlight.id() == null) {

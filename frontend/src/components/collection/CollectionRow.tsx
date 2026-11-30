@@ -15,23 +15,18 @@ import { byline, CATEGORY_META, safeImageUrl } from "@/lib/profile-view";
 
 type Props = {
   item: CollectionItem;
-  /** Favorites mixes media, so the category goes in the caption. */
   showCategory: boolean;
-  /** The highlight of this item in the open list, if it is highlighted there. */
   highlightId: number | null;
-  /** "Destacar" is disabled while the open list is full. */
   listFull: boolean;
   busy: boolean;
   onHighlight: (item: CollectionItem) => void;
   onUnhighlight: (item: CollectionItem, highlightId: number) => void;
-  /** Saves the note; resolves to an error message or null. */
   onSaveNote: (item: CollectionItem, note: string) => Promise<string | null>;
   onHide: (item: CollectionItem) => void;
   onShow: (item: CollectionItem) => void;
   onRemove: (item: CollectionItem) => void;
 };
 
-/** One work of the collection (S7): cover, title, origin, note, "Destacar" and the more-actions menu. */
 export function CollectionRow({
   item,
   showCategory,
@@ -53,7 +48,7 @@ export function CollectionRow({
   const synced = isSynced(item);
   const labels = sourceLabels(item.sources);
 
-  // The note is a draft until the field loses focus (or Enter); then it is saved if it changed.
+  // A nota é rascunho até o campo perder o foco (ou Enter); então salva se mudou.
   const stored = item.note ?? "";
   const [draft, setDraft] = useState(stored);
   const [lastStored, setLastStored] = useState(stored);
@@ -84,11 +79,10 @@ export function CollectionRow({
     );
   }
 
-  // More-actions menu: opens on the button, Esc and outside clicks close it, arrows move between items.
   const [menuOpen, setMenuOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-  // A page that is left stays in the document, hidden (Next.js Activity): it comes back with the menu closed.
+  // Página que sai fica escondida no documento (Activity): volta com o menu fechado.
   useLayoutEffect(() => () => setMenuOpen(false), []);
 
   useEffect(() => {

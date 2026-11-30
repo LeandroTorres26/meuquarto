@@ -2,12 +2,7 @@ import { OwnerPlatformsInvite } from "@/components/SessionSlots";
 import { PlatformMark } from "@/components/PlatformMark";
 import { shownPlatformLinks, type PublicPlatformLink } from "@/lib/platforms";
 
-/**
- * The owner's profiles on other platforms (FR-12a, ADR 0023), after the two actions of the header. The
- * URLs come from the API, built on the server from the username and a fixed template per platform; the
- * links are the same for every viewer and open in a new tab. With none linked, the owner (only) is
- * invited to link some; visitors and other users see nothing.
- */
+/** As URLs vêm da API (montadas no servidor com o usuário e um modelo fixo por plataforma). Sem vínculos, só o dono vê o convite. */
 export function PlatformLinks({
   ownerSlug,
   displayName,

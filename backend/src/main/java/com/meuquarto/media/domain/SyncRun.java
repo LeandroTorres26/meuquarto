@@ -10,7 +10,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** One sync attempt of a linked account, kept for observability (ADR 0007). The error is a code, never provider text. */
 @Entity
 @Table(name = "sync_runs")
 public class SyncRun {
@@ -39,7 +38,7 @@ public class SyncRun {
     private String error;
 
     protected SyncRun() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     public SyncRun(long linkedAccountId, Instant startedAt, Instant finishedAt, SyncOutcome outcome) {

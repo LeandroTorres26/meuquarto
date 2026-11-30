@@ -42,12 +42,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * The sync engine against a real PostgreSQL (#29): manual sync with its BR-03 cooldown, idempotency,
- * hidden items, adult works, failures with backoff, the scheduler's batch and unlinking (FR-16). The
- * platform is a fake provider returning fixed snapshots; nothing touches the network or the real clock
- * of the scheduler (its method is called directly).
- */
+/** O motor de sync com PostgreSQL real, com um provider falso de snapshots fixos. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, SyncApiTests.FakeProviders.class})
@@ -60,7 +55,7 @@ class SyncApiTests {
     static class FakeProviders {
 
         @Bean
-        @Order(Ordered.HIGHEST_PRECEDENCE) // ahead of the production Letterboxd bean, which shares the id
+        @Order(Ordered.HIGHEST_PRECEDENCE) // vem antes do bean real do Letterboxd, que usa o mesmo id
         ActivityProvider fakeActivityProvider() {
             return new FakeActivityProvider();
         }
@@ -101,8 +96,6 @@ class SyncApiTests {
         jdbc.update("delete from users");
         jdbc.update("delete from spring_session");
     }
-
-    // --- sync results ---
 
     @Test
     void theFirstSyncAddsVisibleItemsWithTheirSourceAndRecordsTheRun() throws Exception {
@@ -232,8 +225,6 @@ class SyncApiTests {
         assertThat(count("collection_items")).isZero();
     }
 
-    // --- failures and backoff ---
-
     @Test
     void aProviderFailureIsRecordedWithBackoffAndLeavesTheCollectionAlone() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
@@ -248,7 +239,7 @@ class SyncApiTests {
                 .andExpect(jsonPath("$.itemsCount").value(0))
                 .andExpect(jsonPath("$.error").value("PROVIDER_UNAVAILABLE"));
 
-        assertThat(count("collection_items")).isEqualTo(1); // the earlier item is untouched
+        assertThat(count("collection_items")).isEqualTo(1);
         assertThat(jdbc.queryForObject("select status || ':' || error from sync_runs order by id desc limit 1",
                 String.class)).isEqualTo("FAILED:PROVIDER_UNAVAILABLE");
         Map<String, Object> row = jdbc.queryForMap(
@@ -294,8 +285,6 @@ class SyncApiTests {
         assertThat(row.get("next_attempt_at")).isNull();
     }
 
-    // --- BR-03 cooldown on the manual sync ---
-
     @Test
     void br03_aSecondManualSyncInsideFifteenMinutesAnswers429WithRetryAfter() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
@@ -309,7 +298,7 @@ class SyncApiTests {
                 .andReturn().getResponse().getHeader("Retry-After");
 
         assertThat(Long.parseLong(retryAfter)).isBetween(1L, 900L);
-        assertThat(fake.fetched).hasSize(fetches); // refused before any outbound request
+        assertThat(fake.fetched).hasSize(fetches);
         assertThat(count("sync_runs")).isEqualTo(1);
     }
 
@@ -354,8 +343,6 @@ class SyncApiTests {
         assertThat(next).isAfter(Instant.now().plusSeconds(13 * 60)).isBefore(Instant.now().plusSeconds(16 * 60));
     }
 
-    // --- scheduler ---
-
     @Test
     void theSchedulerPicksOnlyTheAccountsThatAreDue() throws Exception {
         long neverSynced = accountOf("a@example.com", "ana", "never");
@@ -378,7 +365,7 @@ class SyncApiTests {
         assertThat(count("sync_runs")).isEqualTo(2);
 
         fake.fetched.clear();
-        scheduler.runBatch(); // everything just ran or is not due: nothing happens
+        scheduler.runBatch();
         assertThat(fake.fetched).isEmpty();
     }
 
@@ -443,8 +430,6 @@ class SyncApiTests {
         assertThat(count("collection_items")).isEqualTo(1);
     }
 
-    // --- authorization ---
-
     @Test
     void anonymousCallsAreRefused() throws Exception {
         mvc.perform(post("/api/linked-accounts/1/sync").with(RealCsrf.token(mvc))).andExpect(status().isUnauthorized());
@@ -475,8 +460,6 @@ class SyncApiTests {
         assertThat(jdbc.queryForObject("select last_sync_started_at from linked_accounts", Instant.class)).isNull();
     }
 
-    // --- FR-16 after a sync ---
-
     @Test
     void unlinkingAfterASyncRemovesTheSyncedOnlyItemsAndKeepsTheNotedOnesAsManual() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
@@ -496,8 +479,6 @@ class SyncApiTests {
         assertThat(count("sync_runs")).isZero();
     }
 
-    // --- helpers ---
-
     private Cookie signUp(String email, String slug) throws Exception {
         return mvc.perform(post("/api/auth/signup").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\",\"slug\":\"%s\"}".formatted(email, PASSWORD, slug)))
@@ -512,7 +493,6 @@ class SyncApiTests {
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 
-    /** A user with a Letterboxd account, inserted directly: the scheduler tests need many of them. */
     private long accountOf(String email, String slug, String username) throws Exception {
         signUp(email, slug);
         jdbc.update("insert into linked_accounts (profile_id, provider, username) values (?, 'LETTERBOXD', ?)",
@@ -524,7 +504,6 @@ class SyncApiTests {
         return mvc.perform(post("/api/linked-accounts/" + accountId + "/sync").cookie(session).with(RealCsrf.token(mvc)));
     }
 
-    /** Pretends the last sync began long ago, so the next manual click is not held by BR-03. */
     private void endCooldown() {
         jdbc.update("update linked_accounts set last_sync_started_at = now() - interval '1 hour'");
     }

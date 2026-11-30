@@ -4,7 +4,7 @@ spring:
   threads:
     virtual:
       enabled: true
-  # Connection comes from the environment (compose sets these); tests use Testcontainers instead.
+  # A conexão vem das variáveis de ambiente; os testes usam Testcontainers.
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/meuquarto}
     username: ${DB_USER:meuquarto}
@@ -12,10 +12,10 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate # schema changes only through Flyway
+      ddl-auto: validate # quem muda as tabelas é o Flyway
   flyway:
     locations: classpath:db/migration
-  # Sessions in PostgreSQL (ADR 0012); tables come from Flyway (V4), never auto-created.
+  # Sessões no PostgreSQL; as tabelas vêm da migration V4.
   session:
     timeout: 30d
     jdbc:
@@ -30,12 +30,8 @@ server:
     include-binding-errors: never
     include-exception: false
 
-# Only the health endpoint is exposed, at /api/health, without details.
+# Só o /api/health fica exposto, sem detalhes.
 management:
-  health:
-    # An unreachable mail server must not turn the API health (and the compose healthcheck) red.
-    mail:
-      enabled: false
   endpoints:
     web:
       base-path: /api
@@ -50,25 +46,23 @@ meuquarto:
 
   catalog:
     tmdb:
-      # TMDB API Read Access Token (v4, sent as a Bearer header). Empty = TMDB reports itself unavailable.
+      # Vazio: a busca de filmes e séries fica indisponível.
       token: ${TMDB_API_KEY:}
     igdb:
-      # Twitch app (dev.twitch.tv/console) used for IGDB's client-credentials token. Empty = IGDB unavailable.
+      # App da Twitch usado pelo IGDB. Vazio: a busca de jogos fica indisponível.
       client-id: ${TWITCH_CLIENT_ID:}
       client-secret: ${TWITCH_CLIENT_SECRET:}
 
   activity:
     lastfm:
-      # Last.fm API key (travels in the query string by Last.fm's design, so it is never logged).
-      # Empty = Last.fm reports itself unavailable and linking says so.
+      # Vai na URL (exigência do Last.fm), por isso as URLs nunca são logadas.
       api-key: ${LASTFM_API_KEY:}
     myanimelist:
-      # MyAnimeList API client ID (sent in the X-MAL-CLIENT-ID header, never logged). Create it at
-      # myanimelist.net/apiconfig. Empty = MyAnimeList reports itself unavailable and the panel says "Em breve".
+      # Vazio: o MyAnimeList aparece como "Em breve".
       client-id: ${MAL_CLIENT_ID:}
 
   sync:
-    # Scheduled sync (ADR 0007): a batch of due accounts every interval. Off in tests.
+    # Sincronização agendada: a cada intervalo, um lote de contas atrasadas. Desligada nos testes.
     batch-size: 20
     scheduler:
       enabled: true

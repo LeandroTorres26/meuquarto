@@ -4,10 +4,7 @@ import { useEffect, useRef } from "react";
 import { AlertBox } from "@/components/AlertBox";
 import { useCloseWhenHidden } from "@/components/useCloseWhenHidden";
 
-/**
- * Confirmation before unlinking (FR-16). Native <dialog>: Esc, focus trap and an inert page come from
- * showModal(). Cancel is the default focus, so Enter never unlinks by accident.
- */
+/** Cancelar é o foco padrão, para o Enter nunca desvincular por engano. */
 export function UnlinkDialog({
   open,
   providerName,
@@ -19,7 +16,6 @@ export function UnlinkDialog({
 }: {
   open: boolean;
   providerName: string;
-  /** False for a link-only platform: only the link leaves the profile, the collection is untouched. */
   syncs: boolean;
   sending: boolean;
   error: string | null;

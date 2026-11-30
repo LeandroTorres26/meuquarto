@@ -4,23 +4,15 @@ import { CategoryTag } from "./CategoryTag";
 
 type Props = {
   item: Pick<PublicItem, "ref" | "category" | "title" | "imageUrl" | "note">;
-  /** Alt text of the cover. Empty in grids, where the link already carries the title. */
   alt?: string;
-  /** Eager loading for covers that are above the fold. */
   eager?: boolean;
-  /** Show the category sticker (Favoritos de tudo mixes media; the dialog shows it too). */
   showTag?: boolean;
-  /** Show the owner's note as a handwritten slip (cards only: the dialog prints it on paper). */
   showSlip?: boolean;
-  /** Same-origin cover from our own code (the landing page art). Never user or provider data. */
+  /** Capa de mesma origem do nosso código (arte da landing); nunca dado do usuário ou de provedor. */
   localSrc?: string;
 };
 
-/**
- * The `mq-item__cover` figure of a HighlightCard: the physical object of the medium (spine, record,
- * console band), the cover or the "no cover" slot, sticker, the ribbon of the book variant and slip. The CSS fixes the
- * ratio of each medium, so the slot never moves when the image arrives. Only https covers render.
- */
+/** O CSS fixa a proporção de cada mídia, então o espaço não se mexe quando a imagem chega. Só capas https renderizam. */
 export function ItemCover({
   item,
   alt = "",

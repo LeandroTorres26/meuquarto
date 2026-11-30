@@ -2,7 +2,6 @@ import Link from "next/link";
 import { listingHref, type ListingState } from "@/lib/category-listing";
 import type { Category } from "@/lib/profile-view";
 
-/** Previous / next page links of the listing (S18). Plain links, so every page has its own address. */
 export function ListingPager({
   slug,
   category,

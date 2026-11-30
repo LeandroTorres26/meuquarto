@@ -32,12 +32,7 @@ const MODES: { mode: NowMode; label: string }[] = [
   { mode: "HIDDEN", label: "Esconder" },
 ];
 
-/**
- * S10: per category, what the profile shows in "Agora" and how it is chosen (automatic, pinned by
- * hand, hidden). The server renders the first paint; each change is one PUT from the browser (CSRF)
- * and the answer replaces that category's entry. "Escolher" opens the owner's own collection of the
- * category to pick from: the API refuses anything that is not in it.
- */
+/** O "Escolher" abre a coleção do próprio dono; a API recusa o que não estiver nela. */
 export function AgoraScreen({ initial }: { initial: NowEntry[] | null }) {
   const [entries, setEntries] = useState<NowEntry[] | null>(initial);
   const [busy, setBusy] = useState<Category | null>(null);
@@ -172,8 +167,7 @@ export function AgoraScreen({ initial }: { initial: NowEntry[] | null }) {
                         name={`agora-${entry.category}`}
                         checked={mode === "PINNED" && open ? true : !open && entry.mode === mode}
                         disabled={mode === "AUTOMATIC" && !entry.automaticAvailable}
-                        // "Escolher" opens the picker on click (also when it is already the checked
-                        // mode); the other two change the mode right away.
+                        // "Escolher" abre o seletor ao clicar (mesmo já marcado); os outros dois trocam o modo na hora.
                         onChange={() => {
                           if (mode !== "PINNED") choose(entry, mode);
                         }}

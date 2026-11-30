@@ -1,6 +1,6 @@
-# Local development stack. Run from the repo root:
+# Ambiente local. Rode da raiz do repositório:
 #   docker compose -f infra/docker-compose.yml --env-file .env up --build
-# Ports bind to 127.0.0.1 only: nothing is reachable from other machines.
+# As portas ficam só em 127.0.0.1: outras máquinas não acessam.
 name: meuquarto
 
 services:

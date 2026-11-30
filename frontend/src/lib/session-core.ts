@@ -1,10 +1,5 @@
-// Shared by the server components and proxy.ts: asks the backend who the cookie belongs to.
-
 export type Session = { email: string; slug: string | null };
 
-/**
- * Returns the signed-in user, or null when the cookie is missing, expired or the API is down.
- */
 export async function fetchSession(apiUrl: string, cookie: string | null): Promise<Session | null> {
   if (!cookie) return null;
   try {

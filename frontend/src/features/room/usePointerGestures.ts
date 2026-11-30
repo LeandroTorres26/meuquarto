@@ -19,32 +19,22 @@ export type PanMode = "ready" | "panning" | null;
 type Options = {
   camera: CameraController;
   touch: boolean;
-  /** The mouse moved over an object (id) or over nothing (null). */
   onHover: (id: string | null) => void;
-  /** A tap or click ended on an object (id) or on empty space (null). */
   onPick: (id: string | null) => void;
   onPanMode: (mode: PanMode) => void;
 };
 
 type Pointer = { x: number; y: number };
 
-/** The id of the selectable object under a screen point: a lit box (`data-g`) or a visible label (`data-k`). */
 function objectAt(x: number, y: number): string | null {
   const el = document.elementFromPoint(x, y);
   const hit = el?.closest<HTMLElement>('.bx[data-g]:not([data-g=""]), .room-pin');
   return hit ? (hit.dataset.g ?? hit.dataset.k ?? null) : null;
 }
 
-/**
- * Mouse and touch input of the scene, ported from quarto.html:
- * - one pointer drags: horizontal rotates (0.35 deg/px), vertical tilts with a mouse only (soft limits);
- * - right or middle button, Space or Shift + drag pans (mouse); two fingers pinch to zoom and pan;
- * - the wheel zooms (Shift + wheel pans sideways) and the page never scrolls;
- * - a press that did not move picks the object under it (or clears, on touch).
- * Native listeners on purpose: the wheel listener must be non-passive.
- */
+/** Entrada de mouse e toque da cena. Listeners nativos porque o da roda precisa ser não passivo. */
 export function usePointerGestures(stageRef: RefObject<HTMLElement | null>, options: Options) {
-  // The latest options, read by the listeners installed once.
+  // as opções mais recentes, lidas pelos listeners instalados uma vez
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -164,7 +154,7 @@ export function usePointerGestures(stageRef: RefObject<HTMLElement | null>, opti
         return;
       }
       const next: Partial<Camera> = { yaw: clamp(drag.yaw + dx * YAW_PER_PX, LIMITS.yaw) };
-      // no tilt on touch: the vertical drag belongs to the sheet
+      // sem inclinar no toque: o arrasto vertical é da folha
       if (!latest.current.touch) {
         const raw = drag.raw + dy * PITCH_PER_PX;
         ctl.setRawPitch(raw);
@@ -203,7 +193,7 @@ export function usePointerGestures(stageRef: RefObject<HTMLElement | null>, opti
       ctl.moveTo({ zoom: wheelZoom(goal.zoom, e.deltaY, e.ctrlKey) });
     }
 
-    const prevent = (e: Event) => e.preventDefault(); // no context menu, no native image drag
+    const prevent = (e: Event) => e.preventDefault(); // sem menu de contexto nem arrasto nativo de imagem
     stage.addEventListener("pointerdown", onDown);
     stage.addEventListener("pointermove", onMove);
     stage.addEventListener("pointerup", onUp);

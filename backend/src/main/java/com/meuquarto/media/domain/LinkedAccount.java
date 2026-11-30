@@ -11,10 +11,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
 
-/**
- * An external account linked to a profile by its public username (FR-12, ADR 0004). Only the
- * username is stored, never a token. A profile has at most one account per platform.
- */
 @Entity
 @Table(name = "linked_accounts")
 public class LinkedAccount {
@@ -56,7 +52,7 @@ public class LinkedAccount {
     private Instant createdAt;
 
     protected LinkedAccount() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     private LinkedAccount(long profileId, ProviderId provider, String username, Instant now) {
@@ -67,7 +63,6 @@ public class LinkedAccount {
         this.createdAt = now;
     }
 
-    /** {@code username} must already be normalized and validated by the provider. */
     public static LinkedAccount link(long profileId, ProviderId provider, String username, Instant now) {
         if (provider == null || username == null || username.isBlank()) {
             throw new IllegalArgumentException("A linked account needs a provider and a username");
@@ -91,7 +86,7 @@ public class LinkedAccount {
         return username;
     }
 
-    /** The profile of this account on its platform, built from the fixed template (never from user input). */
+    /** Montado do modelo fixo da plataforma, nunca de texto do usuário. */
     public Optional<String> profileUrl() {
         return ProfileUrls.urlFor(provider, username);
     }
@@ -108,7 +103,6 @@ public class LinkedAccount {
         return lastError;
     }
 
-    /** When the last sync began (manual or scheduled); the BR-03 cooldown counts from here. */
     public Instant lastSyncStartedAt() {
         return lastSyncStartedAt;
     }
@@ -117,17 +111,15 @@ public class LinkedAccount {
         return consecutiveFailures;
     }
 
-    /** The scheduler leaves the account alone until this moment (backoff); null when it is not backing off. */
     public Instant nextAttemptAt() {
         return nextAttemptAt;
     }
 
-    /** BR-03: when the owner can sync by hand again; null if it was never synced. */
+    /** BR-03: quando o dono pode sincronizar à mão de novo. */
     public Instant nextManualSyncAt() {
         return SyncPolicy.nextManualSyncAt(lastSyncStartedAt);
     }
 
-    /** A run worked: the account is healthy again and the failure streak ends. */
     public void syncSucceeded(Instant now) {
         lastSyncedAt = now;
         status = LinkStatus.ACTIVE;
@@ -136,7 +128,7 @@ public class LinkedAccount {
         nextAttemptAt = null;
     }
 
-    /** A run failed: only our error code is kept, and the next scheduled attempt moves back (ADR 0007). */
+    /** Guarda só nosso código de erro (nunca texto do provedor) e adia a próxima tentativa (backoff). */
     public void syncFailed(String errorCode, Instant now) {
         status = LinkStatus.ERROR;
         lastError = errorCode;
@@ -144,7 +136,6 @@ public class LinkedAccount {
         nextAttemptAt = now.plus(SyncPolicy.backoff(consecutiveFailures));
     }
 
-    /** A run had nothing to do (no provider): try again after the normal stale period, without marking an error. */
     public void syncSkipped(Instant now) {
         nextAttemptAt = now.plus(SyncPolicy.STALE_AFTER);
     }

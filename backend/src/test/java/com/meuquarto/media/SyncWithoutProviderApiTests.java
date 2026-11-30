@@ -23,11 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * The sync of an account whose platform has no provider in the registry: the run is SKIPPED with the
- * unavailable code and the account stays healthy. Every syncing platform has a provider now, so the registry
- * here is an empty one that wins over the real one.
- */
+/** Sync de uma conta cuja plataforma não tem provider no registry: a execução é SKIPPED e a conta segue saudável. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, SyncWithoutProviderApiTests.EmptyRegistry.class})

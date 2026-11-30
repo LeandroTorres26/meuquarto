@@ -8,7 +8,7 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Each slug rule on its own (BR-01), then the rules together as a list. */
+/** Cada regra de slug sozinha (BR-01) e depois todas juntas, como lista. */
 class SlugRulesTest {
 
     @Test

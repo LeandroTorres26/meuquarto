@@ -3,7 +3,7 @@ package com.meuquarto.profile.domain;
 import com.meuquarto.profile.domain.ProfileException.Problem;
 import com.meuquarto.shared.domain.LengthRule;
 
-/** Display name length: 1 to 40 characters, counted by code points so an emoji counts as one. */
+/** Regra de tamanho do nome: 1 a 40 caracteres, por code points. */
 final class DisplayNameLengthRule extends LengthRule<String, Problem> {
 
     DisplayNameLengthRule() {

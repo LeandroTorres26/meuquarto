@@ -1,6 +1,2 @@
-/**
- * Catalog and activity providers, media items, linked accounts and sync.
- * <p>
- * Module boundary: other modules use only this module's public API, never its tables or repositories (ADR 0001).
- */
+/** Módulo de mídia: catálogos, atividade das plataformas, itens, contas vinculadas e sincronização. */
 package com.meuquarto.media;

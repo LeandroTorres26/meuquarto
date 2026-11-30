@@ -8,7 +8,7 @@ import com.meuquarto.media.domain.SearchQuery;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** Searches the canonical catalog of a category (FR-08). Does not persist anything: snapshots happen on add. */
+/** Busca no catálogo canônico da categoria (FR-08); não grava nada. */
 @Service
 public class CatalogSearch {
 
@@ -18,7 +18,6 @@ public class CatalogSearch {
         this.registry = registry;
     }
 
-    /** {@code available} is false when no catalog serves the category or the catalog cannot work now. */
     public Result search(MediaCategory category, String rawQuery) {
         SearchQuery query = SearchQuery.of(rawQuery);
         return registry.forCategory(category)
@@ -27,7 +26,7 @@ public class CatalogSearch {
                 .orElseGet(() -> new Result(false, List.of()));
     }
 
-    /** BR-08: adult-flagged works are never offered, even if a provider forgot to filter them. */
+    /** BR-08: obra adulta nunca é oferecida, mesmo que o provedor não filtre. */
     private static List<CatalogEntry> visible(List<CatalogEntry> entries) {
         return entries.stream().filter(entry -> !entry.adult()).toList();
     }

@@ -5,11 +5,7 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Password rules from ADR 0012 (OWASP): length 8 to 128, not a common password, not the e-mail.
- * No composition rules (uppercase, symbols): length and a blocklist protect better and annoy less.
- * Each rule is a {@link ValidationRule}; the policy only asks them in order (ADR 0018).
- */
+/** Sem regras de composição (maiúscula, símbolo): tamanho e lista de bloqueio protegem mais (OWASP). */
 public final class PasswordPolicy {
 
     public static final int MIN_LENGTH = 8;

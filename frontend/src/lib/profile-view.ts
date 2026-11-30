@@ -1,16 +1,12 @@
-// Pure helpers for the public profile (S4) and the item dialog (S17): no React, no I/O, unit tested.
-
 import type { CSSProperties } from "react";
 import type { PublicPlatformLink } from "@/lib/platforms";
 
 export type Category = "MOVIE" | "SERIES" | "ANIME" | "MANGA" | "BOOK" | "GAME" | "MUSIC";
 
-/** GET /api/public/profiles/{slug}: items as an anonymous visitor sees them. */
 export type PublicItem = {
   ref: number;
   category: Category;
   title: string;
-  /** The artist of an album, null for any other work. */
   artist: string | null;
   year: number | null;
   imageUrl: string | null;
@@ -22,10 +18,6 @@ export type PublicSection = {
   mostRecent: boolean;
   items: PublicItem[];
 };
-/**
- * An "Agora" entry (FR-15). `ref` is the collection item id, so the card opens S17 like any other.
- * `source` is "MANUAL" for a pin, else the platform; `at` is when it happened there (null for a pin).
- */
 export type PublicNowItem = {
   ref: number;
   category: Category;
@@ -40,40 +32,29 @@ export type PublicProfileData = {
   slug: string;
   displayName: string;
   bio: string | null;
-  /** `data-theme` id of the owner's theme. */
   theme: string;
-  /** True for a bought theme: the page then uses the one-color logo in `ink`. */
   now: PublicNowItem[];
   favorites: PublicItem[];
   categories: PublicSection[];
-  /** The owner's linked platforms with the profile URL built by the server (FR-12a), in a fixed order. */
   platforms: PublicPlatformLink[];
 };
 
-/** GET /api/public/profiles/{slug}/items/{ref}. */
 export type ItemOrigin = { source: string; firstSeenAt: string };
 export type ItemLink = { provider: string; url: string };
 export type PublicItemDetail = { item: PublicItem; origin: ItemOrigin[]; links: ItemLink[] };
 
-/** Shapes of the HighlightCard (docs/design-system/components/HighlightCard/README.md). */
 export type Shape = "poster" | "book" | "manga" | "vinyl" | "game";
 
 type CategoryMeta = {
-  /** Section heading. */
   heading: string;
-  /** Text of the category sticker. */
   sticker: string;
-  /** Count noun: "1 filme" / "16 filmes". */
   unit: readonly [string, string];
-  /** Lowercase noun for the card's accessible name: "Perfect Days, filme de 2023". */
   noun: string;
-  /** Modifier of `mq-tag--*`. */
   tag: string;
   shape: Shape;
-  /** Intrinsic size of the cover <img>; the CSS keeps the medium's own ratio, these avoid layout shift. */
+  // o CSS mantém a proporção do meio; estes tamanhos evitam salto de layout
   width: number;
   height: number;
-  /** Path segment of the category listing (S18). */
   route: string;
 };
 
@@ -157,13 +138,13 @@ export const CATEGORY_META: Record<Category, CategoryMeta> = {
   },
 };
 
-/** Modifier classes of `mq-item` for a medium. Only books are "volumes" (mangás are flat). */
+/** Só livros são "volumes" (mangás são planos). */
 export function shapeClasses(shape: Shape): string {
   const base = `mq-item--${shape}`;
   return shape === "book" ? `${base} mq-item--volume` : base;
 }
 
-/** murmur3 fmix32: spreads every input bit over the whole word. */
+/** murmur3 fmix32: espalha cada bit de entrada pela palavra toda. */
 function mix32(value: number): number {
   let x = value;
   x ^= x >>> 16;
@@ -183,10 +164,7 @@ function fnv1a(id: string): number {
   return hash >>> 0;
 }
 
-/**
- * Deterministic rotation factor of a work (HighlightCard README, "Rotation"): FNV-1a of the id, so
- * the same work leans the same way on the server, in the dialog and everywhere else.
- */
+/** Rotação fixa de uma obra: FNV-1a do id, para ela pender igual em todo lugar. */
 export function tiltFactor(id: string | number): number {
   const hash = fnv1a(String(id));
   const unit = (hash % 1000) / 999;
@@ -194,7 +172,6 @@ export function tiltFactor(id: string | number): number {
   return Math.round(((hash >>> 10) & 1 ? 1 : -1) * magnitude * 1000) / 1000;
 }
 
-/** Finish variant of a medium (README "Media finish"). The peel is the only one with a corner and a size. */
 export type Finish =
   | { kind: "peel"; corner: "br" | "bl" | "tr"; size: number }
   | { kind: "worn" | "ribbon" | "gloss" };
@@ -202,14 +179,8 @@ export type Finish =
 const VARIANT_BY_SHAPE = { poster: "peel", vinyl: "worn", book: "ribbon", manga: "gloss" } as const;
 const PEEL_CORNERS = ["br", "bl", "tr"] as const;
 
-/**
- * Deterministic finish of a work (HighlightCard README, "Finish"): about one item in three gets its
- * medium's variant, the rest show the clean default (null). Starts from the same FNV-1a hash as the
- * tilt, then mixes it (fmix32) because FNV-1a leaves the high bits of neighbouring ids equal. On
- * the mixed value, bits 0 to 11 pick the item, bits 12 to 15 the poster corner (bottom-right,
- * bottom-left or top-right, never the top-left sticker corner) and bits 16 to 19 the peel size,
- * 14% to 20% of the width. Games never get a variant.
- */
+/** Acabamento fixo: cerca de 1 em 3 obras ganha a variante do meio (jogos nunca).
+Mistura o FNV-1a com fmix32, que deixa iguais os bits altos de ids vizinhos. */
 export function finish(id: string | number, category: Category): Finish | null {
   const shape = CATEGORY_META[category].shape;
   if (shape === "game") return null;
@@ -224,7 +195,6 @@ export function finish(id: string | number, category: Category): Finish | null {
   };
 }
 
-/** Classes of the `mq-item` article: the medium's shape plus its finish variant. */
 export function itemClasses(item: Pick<PublicItem, "ref" | "category">): string {
   const base = `mq-item ${shapeClasses(CATEGORY_META[item.category].shape)}`;
   const fin = finish(item.ref, item.category);
@@ -234,7 +204,6 @@ export function itemClasses(item: Pick<PublicItem, "ref" | "category">): string 
     : `${base} mq-item--${fin.kind}`;
 }
 
-/** Inline custom properties of the `mq-item` article: the tilt and, for a peel, its size. */
 export function itemStyle(item: Pick<PublicItem, "ref" | "category">): CSSProperties {
   const fin = finish(item.ref, item.category);
   const style: Record<string, string | number> = { "--tilt-f": tiltFactor(item.ref) };
@@ -242,13 +211,11 @@ export function itemStyle(item: Pick<PublicItem, "ref" | "category">): CSSProper
   return style as CSSProperties;
 }
 
-/** "1 filme", "16 filmes", "1 álbum". */
 export function countLabel(category: Category, total: number): string {
   const [one, many] = CATEGORY_META[category].unit;
   return `${total} ${total === 1 ? one : many}`;
 }
 
-/** "Milton Nascimento, 1972": the line under a title. Only the artist, or only the year, when the other is missing; null when both are. */
 export function byline(
   artist: string | null | undefined,
   year: number | null | undefined,
@@ -257,10 +224,6 @@ export function byline(
   return parts.length ? parts.join(", ") : null;
 }
 
-/**
- * "Perfect Days, filme de 2023" or "Clube da Esquina, álbum de Milton Nascimento, 1972": the card link's
- * accessible name (the cover image is decorative).
- */
 export function itemLabel(
   item: Pick<PublicItem, "title" | "category" | "year"> & { artist?: string | null },
 ): string {
@@ -269,7 +232,7 @@ export function itemLabel(
   return item.year ? `${item.title}, ${noun} de ${item.year}` : `${item.title}, ${noun}`;
 }
 
-/** Only https covers are rendered (the CSP allows nothing else). Anything else means "no cover". */
+// só capas https (a CSP não permite outra coisa)
 export function safeImageUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
@@ -279,14 +242,10 @@ export function safeImageUrl(url: string | null | undefined): string | null {
   }
 }
 
-/** Same rule for external links: only absolute https URLs from the API become an <a href>. */
+// mesma regra para links externos: só https absoluto vira <a href>
 export const safeLinkUrl = safeImageUrl;
 
-/**
- * "Ver todos" only appears when the collection has more items than the section shows. It points to
- * the category listing (S18, `/{slug}/{categoria}`). The flag is kept so the link can be switched off
- * without touching the callers.
- */
+// "Ver todos" só aparece quando a coleção tem mais itens que a seção mostra.
 export const CATEGORY_PAGE_READY = true;
 
 export function showSeeAll(
@@ -300,7 +259,6 @@ export function seeAllHref(slug: string, category: Category): string {
   return `/${encodeURIComponent(slug)}/${CATEGORY_META[category].route}`;
 }
 
-/** The sections that have something to show, in the order the API sent them. */
 export function visibleSections(sections: PublicSection[]): PublicSection[] {
   return sections.filter((section) => section.items.length > 0);
 }
@@ -309,7 +267,7 @@ export function isProfileEmpty(profile: Pick<PublicProfileData, "favorites" | "c
   return profile.favorites.length === 0 && visibleSections(profile.categories).length === 0;
 }
 
-/** The collection item id as the API wants it: digits only, at most 18. Null for anything else. */
+/** Id do item como a API quer: só dígitos, no máximo 18. */
 export function parseItemRef(raw: string | null | undefined): string | null {
   return raw && /^\d{1,18}$/.test(raw) ? raw : null;
 }
@@ -330,10 +288,8 @@ export function sourceName(source: string): string {
   return SOURCE_NAMES[source] ?? source.charAt(0) + source.slice(1).toLowerCase();
 }
 
-/** Platforms whose name takes "na" ("Ver na Open Library"); the others take "no". */
 const FEMININE_LINK_PLATFORMS = new Set(["OPENLIBRARY", "DEEZER"]);
 
-/** Link label: "Ver no TMDB", "Ver na Open Library". */
 export function linkLabel(provider: string): string {
   const preposition = FEMININE_LINK_PLATFORMS.has(provider) ? "na" : "no";
   return `Ver ${preposition} ${sourceName(provider)}`;
@@ -354,17 +310,14 @@ const MONTHS = [
   "dez.",
 ];
 
-/** "11 out. 2026", in UTC so the server and the browser agree. Empty string for an invalid date. */
+// em UTC para servidor e navegador concordarem
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
-/**
- * Origin caption of S17 (collection_item_sources): "Adicionado à mão" when it only came by hand,
- * otherwise "Do Letterboxd, desde 11 out. 2026" (the date is when the first platform saw it).
- */
+/** Origem do item: "Adicionado à mão" ou "Do Letterboxd, desde 11 out. 2026" (quando a primeira plataforma viu). */
 export function originCaption(origin: ItemOrigin[]): string {
   const platforms = origin.filter((o) => o.source !== "MANUAL");
   if (platforms.length === 0) return "Adicionado à mão";

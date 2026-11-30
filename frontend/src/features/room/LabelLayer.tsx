@@ -1,10 +1,7 @@
 import type { RoomObject } from "./objects/RoomObject";
 
-/**
- * The labels: one real <button> per object in a flat layer above the 3D tree, so walls never cover
- * them. Hidden labels let the pointer through but stay in the Tab order; focus shows the label and
- * the glow like hover does. On touch each has a small breathing dot inside a 44px target.
- */
+/** Um <button> real por objeto numa camada acima da árvore 3D, para as paredes não cobrirem.
+Os ocultos deixam o ponteiro passar mas continuam na ordem do Tab. */
 export function LabelLayer({
   objects,
   shown,
@@ -14,7 +11,6 @@ export function LabelLayer({
   onFocusChange,
 }: {
   objects: readonly RoomObject[];
-  /** Ids whose label is visible (selected, hovered, focused, or all during the first-visit hint). */
   shown: ReadonlySet<string>;
   selected: string | null;
   registerPin: (id: string, el: HTMLElement | null) => void;

@@ -9,12 +9,7 @@ const noSubscription = () => () => {};
 const deviceCanShare = () => typeof navigator.share === "function";
 const serverCannotShare = () => false;
 
-/**
- * The one share action of the profile (ADR 0023). Where the device has a share sheet it reads
- * "Compartilhar" and opens it; everywhere else it reads "Copiar link" and copies the address (without any
- * ?item). The label is decided after hydration: the server and the first render always say "Copiar
- * link", so the HTML never disagrees with what the browser builds. Says what happened for screen readers too.
- */
+/** Rótulo decidido após a hidratação: servidor e 1ª renderização dizem "Copiar link", para o HTML não divergir. */
 export function CopyLinkButton({ slug }: { slug: string }) {
   const [state, setState] = useState<State>("idle");
   const canShare = useSyncExternalStore(noSubscription, deviceCanShare, serverCannotShare);
@@ -32,7 +27,7 @@ export function CopyLinkButton({ slug }: { slug: string }) {
       await navigator.clipboard.writeText(url);
       setState("copied");
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return; // the visitor closed the sheet
+      if (error instanceof DOMException && error.name === "AbortError") return; // o visitante fechou a folha
       setState("failed");
     }
     timer.current = setTimeout(() => setState("idle"), 2500);

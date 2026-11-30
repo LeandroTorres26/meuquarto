@@ -3,7 +3,7 @@ package com.meuquarto.identity.domain;
 import com.meuquarto.identity.domain.AccountRuleException.Rule;
 import com.meuquarto.shared.domain.LengthRule;
 
-/** Password length: 8 to 128 characters, counted in code points so emoji count once (ADR 0012). */
+/** Regra de senha: 8 a 128 caracteres, contados por code points (emoji conta uma vez). */
 final class PasswordLengthRule extends LengthRule<PasswordCandidate, Rule> {
 
     PasswordLengthRule() {

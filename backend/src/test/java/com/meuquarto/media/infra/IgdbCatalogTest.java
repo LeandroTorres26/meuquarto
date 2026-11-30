@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** IGDB against a local stub of Twitch and IGDB; the credentials are random values made for each run. */
+/** IGDB contra um stub local da Twitch e do IGDB; as credenciais são aleatórias a cada execução. */
 class IgdbCatalogTest {
 
     private static final class MutableClock extends Clock {
@@ -69,9 +69,9 @@ class IgdbCatalogTest {
         assertThat(results).extracting(CatalogEntry::externalId).containsExactly("1942", "7346", "119133", "556");
         assertThat(results.get(0)).isEqualTo(new CatalogEntry(MediaCategory.GAME, "IGDB", "1942",
                 "The Witcher 3: Wild Hunt", 2015, "https://images.igdb.com/igdb/image/upload/t_cover_big/co1wyy.jpg", false));
-        assertThat(results.get(2).year()).isNull(); // no date
-        assertThat(results.get(2).imageUrl()).isNull(); // no cover
-        assertThat(results.get(3).imageUrl()).isNull(); // image id that is not alphanumeric is refused
+        assertThat(results.get(2).year()).isNull();
+        assertThat(results.get(2).imageUrl()).isNull();
+        assertThat(results.get(3).imageUrl()).isNull();
     }
 
     @Test
@@ -94,7 +94,7 @@ class IgdbCatalogTest {
                 + " where version_parent = null & parent_game = null; limit 20;");
         assertThat(request.body()).doesNotContain(clientSecret);
         assertThat(stub.tokenForms.get(0)).contains("grant_type=client_credentials", "client_id=" + clientId,
-                "client_secret=" + clientSecret).endsWith("|query=null"); // credentials in the form, not in the URL
+                "client_secret=" + clientSecret).endsWith("|query=null"); // credenciais no formulário, não na URL
     }
 
     @Test
@@ -109,7 +109,6 @@ class IgdbCatalogTest {
                 .startsWith("search \"x\\\"; where id = 1; fields *; \\\"\"; fields name,");
         assertThat(stub.games.get(1).body()).startsWith("search \"back\\\\\\\"slash\"; fields name,");
         assertThat(stub.games.get(2).body()).startsWith("search \"linebreaktabhere\"; fields name,");
-        // exactly one limit in every body: the text added no clause of its own
         for (IgdbStub.GamesRequest request : stub.games) {
             assertThat(request.body().split("limit ", -1)).hasSize(2);
         }
@@ -156,11 +155,11 @@ class IgdbCatalogTest {
         igdb.search(MediaCategory.GAME, "two");
         assertThat(stub.tokensIssued).hasValue(1);
 
-        clock.now = clock.now.plusSeconds(3600 - 61); // still before the one-minute margin
+        clock.now = clock.now.plusSeconds(3600 - 61);
         igdb.search(MediaCategory.GAME, "three");
         assertThat(stub.tokensIssued).hasValue(1);
 
-        clock.now = clock.now.plusSeconds(2); // past expires_in minus 60 s
+        clock.now = clock.now.plusSeconds(2);
         igdb.search(MediaCategory.GAME, "four");
         assertThat(stub.tokensIssued).hasValue(2);
         assertThat(stub.games.get(3).authorization()).isEqualTo("Bearer " + stub.validToken);
@@ -172,14 +171,14 @@ class IgdbCatalogTest {
         igdb.search(MediaCategory.GAME, "first");
         assertThat(stub.tokensIssued).hasValue(1);
 
-        stub.validToken = "revoked-on-the-server"; // the cached token stops working
+        stub.validToken = "revoked-on-the-server";
         assertThat(igdb.search(MediaCategory.GAME, "second")).isNotEmpty();
         assertThat(stub.tokensIssued).hasValue(2);
-        assertThat(stub.games).hasSize(3); // first, rejected second, retried second
+        assertThat(stub.games).hasSize(3);
 
         stub.rejectAll = true;
         assertThat(igdb.search(MediaCategory.GAME, "third")).isEmpty();
-        assertThat(stub.games).hasSize(5); // one try plus one retry, never a loop
+        assertThat(stub.games).hasSize(5);
     }
 
     @Test

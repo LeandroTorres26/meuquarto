@@ -13,7 +13,7 @@ import {
 const json = (status: number, body?: unknown, headers: Record<string, string> = {}) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers });
 
-/** Fake browser: a cookie jar that GET /api/auth/csrf fills, and a scripted fetch. */
+/** Cliente com cookie jar e fetch falsos. */
 function setup(responses: Response[], jar: Record<string, string> = {}) {
   const calls: { url: string; init?: RequestInit }[] = [];
   const queue = [...responses];

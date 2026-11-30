@@ -3,7 +3,7 @@ package com.meuquarto.profile.domain;
 import com.meuquarto.profile.domain.Slug.Problem;
 import com.meuquarto.shared.domain.LengthRule;
 
-/** Slug length: 3 to 30 characters (BR-01). */
+/** Regra de slug: 3 a 30 caracteres (BR-01). */
 final class SlugLengthRule extends LengthRule<String, Problem> {
 
     SlugLengthRule() {

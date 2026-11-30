@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Sign-up and sign-in use cases (FR-01, ADR 0012). Sessions are handled by the api layer. */
 @Service
 public class Accounts {
 
@@ -41,7 +40,7 @@ public class Accounts {
         this.profiles = profiles;
     }
 
-    /** Creates the user and its profile in one transaction; either both exist or neither. */
+    /** Usuário e perfil na mesma transação: ou existem os dois, ou nenhum. */
     @Transactional
     public SignedUp signUp(String rawEmail, String password, String rawSlug) {
         EmailAddress email = EmailAddress.of(rawEmail);
@@ -59,10 +58,7 @@ public class Accounts {
         return new SignedUp(new AccountPrincipal(user.id(), user.email(), null), slug);
     }
 
-    /**
-     * Checks the password with Spring Security. Refused while the e-mail is throttled; every failure
-     * counts, a success clears the counter.
-     */
+    /** Login com limite por e-mail: toda falha conta e o sucesso zera o contador. */
     public Authentication signIn(String rawEmail, String password) {
         String email = rawEmail == null ? "" : rawEmail.strip().toLowerCase(java.util.Locale.ROOT);
         Optional<Duration> wait = throttle.retryAfter(email);

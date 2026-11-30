@@ -14,10 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The profile editor (S6, FR-05): read and change the signed-in owner's name, bio, slug and theme.
- * The owner is a parameter taken from the session by the controller, never from the request body.
- */
+/** Editor de perfil: o dono vem da sessão, nunca do corpo da requisição. */
 @Service
 public class ProfileEditor {
 
@@ -34,10 +31,7 @@ public class ProfileEditor {
         return editable(profileOf(userId));
     }
 
-    /**
-     * Replaces the four editable fields. Every field is validated before anything is written; a changed slug
-     * must be valid and free (BR-01), and the old one is released.
-     */
+    /** Valida tudo antes de gravar; slug novo precisa ser válido e livre (BR-01), e o antigo é liberado. */
     @Transactional
     public Editable update(long userId, String rawName, String rawBio, String rawSlug, String rawTheme) {
         Profile profile = profileOf(userId);
@@ -76,10 +70,7 @@ public class ProfileEditor {
                 Arrays.stream(ProfileTheme.values()).map(ProfileTheme::id).toList());
     }
 
-    /**
-     * What S6 shows. {@code displayName} falls back to the slug until the owner picks one. {@code themes} are the ids
-     * of the picker, in display order.
-     */
+    /** displayName cai para o slug enquanto o dono não escolhe um nome. */
     public record Editable(String slug, String displayName, String bio, String theme,
             List<String> themes) {}
 }

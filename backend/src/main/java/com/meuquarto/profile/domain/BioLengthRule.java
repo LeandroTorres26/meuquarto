@@ -3,7 +3,7 @@ package com.meuquarto.profile.domain;
 import com.meuquarto.profile.domain.ProfileException.Problem;
 import com.meuquarto.shared.domain.LengthRule;
 
-/** Bio length: 0 to 160 characters (the bio is optional), counted by code points. */
+/** Regra de tamanho da bio: 0 a 160 caracteres, por code points. */
 final class BioLengthRule extends LengthRule<String, Problem> {
 
     BioLengthRule() {
@@ -17,7 +17,7 @@ final class BioLengthRule extends LengthRule<String, Problem> {
 
     @Override
     protected Problem tooShort() {
-        // The minimum is 0, so the template never asks for this.
+        // O mínimo é 0, então o template nunca pede isto.
         throw new IllegalStateException("a bio has no minimum length");
     }
 

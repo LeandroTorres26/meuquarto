@@ -5,7 +5,7 @@ import com.meuquarto.shared.domain.ValidationRule;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Refuses a password equal to the e-mail or to the part before the {@code @} (ADR 0012). */
+/** Regra de senha: recusa senha igual ao e-mail ou à parte antes do @. */
 final class PasswordEqualsEmailRule implements ValidationRule<PasswordCandidate, Rule> {
 
     @Override

@@ -1,2 +1,2 @@
-/** Classes that break the architecture rules on purpose; only ArchitectureTests reads them. */
+/** Classes que quebram as regras de arquitetura de propósito; só o ArchitectureTests as lê. */
 package archfixture;

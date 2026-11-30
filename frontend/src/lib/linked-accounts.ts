@@ -1,8 +1,5 @@
 import type { Category } from "@/lib/profile-view";
 
-// S9 (painel-contas.html): pure helpers for the linked accounts screen. No React, no fetch.
-
-/** The platforms the API links (ADR 0023). */
 export type ProviderId =
   | "LETTERBOXD"
   | "ANILIST"
@@ -18,9 +15,8 @@ export type LinkedAccount = {
   id: number;
   provider: ProviderId;
   username: string;
-  /** Link to the profile on the platform, built by the server from a fixed template; null if none could be built. */
+  /** O servidor monta o link a partir de um modelo fixo; null se não deu. */
   profileUrl: string | null;
-  /** False for a link-only platform: there is no sync status and no "Sincronizar agora". */
   syncs: boolean;
   status: "ACTIVE" | "ERROR";
   lastSyncedAt: string | null;
@@ -37,15 +33,11 @@ export type SyncResult = {
 export type ProviderInfo = {
   id: ProviderId;
   name: string;
-  /** Categories the platform feeds (tags on the card). */
   categories: Category[];
-  /** True when the platform's list is read and updates the collection (BR-10); false for "Só o link". */
+  /** BR-10: true quando a lista da plataforma é lida e atualiza a coleção. */
   syncs: boolean;
-  /** What the note under the card says after "Atualiza sozinho." or "Só o link.". */
   note: string;
-  /** Label of the username input. */
   label: string;
-  /** Provider-specific hint under the input. */
   hint: string;
   placeholder: string;
 };
@@ -143,14 +135,9 @@ export const PROVIDERS: ProviderInfo[] = [
   },
 ];
 
-/** One item of GET /api/linked-accounts/providers: a platform with a provider and whether it works now. */
 export type ProviderAvailability = { provider: string; available: boolean };
 
-/**
- * Whether a card offers the link form (true) or "Em breve" (false): false only when the server reports the
- * platform as not configured (no key for it). When the server could not be asked (null) or does not list
- * the platform, the form is offered.
- */
+// false só quando o servidor diz que a plataforma não está configurada; sem resposta, o form aparece.
 export function isLinkable(
   provider: ProviderInfo,
   availability: readonly ProviderAvailability[] | null | undefined,
@@ -162,13 +149,11 @@ export function isLinkable(
 export const providerInfo = (id: ProviderId): ProviderInfo =>
   PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
 
-/** Platforms not linked yet, in the order of the cards ("Vincular mais"). */
 export function unlinkedProviders(accounts: LinkedAccount[]): ProviderInfo[] {
   const linked = new Set(accounts.map((a) => a.provider));
   return PROVIDERS.filter((p) => !linked.has(p.id));
 }
 
-/** The linked accounts in the fixed order of the platforms, the same as the links on the profile. */
 export const inProviderOrder = (accounts: LinkedAccount[]): LinkedAccount[] =>
   [...accounts].sort(
     (a, b) =>
@@ -176,12 +161,10 @@ export const inProviderOrder = (accounts: LinkedAccount[]): LinkedAccount[] =>
       PROVIDERS.findIndex((p) => p.id === b.provider),
   );
 
-/** The note under a card (ADR 0023): says whether the platform updates by itself or is only a link, and what it brings. */
 export function syncNote(p: ProviderInfo): { lead: string; text: string } {
   return { lead: p.syncs ? "Atualiza sozinho." : "Só o link.", text: p.note };
 }
 
-/** The profile link as text: "letterboxd.com/leandro", without the scheme and the trailing slash. */
 export const profileLinkText = (url: string): string =>
   url.replace(/^https:\/\//, "").replace(/\/$/, "");
 
@@ -191,7 +174,6 @@ const DAY = 24 * HOUR;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** "agora há pouco", "há 3 minutos", "há 2 horas", "há 1 dia"… from an ISO instant. */
 export function relativeTimePtBr(iso: string, now: number): string {
   const diff = Math.max(0, now - new Date(iso).getTime());
   if (Number.isNaN(diff)) return "";
@@ -201,25 +183,21 @@ export function relativeTimePtBr(iso: string, now: number): string {
   return `há ${plural(Math.floor(diff / DAY), "dia", "dias")}`;
 }
 
-/** Whole minutes (rounded up) until the manual sync is allowed again; 0 when it already is. */
 export function cooldownMinutes(nextManualSyncAt: string | null, now: number): number {
   if (!nextManualSyncAt) return 0;
   const left = new Date(nextManualSyncAt).getTime() - now;
   return Number.isFinite(left) && left > 0 ? Math.ceil(left / MINUTE) : 0;
 }
 
-/** The instant (ms) a Retry-After in seconds ends, counted from `now`; 0 when there is none. */
 export const cooldownUntilFromRetryAfter = (seconds: number | undefined, now: number): number =>
   seconds && seconds > 0 ? now + seconds * 1000 : 0;
 
-/** Minutes left until `until` (ms epoch); 0 when it has passed. */
 export function minutesUntil(until: number, now: number): number {
   return until > now ? Math.ceil((until - now) / MINUTE) : 0;
 }
 
 export const waitLabel = (minutes: number) => `Aguarde ${minutes} min`;
 
-/** Text for a code the sync stored in `lastError` or returned in a sync result. */
 export function syncErrorMessage(code: string | null | undefined, providerName: string): string {
   switch (code) {
     case "ACCOUNT_NOT_FOUND_ON_PROVIDER":
@@ -233,7 +211,6 @@ export function syncErrorMessage(code: string | null | undefined, providerName: 
   }
 }
 
-/** "12 obras sincronizadas" / "Tudo em dia…" for a successful sync. */
 export function syncSuccessMessage(itemsCount: number): string {
   if (itemsCount <= 0) return "Tudo em dia. Não havia nada novo para adicionar.";
   return itemsCount === 1 ? "1 obra sincronizada" : `${itemsCount} obras sincronizadas`;
@@ -241,7 +218,6 @@ export function syncSuccessMessage(itemsCount: number): string {
 
 export type LinkErrorField = "username" | "form";
 
-/** Error of POST /api/linked-accounts (or any call) as inline text. */
 export function linkErrorMessage(
   code: string | undefined,
   status: number | undefined,
@@ -287,5 +263,5 @@ export function linkErrorMessage(
 export const NETWORK_MESSAGE =
   "Não foi possível falar com o servidor. Confira sua conexão e tente de novo.";
 
-/** The current time in ms; a function of its own so components do not call Date.now during render. */
+// função própria para componentes não chamarem Date.now durante a renderização
 export const nowMs = (): number => Date.now();

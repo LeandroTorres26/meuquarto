@@ -40,12 +40,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.w3c.dom.Element;
 
-/** The template methods of the abstract class, through a tiny leaf and a local stub server (no real network). */
+/** Os template methods da classe abstrata, por uma folha mínima e um stub local. */
 class RssActivityProviderTest {
 
     private static final String NS = "https://example.test/ns";
 
-    /** Smallest possible leaf: a feed at /u/{name}/rss with an id in the x namespace and a pubDate. */
+    /** Menor folha possível: um feed em /u/{name}/rss com id no namespace x e pubDate. */
     private static final class SampleRss extends RssActivityProvider {
 
         private final int port;
@@ -91,7 +91,7 @@ class RssActivityProviderTest {
             String id = ids.item(0).getTextContent().trim();
             String title = item.getElementsByTagName("title").item(0).getTextContent().trim();
             String date = item.getElementsByTagName("pubDate").item(0).getTextContent().trim();
-            long numeric = Long.parseLong(id); // throws on a broken item: the template skips just that one
+            long numeric = Long.parseLong(id); // lança num item quebrado: o template pula só esse
             CatalogEntry work = new CatalogEntry(MediaCategory.MOVIE, "TMDB", Long.toString(numeric), title, null, null, false);
             return Optional.of(new ActivityEntry(work, ActivityType.FINISHED,
                     ZonedDateTime.parse(date, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()));
@@ -131,7 +131,7 @@ class RssActivityProviderTest {
                     }
                 }
             } catch (IOException clientGaveUp) {
-                // a timed-out client closes the connection while the stub is still answering
+                // cliente que estourou o timeout fecha a conexão enquanto o stub ainda responde
             } finally {
                 exchange.close();
             }
@@ -240,8 +240,6 @@ class RssActivityProviderTest {
         assertThat(provider().fetchActivity("leandro").entries()).hasSize(RssActivityProvider.MAX_ITEMS);
     }
 
-    // ---- XXE: a DOCTYPE is refused outright ----
-
     @Test
     void anExternalEntityIsNeverResolved() throws IOException {
         HttpServer victim = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -280,8 +278,6 @@ class RssActivityProviderTest {
 
         assertThat(provider().checkAccountExists("leandro")).isEqualTo(AccountCheck.UNAVAILABLE);
     }
-
-    // ---- SSRF and injection through the username ----
 
     @ParameterizedTest
     @ValueSource(strings = {"../admin", "a?b=c", "a#f", "x@evil.com", "a/b", "a b", "a%2e%2e", "ＬＥＡＮ", "café",

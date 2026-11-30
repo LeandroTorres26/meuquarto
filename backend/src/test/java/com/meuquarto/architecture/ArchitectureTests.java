@@ -28,7 +28,7 @@ class ArchitectureTests {
                 .toList();
     }
 
-    /** The fixture in src/test/java/archfixture breaks each rule once; every rule must catch it. */
+    /** O fixture em archfixture quebra cada regra uma vez; toda regra precisa pegá-lo. */
     @Test
     void everyRuleCatchesItsViolationInTheFixture() {
         JavaClasses fixture = new ClassFileImporter().importPackages(FIXTURE_ROOT);

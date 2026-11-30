@@ -47,7 +47,6 @@ import { CATEGORY_META, countLabel, type Category } from "@/lib/profile-view";
 type ListState = {
   items: CollectionItem[];
   total: number;
-  /** Index of the last page loaded. */
   page: number;
   status: "ready" | "loading" | "error";
 };
@@ -56,13 +55,7 @@ type Toast = { id: number; content: ReactNode; undo?: () => void };
 
 const TOAST_MS = 6000;
 
-/**
- * S7: the highlights strip and the whole collection of the open tab. The server renders the first
- * paint (overview of highlights and the first page of the collection); everything after runs from
- * the browser with CSRF. A mutation disables the controls while it runs, then the highlight lists
- * are fetched again, so the screen shows what the server holds. Only reordering is optimistic
- * (the order is validated by the server and rolled back on any error).
- */
+/** Só a reordenação é otimista (o servidor valida a ordem e há rollback em erro); o resto recarrega as listas. */
 export function DestaquesScreen({
   initialTab,
   initialOverview,
@@ -78,7 +71,7 @@ export function DestaquesScreen({
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [overview, setOverview] = useState<HighlightOverview | null>(initialOverview);
-  /** Category of each favorite (by collection item id): the highlight answer does not carry it. */
+  /** Categoria de cada favorito (por id do item): a resposta dos destaques não traz. */
   const [categories, setCategories] = useState<Record<number, Category>>(favoriteCategories);
   const [listCat, setListCat] = useState<Category>(initialListCategory);
   const [sort, setSort] = useState<SortKey>("recentes");
@@ -97,9 +90,9 @@ export function DestaquesScreen({
   const [addOpen, setAddOpen] = useState(false);
   const seq = useRef(0);
   const toastId = useRef(0);
-  /** Guards against a second mutation; a ref because Desfazer buttons keep the closure of their toast. */
+  /** Barreira contra segunda mutação; é ref porque os botões Desfazer guardam o closure do toast. */
   const busyRef = useRef(false);
-  /** What the list shows now, for callbacks created earlier (Desfazer) that must not reload an old view. */
+  /** O que a lista mostra agora, para callbacks antigos (Desfazer) não recarregarem uma visão velha. */
   const latest = useRef({ category: listCat, sort, includeHidden, page: list.page });
   useEffect(() => {
     latest.current = { category: listCat, sort, includeHidden, page: list.page };
@@ -110,8 +103,6 @@ export function DestaquesScreen({
   const highlights = overview ? listOf(overview, highlightCategory).items : [];
   const full = isFull(highlights.length, limit);
   const highlightByItem = new Map(highlights.map((h) => [h.collectionItemId, h.id]));
-
-  // ---------- helpers ----------
 
   function toast(content: ReactNode, undo?: () => void) {
     const id = ++toastId.current;
@@ -148,10 +139,7 @@ export function DestaquesScreen({
     }
   }
 
-  /**
-   * Loads the collection: the first page ("first"), the next one ("append"), or every page held now
-   * ("loaded", after something changed: offsets shift when a work leaves, so the pages are read again).
-   */
+  /** Carrega a primeira página, a próxima ou todas as já carregadas (os offsets mudam quando um item sai). */
   async function loadList(
     next: { category: Category; sort: SortKey; includeHidden: boolean },
     mode: "first" | "append" | "loaded" = "first",
@@ -164,7 +152,7 @@ export function DestaquesScreen({
       const fetched: CollectionPage[] = [];
       for (let page = from; page <= to; page++) {
         fetched.push(await getCollection(collectionQuery({ ...next, page })));
-        if (mine !== seq.current) return; // a newer request owns the list now
+        if (mine !== seq.current) return; // uma requisição mais nova é dona da lista
       }
       const last = fetched[fetched.length - 1];
       setList((current) => ({
@@ -179,7 +167,6 @@ export function DestaquesScreen({
   }
   const reload = () => loadList(latest.current, "loaded");
 
-  /** Runs a mutation with the controls disabled; errors become the page alert, and stale lists reload. */
   async function act(work: () => Promise<void>, focus?: string): Promise<void> {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -199,8 +186,6 @@ export function DestaquesScreen({
       if (focus) focusLater(focus);
     }
   }
-
-  // ---------- tabs and list controls ----------
 
   function changeTab(next: Tab) {
     if (next === tab) return;
@@ -233,8 +218,6 @@ export function DestaquesScreen({
     requestAnimationFrame(() => document.getElementById(`tab-${tabParam(TABS[target])}`)?.focus());
   }
 
-  // ---------- highlights ----------
-
   function highlight(item: CollectionItem) {
     void act(async () => {
       await addHighlight({ category: highlightCategory, collectionItemId: item.id });
@@ -266,7 +249,6 @@ export function DestaquesScreen({
     );
   }
 
-  /** Desfazer: highlights the work again and puts it back where it was. */
   function restoreHighlight(entry: Highlight, category: Category | null, index: number) {
     void act(async () => {
       const restored = await addHighlight({ category, collectionItemId: entry.collectionItemId });
@@ -303,8 +285,6 @@ export function DestaquesScreen({
       });
   }
 
-  // ---------- collection ----------
-
   async function saveNote(item: CollectionItem, note: string): Promise<string | null> {
     try {
       const saved = await updateCollectionItem(item.id, { note });
@@ -327,7 +307,7 @@ export function DestaquesScreen({
           items: current.items.map((i) => (i.id === item.id ? { ...i, hidden } : i)),
         }));
       } else {
-        await reload(); // the work left (or came back to) the list: read the pages again
+        await reload(); // o item saiu (ou voltou): relê as páginas
       }
       await refreshOverview();
       toast(
@@ -366,11 +346,9 @@ export function DestaquesScreen({
   }
 
   function onAdded(item: CollectionItem) {
-    // The dialog stays open for more additions; the list behind it follows.
+    // O diálogo segue aberto para mais adições; a lista atrás acompanha.
     if (item.category === listCat) void reload();
   }
-
-  // ---------- render ----------
 
   if (!overview) {
     return (

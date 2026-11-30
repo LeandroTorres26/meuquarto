@@ -30,22 +30,8 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
 /**
- * What Letterboxd and Goodreads share (ADR 0018, hierarchy 1): both publish the activity of a user as
- * an RSS feed. This class is abstract because it knows the algorithm (build a safe URL, download with
- * limits, parse the XML without trusting it, map the items) but not the platform. {@link #fetchActivity}
- * and {@link #checkAccountExists} are the template methods; the abstract steps below are what each
- * leaf fills in: where the feed is and how one {@code <item>} becomes an {@link ActivityEntry}.
- * <p>
- * Safety, since the feed is controlled by a stranger:
- * <ul>
- *   <li>the host is fixed by the leaf ({@link #baseUri}); the username only fills the path, after the
- *       platform's format rules accepted it, and is URL-encoded anyway;</li>
- *   <li>no redirects, connect and request timeouts, and a body larger than {@link #MAX_BODY_BYTES} is dropped;</li>
- *   <li>the XML parser refuses any DOCTYPE, so external entities, entity expansion and external DTDs
- *       cannot happen (XXE); item and text sizes are bounded;</li>
- *   <li>failures become a value or one exception code, and the log names only the provider and the
- *       kind of failure, never the URL.</li>
- * </ul>
+ * Base dos provedores de atividade por RSS (Letterboxd, Goodreads): fetchActivity e checkAccountExists são o template method
+ * e cada folha preenche os passos abstratos. O feed vem de um estranho: host fixo, sem redirects, limites, XML sem DOCTYPE (XXE).
  */
 public abstract class RssActivityProvider implements ActivityProvider {
 
@@ -62,13 +48,10 @@ public abstract class RssActivityProvider implements ActivityProvider {
         this(client, REQUEST_TIMEOUT);
     }
 
-    /** Overload with a shorter timeout, so tests do not wait five seconds. */
     protected RssActivityProvider(HttpClient client, Duration requestTimeout) {
         this.client = client;
         this.requestTimeout = requestTimeout;
     }
-
-    // ---- the template methods: the same steps for every RSS platform ----
 
     @Override
     public final AccountCheck checkAccountExists(String username) {
@@ -122,18 +105,14 @@ public abstract class RssActivityProvider implements ActivityProvider {
             try {
                 toEntry((Element) items.item(i), feedQuery).ifPresent(entries::add);
             } catch (RuntimeException brokenItem) {
-                // One malformed item must not hide the others.
+                // um item malformado não esconde os outros
                 log.warn("Activity {} skipped an unreadable item ({})", id(), brokenItem.getClass().getSimpleName());
             }
         }
         return entries;
     }
 
-    /**
-     * The feed URL: the fixed base of the leaf plus its path for this user. Defense in depth: the
-     * username is refused here too if the format rules do not accept it, then URL-encoded, and the
-     * result must keep the scheme, host and port of the base (a path can never move the request elsewhere).
-     */
+    /** URL do feed: base fixa da folha mais o caminho; o usuário é recusado se as regras não o aceitam, é codificado, e o resultado mantém esquema, host e porta da base. */
     private URI feedUri(String username, String query) {
         if (username == null || validateUsernameFormat(username).isPresent()) {
             throw new IllegalArgumentException("invalid username");
@@ -172,7 +151,7 @@ public abstract class RssActivityProvider implements ActivityProvider {
         }
     }
 
-    /** XML without trust: DOCTYPE is refused outright, which closes XXE and entity-expansion attacks. */
+    /** XML sem confiança: DOCTYPE é recusado, o que fecha XXE e expansão de entidades. */
     static Document parse(byte[] xml) throws ParserConfigurationException, SAXException, IOException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -200,29 +179,15 @@ public abstract class RssActivityProvider implements ActivityProvider {
         return new LinkedAccountException(Problem.PROVIDER_UNAVAILABLE);
     }
 
-    // ---- the steps each platform fills in ----
-
-    /** The fixed origin of the platform, such as {@code https://letterboxd.com}: scheme, host and optional port only. */
     protected abstract URI baseUri();
 
-    /** The path of the feed of one user, starting with {@code /}. The name arrives validated and URL-encoded. */
     protected abstract String feedPath(String encodedUsername);
 
-    /**
-     * The fixed query strings (without {@code ?}) of the feeds to read, one request each. Default: one feed
-     * without a query (Letterboxd). A platform with one feed per shelf (Goodreads) lists them here. These
-     * are constants of the leaf, never built from user input, so the user still only fills the path.
-     */
+    /** Query strings fixas dos feeds a ler, uma requisição cada; são constantes da folha, nunca montadas da entrada do usuário. */
     protected List<String> feedQueries() {
         return List.of("");
     }
 
-    /**
-     * Turns one {@code <item>} of the feed into an entry, or empty to skip it (for example a list that
-     * is not a film). {@code feedQuery} is the query of the feed the item came from (see
-     * {@link #feedQueries}), so a leaf can tell the shelves apart; leaves with one feed ignore it. May
-     * throw; the template skips that one item. Text from the feed is untrusted: take only what is needed
-     * and bound it.
-     */
+    /** Transforma um item do feed em entrada, ou vazio para pular. O texto do feed não é confiável: pega só o necessário e limita. */
     protected abstract Optional<ActivityEntry> toEntry(Element item, String feedQuery);
 }

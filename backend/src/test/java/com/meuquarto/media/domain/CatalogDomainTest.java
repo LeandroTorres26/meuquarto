@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 class CatalogDomainTest {
 
-    /** Fake catalog: shows the registry works with any class behind the interface. */
     private record FakeCatalog(String catalogName, MediaCategory served) implements CatalogProvider {
 
         @Override

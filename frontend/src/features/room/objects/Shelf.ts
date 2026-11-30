@@ -2,7 +2,6 @@ import type { Box, Point3 } from "../box";
 import { BOOK_COLORS, MANGA_COLORS, PALETTE } from "../palette";
 import { RoomObject, pickBy, type RoomItem } from "./RoomObject";
 
-/** [width, height] of the spines on the first board; the 7 slots fill the board from the left. */
 const BOOK_SIZES = [
   [9, 40],
   [8, 36],
@@ -12,15 +11,10 @@ const BOOK_SIZES = [
   [8, 40],
   [9, 36],
 ] as const;
-/** Manga volumes are thinner and shorter; 8 fit on the second board. */
 const MANGA_SLOTS = 8;
 const LEFT = -182;
 
-/**
- * The bookshelf: books on the first board, manga on the second, and a
- * few fixed things (books and a plant) on the top board. The scene draws up to 7 books and 8
- * manga; the spine colors come from the work, so the same book keeps its color.
- */
+/** Subclasse de RoomObject: estante com livros na primeira prateleira e mangás na segunda. */
 export class Shelf extends RoomObject {
   private readonly books: readonly RoomItem[];
   private readonly mangas: readonly RoomItem[];
@@ -38,7 +32,6 @@ export class Shelf extends RoomObject {
   override boxes(): Box[] {
     const wood = PALETTE.wood;
     const boxes: Box[] = [
-      // the frame: back panel, two sides, three boards and the top
       this.solid(-190, -110, 0, 170, -198, -194, PALETTE.woodDark),
       this.solid(-190, -184, 0, 170, -194, -160, wood),
       this.solid(-116, -110, 0, 170, -194, -160, wood),
@@ -61,7 +54,6 @@ export class Shelf extends RoomObject {
       x += 8;
     });
 
-    // top board: fixed books and a plant, always there
     x = LEFT;
     for (const [width, height, color] of [
       [10, 40, "hsl(215 50% 23%)"],

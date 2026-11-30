@@ -10,8 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/termos" },
 };
 
-// S15 (docs/design/telas/termos.html). Static text that describes what the system does today:
-// revise it whenever the behavior it describes changes.
+// Texto estático sobre o que o sistema faz hoje: revisar quando o comportamento mudar.
 export default function TermsPage() {
   return (
     <LegalLayout current="termos" title="Termos de uso">

@@ -10,10 +10,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
- * Sends a CSRF token the way the web app does: read the XSRF-TOKEN cookie from GET /api/auth/csrf
- * and send it back as cookie and X-XSRF-TOKEN header.
- * Use this instead of spring-security-test's {@code csrf()}, which swaps the token repository inside
- * the shared CsrfFilter and leaks into later tests that run in the same Spring context.
+ * Envia o token CSRF como o app web: lê o cookie XSRF-TOKEN de GET /api/auth/csrf e devolve em cookie e header.
+ * Não usar o csrf() do spring-security-test: ele troca o repositório de token do CsrfFilter e vaza para outros testes.
  */
 public final class RealCsrf {
 

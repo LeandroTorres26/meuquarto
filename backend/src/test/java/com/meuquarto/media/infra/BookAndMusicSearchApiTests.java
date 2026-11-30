@@ -27,11 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/**
- * GET /api/catalog/search for BOOK and MUSIC through the real endpoint, with the two real leaf classes
- * pointed at local stubs (the stub constructors are package-private, hence this package). No test reaches
- * Open Library or Deezer.
- */
+/** Busca de BOOK e MUSIC pelo endpoint real, com Open Library e Deezer apontando para stubs locais. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, BookAndMusicSearchApiTests.StubbedCatalogs.class})

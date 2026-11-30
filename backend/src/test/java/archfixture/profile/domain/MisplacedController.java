@@ -2,6 +2,6 @@ package archfixture.profile.domain;
 
 import org.springframework.web.bind.annotation.RestController;
 
-/** Violation: controller outside api. */
+/** Violação: controller fora de api. */
 @RestController
 public class MisplacedController {}

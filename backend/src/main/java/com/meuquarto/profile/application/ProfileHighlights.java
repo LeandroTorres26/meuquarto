@@ -20,10 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The owner's highlight lists (FR-09a, FR-11, BR-02, BR-07). The owner always comes from the session;
- * a highlight or item that is not the owner's behaves like one that does not exist. A list with
- * category {@code null} is "Favoritos de tudo". Every list holds at most
- * {@link HighlightList#LIMIT} highlights.
+ * Listas de destaques do dono (BR-02, BR-07). Item de outro dono se comporta como inexistente. category null é
+ * "Favoritos de tudo".
  */
 @Service
 public class ProfileHighlights {
@@ -41,7 +39,6 @@ public class ProfileHighlights {
         this.summaries = summaries;
     }
 
-    /** Every list (favorites first, then one per category, empty ones included) and the limit. */
     @Transactional(readOnly = true)
     public Overview overview(long userId) {
         long profileId = profileIdOf(userId);
@@ -58,7 +55,6 @@ public class ProfileHighlights {
         return new Overview(HighlightList.LIMIT, result);
     }
 
-    /** "Destacar": appends the collection item to the list of {@code category} ({@code null}: favorites). */
     @Transactional
     public HighlightView add(long userId, MediaCategory category, long collectionItemId) {
         long profileId = lockedProfileIdOf(userId);
@@ -73,7 +69,6 @@ public class ProfileHighlights {
         return viewsOf(List.of(saved)).highlightView(added);
     }
 
-    /** "Remover dos destaques". */
     @Transactional
     public void remove(long userId, long highlightId) {
         long profileId = lockedProfileIdOf(userId);
@@ -83,13 +78,13 @@ public class ProfileHighlights {
         lists.saveAndFlush(list);
     }
 
-    /** Saves the order the client sent: it must be exactly the ids now in the list. */
+    /** Salva a ordem enviada: precisa ser exatamente os ids atuais da lista. */
     @Transactional
     public ListView reorder(long userId, MediaCategory category, List<Long> orderedIds) {
         long profileId = lockedProfileIdOf(userId);
         Optional<HighlightList> found = findList(profileId, category);
         if (found.isEmpty()) {
-            // No list yet means nothing to order: only the empty order is right.
+            // Sem lista, só a ordem vazia é válida.
             if (!orderedIds.isEmpty()) {
                 throw new HighlightException(Problem.INVALID_ORDER);
             }
@@ -112,14 +107,14 @@ public class ProfileHighlights {
                 .orElseThrow(() -> new HighlightException(Problem.NOT_IN_COLLECTION));
     }
 
-    /** Writers of one profile's lists go through the profile row lock, so the limit check cannot be raced. */
+    /** Quem escreve nas listas passa pelo lock da linha do perfil, para o limite não ser furado em paralelo. */
     private long lockedProfileIdOf(long userId) {
         long profileId = profileIdOf(userId);
         profiles.lockById(profileId).orElseThrow(() -> new HighlightException(Problem.NOT_IN_COLLECTION));
         return profileId;
     }
 
-    /** Loads the media of every highlight in {@code stored} with two queries, however many lists there are. */
+    /** Carrega a mídia de todos os destaques com duas consultas, não importa quantas listas. */
     private Views viewsOf(List<HighlightList> stored) {
         List<Long> itemIds = stored.stream().flatMap(list -> list.highlights().stream())
                 .map(Highlight::collectionItemId).toList();
@@ -145,7 +140,6 @@ public class ProfileHighlights {
 
     public record Overview(int limit, List<ListView> lists) {}
 
-    /** {@code category} {@code null} is "Favoritos de tudo"; {@code items} are in order. */
     public record ListView(MediaCategory category, List<HighlightView> items) {}
 
     public record HighlightView(long id, long collectionItemId, int position, MediaSummaries.Summary media) {}

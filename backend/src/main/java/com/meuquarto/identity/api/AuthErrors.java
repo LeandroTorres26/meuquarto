@@ -7,16 +7,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/**
- * Spring-specific error codes (bad credentials, invalid body). Business errors are handled for all
- * controllers by {@code DomainErrors} in shared.
- */
 @RestControllerAdvice(assignableTypes = {AuthController.class, AccountController.class})
 class AuthErrors {
 
     record ErrorResponse(String error) {}
 
-    /** Same answer for unknown e-mail and wrong password: no account enumeration at sign-in. */
+    /** Mesma resposta para e-mail desconhecido e senha errada: não revela se a conta existe. */
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ErrorResponse> badCredentials() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("INVALID_CREDENTIALS"));

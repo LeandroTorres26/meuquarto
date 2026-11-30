@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** Plain JUnit, no Spring: the rule hierarchy is ordinary Java (ADR 0018). */
+/** JUnit puro, sem Spring: a hierarquia de regras é Java comum. */
 class ValidationRuleTest {
 
     enum Problem { SHORT, LONG, NO_VOWEL }
 
-    /** Leaf of the hierarchy: a LengthRule over Strings, counting chars. */
+    /** Folha da hierarquia: um LengthRule sobre Strings, contando chars. */
     static final class TextLength extends LengthRule<String, Problem> {
         TextLength(int min, int max) {
             super(min, max);
@@ -34,7 +34,7 @@ class ValidationRuleTest {
         }
     }
 
-    /** Another leaf, implementing the interface directly. */
+    /** Outra folha, implementando a interface direto. */
     static final class HasVowel implements ValidationRule<String, Problem> {
         @Override
         public Optional<Problem> check(String value) {
@@ -73,7 +73,7 @@ class ValidationRuleTest {
 
     @Test
     void firstProblemStopsAtTheFirstBrokenRule() {
-        // "b" breaks both rules; the length rule is first in the list, so it wins.
+        // "b" quebra as duas regras; a de tamanho vem primeiro na lista, então vence.
         assertThat(ValidationRule.firstProblem(rules, "b")).contains(Problem.SHORT);
     }
 

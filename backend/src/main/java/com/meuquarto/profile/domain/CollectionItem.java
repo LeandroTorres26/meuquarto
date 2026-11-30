@@ -23,9 +23,8 @@ import java.util.Set;
 import org.hibernate.annotations.BatchSize;
 
 /**
- * One work in a profile's collection (FR-08). It refers to the shared media item by id only: the
- * metadata lives in the media module. The item owns its {@link ItemSource}s and the rules that depend
- * on them: removal (FR-09), hiding and what a re-sync may change.
+ * Obra na coleção de um perfil. Referencia o item de mídia só pelo id; é dona das fontes e das regras que
+ * dependem delas.
  */
 @Entity
 @Table(name = "collection_items")
@@ -63,7 +62,7 @@ public class CollectionItem {
     private Set<ItemSource> sources = new HashSet<>();
 
     protected CollectionItem() {
-        // for JPA
+        // exigido pelo JPA
     }
 
     private CollectionItem(long profileId, long mediaItemId, MediaCategory category, ItemSource first, Instant now) {
@@ -80,46 +79,35 @@ public class CollectionItem {
         this.sources.add(first);
     }
 
-    /** A new item added by the owner. */
     public static CollectionItem addedManually(long profileId, long mediaItemId, MediaCategory category, Instant now) {
         return new CollectionItem(profileId, mediaItemId, category, ItemSource.manual(now), now);
     }
 
-    /** A new item brought by a sync. It starts visible; only the owner hides things. */
     public static CollectionItem foundBySync(long profileId, long mediaItemId, MediaCategory category,
             String provider, Long linkedAccountId, Instant now) {
         return foundBySync(profileId, mediaItemId, category, provider, linkedAccountId, now, now);
     }
 
-    /** Same, with the time the user did it on the platform: the item is "recent" from then, not from the sync. */
+    /** Usa a hora da atividade na plataforma, não a do sync. */
     public static CollectionItem foundBySync(long profileId, long mediaItemId, MediaCategory category,
             String provider, Long linkedAccountId, Instant occurredAt, Instant now) {
         return new CollectionItem(profileId, mediaItemId, category, ItemSource.synced(provider, linkedAccountId, now),
                 now, occurredAt);
     }
 
-    /**
-     * The owner adds the work again (BR-07: same item, never a second row). It becomes manual too and,
-     * if it was hidden, visible again: adding is an explicit "I want this here".
-     */
+    /** BR-07: adicionar de novo é o mesmo item, nunca outra linha; vira manual e, se oculto, volta a aparecer. */
     public void addAgainByHand(Instant now) {
         addSourceIfMissing(ItemSource.manual(now));
         hidden = false;
         lastActivityAt = now;
     }
 
-    /**
-     * A sync saw the work again (FR-09). It records the source and the activity but never changes
-     * {@code hidden}: an item the owner hid stays hidden after every later sync.
-     */
+    /** O sync viu a obra de novo: nunca muda hidden (item oculto continua oculto). */
     public void seenBySync(String provider, Long linkedAccountId, Instant now) {
         seenBySync(provider, linkedAccountId, now, now);
     }
 
-    /**
-     * Same, with the time of the activity on the platform. The item's last activity only moves forward,
-     * so seeing the same old activity again changes nothing.
-     */
+    /** A última atividade só avança, então repetir uma atividade antiga não muda nada. */
     public void seenBySync(String provider, Long linkedAccountId, Instant occurredAt, Instant now) {
         addSourceIfMissing(ItemSource.synced(provider, linkedAccountId, now));
         if (occurredAt.isAfter(lastActivityAt)) {
@@ -128,9 +116,8 @@ public class CollectionItem {
     }
 
     /**
-     * FR-16: the owner unlinked the account {@code linkedAccountId}. Its source goes away. If nothing else
-     * keeps the item (no manual source, no other platform), it leaves, unless the owner highlighted or
-     * noted it: then it stays and becomes manual. Returns true when the item must be deleted.
+     * FR-16: a conta foi desvinculada e sua fonte sai. Se nada mais mantém o item ele sai, exceto se destacado
+     * ou com nota (vira manual). Retorna true se deve ser apagado.
      */
     public boolean releaseAccount(long linkedAccountId, boolean highlighted, Instant now) {
         boolean wasFromIt = sources.removeIf(
@@ -153,27 +140,22 @@ public class CollectionItem {
         hidden = false;
     }
 
-    /** Blank clears the note (FR-10); see {@link Note} for the other rules. */
     public void changeNote(String raw) {
         note = Note.clean(raw);
     }
 
-    /** True when the item came only from the owner's hand. */
     public boolean isRemovable() {
         return sources.stream().allMatch(ItemSource::isManual);
     }
 
-    /**
-     * The platform that saw this work most recently (the one "Agora" credits), empty when the item only
-     * came from the owner's hand.
-     */
+    /** A plataforma que viu a obra por último (a que o "Agora" credita). */
     public Optional<String> syncedProvider() {
         return sources.stream().filter(source -> !source.isManual())
                 .max(Comparator.comparing(ItemSource::firstSeenAt).thenComparing(ItemSource::source))
                 .map(ItemSource::source);
     }
 
-    /** FR-09: removing a synced item would bring it back at the next sync, so only hiding is allowed. */
+    /** FR-09: apagar um item sincronizado o traria de volta no próximo sync, então só se oculta. */
     public void ensureRemovable() {
         if (!isRemovable()) {
             throw new CollectionException(Problem.CANNOT_REMOVE_SYNCED);

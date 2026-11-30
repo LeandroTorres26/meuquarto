@@ -17,12 +17,7 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Open Library, the canonical catalog of books (ADR 0005). No key, but it asks clients to identify
- * themselves, so {@link #authorize} adds a descriptive {@code User-Agent}. The work is the Open Library
- * <em>work</em>, not an edition. The cover is built here from the numeric {@code cover_i}. Nothing there is
- * flagged adult, so {@code adult} is false.
- */
+/** Catálogo canônico de livros. Sem chave, mas pede User-Agent descritivo (authorize). A obra é o work, não a edição. */
 public final class OpenLibraryCatalog extends HttpCatalogProvider {
 
     public static final String ID = "OPENLIBRARY";
@@ -43,12 +38,11 @@ public final class OpenLibraryCatalog extends HttpCatalogProvider {
 
     private final String baseUrl;
 
-    /** What production uses: the real Open Library, answers cached for ten minutes. */
     public OpenLibraryCatalog(Clock clock) {
         this(HttpCatalogProvider.newClient(), clock, Duration.ofMinutes(10), BASE_URL, REQUEST_TIMEOUT);
     }
 
-    /** For tests only (a local stub server); the address is never read from configuration or from a user. */
+    /** Só para testes (servidor local); o endereço nunca vem de configuração nem do usuário. */
     OpenLibraryCatalog(HttpClient client, Clock clock, Duration cacheTtl, String baseUrl, Duration timeout) {
         super(client, clock, cacheTtl, timeout);
         this.baseUrl = baseUrl;
@@ -129,13 +123,11 @@ public final class OpenLibraryCatalog extends HttpCatalogProvider {
         return value >= MIN_YEAR && value <= MAX_YEAR ? Integer.valueOf(value) : null;
     }
 
-    /** "October 1, 1970" and "1970-10-01" both give 1970; anything without a four-digit year gives null. */
     private static Integer yearOf(String date) {
         Matcher found = FOUR_DIGIT_YEAR.matcher(date);
         return found.find() ? year(Integer.parseInt(found.group(1))) : null;
     }
 
-    /** A work lists its cover ids; -1 means "no cover", so the first positive id wins. */
     private static long firstCover(JsonNode covers) {
         for (JsonNode id : covers) {
             if (id.asLong(0) > 0) {
@@ -145,7 +137,7 @@ public final class OpenLibraryCatalog extends HttpCatalogProvider {
         return 0;
     }
 
-    /** Built from a number on a fixed host: the response never supplies a URL. */
+    /** Montada de um número em host fixo: a resposta nunca fornece URL. */
     private static String cover(long coverId) {
         return coverId > 0 ? COVER_BASE + coverId + "-M.jpg" : null;
     }

@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** FR-01 and ADR 0012 end to end: sign-up, sign-in, session, CSRF, throttling, sign-out. */
+/** Cadastro, login, sessão, CSRF, limite de tentativas e logout, de ponta a ponta. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -77,7 +77,7 @@ class AuthApiTests {
         signUp("not-an-email", PASSWORD, "maria").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_EMAIL"));
 
-        // The failed sign-up with a taken slug must not leave a user without a profile.
+        // Cadastro com slug ocupado não pode deixar usuário sem perfil.
         assertThat(jdbc.queryForObject("select count(*) from users", Integer.class)).isEqualTo(1);
     }
 

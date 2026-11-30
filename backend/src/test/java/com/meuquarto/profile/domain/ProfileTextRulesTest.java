@@ -8,7 +8,7 @@ import com.meuquarto.shared.domain.LengthRule;
 import com.meuquarto.shared.domain.ValidationRule;
 import org.junit.jupiter.api.Test;
 
-/** FR-05: the display name and bio rules, each rule alone and then the value objects that use them. */
+/** Regras de nome de exibição e bio, cada uma sozinha e depois nos value objects. */
 class ProfileTextRulesTest {
 
     @Test
@@ -19,7 +19,7 @@ class ProfileTextRulesTest {
         assertThat(rule.check("a")).isEmpty();
         assertThat(rule.check("a".repeat(40))).isEmpty();
         assertThat(rule.check("a".repeat(41))).contains(Problem.DISPLAY_NAME_TOO_LONG);
-        // 40 emoji are 80 chars but 40 code points: they fit.
+        // 40 emojis são 80 chars mas 40 code points: cabem.
         assertThat(rule.check("🎬".repeat(40))).isEmpty();
     }
 
@@ -58,7 +58,7 @@ class ProfileTextRulesTest {
 
     @Test
     void markupIsJustTextBecauseTheUiNeverRendersHtml() {
-        // The rule is "plain text", not "escaped": a name with angle brackets is stored as typed and shown as text.
+        // A regra é texto puro, não escapado: nome com < e > é guardado como veio e mostrado como texto.
         assertThat(DisplayName.of("<b>x</b>").value()).isEqualTo("<b>x</b>");
     }
 

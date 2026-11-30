@@ -3,10 +3,7 @@ package com.meuquarto.profile.domain;
 import com.meuquarto.shared.domain.DomainException;
 import com.meuquarto.shared.domain.ErrorKind;
 
-/**
- * A public read found nothing to show. {@link #problem()} is also the API error code. Whatever the
- * reason (no such profile, hidden item, someone else's item, adult work) the visitor gets the same answer.
- */
+/** Subclasse de DomainException: a leitura pública não achou nada; qualquer motivo dá a mesma resposta ao visitante. */
 public final class PublicProfileException extends DomainException {
 
     public enum Problem {

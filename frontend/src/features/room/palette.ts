@@ -1,9 +1,5 @@
-// Colors of the room illustration, ported from docs/design/telas/quarto.html. They paint the objects
-// of the scene (wall, wood, posters, TV, records, books), like a drawing, not the interface. They are
-// illustration colors and do not follow the owner's theme (the same way the design system README
-// treats the paper and the logo). Anything in the room that is really interface (surfaces, ink,
-// brand, accent, borders) reads the token with var(--...) in the object that needs it, such as the
-// vinyl label with var(--brand). Written as hsl() and kept in one place.
+// Cores da ilustração do quarto: não seguem o tema do dono.
+// O que é interface lê o token com var(--...).
 
 export const PALETTE = {
   wall: "hsl(28 77% 78%)",
@@ -28,7 +24,6 @@ export const PALETTE = {
   sky: "hsl(198 78% 64%)",
 } as const;
 
-/** Spine colors of books (picked by the work, so a book keeps its color). */
 export const BOOK_COLORS = [
   "hsl(124 46% 70%)",
   "hsl(27 87% 67%)",
@@ -39,5 +34,4 @@ export const BOOK_COLORS = [
   "hsl(44 89% 61%)",
 ] as const;
 
-/** Spine colors of manga volumes. */
 export const MANGA_COLORS = ["hsl(266 100% 81%)", "hsl(334 100% 75%)", "hsl(198 78% 64%)"] as const;

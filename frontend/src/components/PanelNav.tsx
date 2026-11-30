@@ -14,10 +14,7 @@ const GROUPS: Item[][] = [
   [{ label: "Conta", href: "/painel/conta" }],
 ];
 
-/**
- * Panel navigation (docs/design/telas/site.css `.pnav`). `current` is the label of the open screen.
- * Every panel screen has it, so it also brings the site theme in line with the saved one (ThemeSync).
- */
+/** Toda tela do painel usa esta navegação, então ela também alinha o tema do site ao salvo (ThemeSync). */
 export function PanelNav({ current }: { current: string }) {
   return (
     <nav className="pnav" aria-label="Painel">

@@ -18,11 +18,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A provider for tests, no network: 2 to 15 characters of a-z, 0-9 and underscore, case-insensitive.
- * The account "ghost" does not exist and "down" makes the platform unavailable. Counts the existence
- * checks, so a test can prove that an invalid username never reached the "network".
- * For the sync tests it also answers {@link #fetchActivity} with whatever the test put in {@link #activity}
- * (empty by default), fails for the usernames in {@link #failing} and remembers every fetch.
+ * Provider falso para testes, sem rede. Conta as checagens de existência, para provar que um username
+ * inválido nunca chegou à "rede"; devolve a atividade que o teste definir e falha para os usernames de {@link #failing}.
  */
 public final class FakeActivityProvider implements ActivityProvider {
 

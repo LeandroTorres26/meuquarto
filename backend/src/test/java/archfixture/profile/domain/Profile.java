@@ -2,7 +2,7 @@ package archfixture.profile.domain;
 
 import archfixture.profile.infra.ProfileStore;
 
-/** Violation: domain depends on infra. */
+/** Violação: domain depende de infra. */
 public class Profile {
     ProfileStore store;
 }

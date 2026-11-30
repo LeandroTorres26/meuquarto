@@ -5,7 +5,6 @@ import com.meuquarto.profile.infra.ProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tells whether a slug can be used for a new profile (BR-01: valid and not taken). */
 @Service
 public class SlugAvailability {
 
@@ -27,7 +26,6 @@ public class SlugAvailability {
 
     public record Result(String slug, boolean available, Reason reason) {}
 
-    /** Why a slug is unavailable; mirrors {@link Slug.Problem} plus {@code TAKEN}. */
     public enum Reason {
         TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_HYPHEN, RESERVED, TAKEN
     }

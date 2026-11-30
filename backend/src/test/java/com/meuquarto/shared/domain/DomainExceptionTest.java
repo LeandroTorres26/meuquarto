@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Every DomainException subclass declares its own code and kind; callers use only the base type. */
+/** Toda subclasse de DomainException declara seu código e seu tipo; quem chama usa só a base. */
 class DomainExceptionTest {
 
     @Test

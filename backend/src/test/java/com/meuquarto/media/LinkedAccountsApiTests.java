@@ -37,7 +37,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Linked accounts against a real PostgreSQL, with a fake provider behind the registry (no real platform). */
+/** Contas vinculadas com PostgreSQL real e um provider falso no registry. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, LinkedAccountsApiTests.FakeProviders.class})
@@ -49,7 +49,7 @@ class LinkedAccountsApiTests {
     static class FakeProviders {
 
         @Bean
-        @Order(Ordered.HIGHEST_PRECEDENCE) // ahead of the production Letterboxd bean, which shares the id
+        @Order(Ordered.HIGHEST_PRECEDENCE) // vem antes do bean real do Letterboxd, que usa o mesmo id
         ActivityProvider fakeActivityProvider() {
             return new FakeActivityProvider();
         }
@@ -99,8 +99,6 @@ class LinkedAccountsApiTests {
         return ((FakeActivityProvider) provider).checks.get();
     }
 
-    // --- link ---
-
     @Test
     void linkingValidatesNormalizesAndStoresOnlyTheUsername() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -127,7 +125,7 @@ class LinkedAccountsApiTests {
         link(session, "LETTERBOXD", "other_name").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("ALREADY_LINKED"));
 
-        assertThat(checks()).isEqualTo(checksBefore); // refused before any outbound request
+        assertThat(checks()).isEqualTo(checksBefore);
         assertThat(jdbc.queryForObject("select count(*) from linked_accounts", Integer.class)).isEqualTo(1);
     }
 
@@ -209,8 +207,6 @@ class LinkedAccountsApiTests {
         mvc.perform(get("/api/linked-accounts").cookie(ana)).andExpect(jsonPath("$.length()").value(1));
     }
 
-    // --- link-only platforms (ADR 0023) ---
-
     @ParameterizedTest
     @ValueSource(strings = {"BACKLOGGD", "TRAKT", "STORYGRAPH"})
     void aLinkOnlyPlatformIsLinkedByFormatAloneWithAServerBuiltProfileUrl(String platform) throws Exception {
@@ -225,7 +221,7 @@ class LinkedAccountsApiTests {
                 .andExpect(jsonPath("$.lastSyncedAt").doesNotExist())
                 .andExpect(jsonPath("$.profileUrl").value(containsString("Leandro.T-01")));
 
-        assertThat(checks()).isEqualTo(checksBefore); // no existence check on a link-only platform
+        assertThat(checks()).isEqualTo(checksBefore);
         mvc.perform(get("/api/linked-accounts").cookie(session)).andExpect(jsonPath("$.length()").value(1));
     }
 
@@ -282,8 +278,6 @@ class LinkedAccountsApiTests {
                 .andExpect(jsonPath("$.profileUrl").value("https://backloggd.com/u/leandro/"));
     }
 
-    // --- list ---
-
     @Test
     void listingShowsOnlyTheOwnersAccounts() throws Exception {
         Cookie ana = signUp("a@example.com", "ana");
@@ -297,8 +291,6 @@ class LinkedAccountsApiTests {
                 .andExpect(jsonPath("$[0].provider").value("LETTERBOXD"));
     }
 
-    // --- unlink ---
-
     @Test
     void unlinkingDeletesTheAccount() throws Exception {
         Cookie session = signUp("a@example.com", "leandro");
@@ -308,7 +300,7 @@ class LinkedAccountsApiTests {
                 .andExpect(status().isNoContent());
 
         mvc.perform(get("/api/linked-accounts").cookie(session)).andExpect(jsonPath("$.length()").value(0));
-        linkLetterboxd(session, "leandro"); // and it can be linked again
+        linkLetterboxd(session, "leandro");
     }
 
     @Test
@@ -346,7 +338,7 @@ class LinkedAccountsApiTests {
         mvc.perform(delete("/api/linked-accounts/" + accountId).cookie(session).with(RealCsrf.token(mvc)))
                 .andExpect(status().isNoContent());
 
-        assertThat(sourcesOf(profileId, "1")).isNull(); // item gone
+        assertThat(sourcesOf(profileId, "1")).isNull();
         assertThat(sourcesOf(profileId, "2")).containsExactly("MANUAL");
         assertThat(sourcesOf(profileId, "3")).containsExactly("MANUAL");
         assertThat(sourcesOf(profileId, "4")).containsExactly("MANUAL");
@@ -383,8 +375,6 @@ class LinkedAccountsApiTests {
         assertThat(jdbc.queryForObject("select count(*) from linked_accounts", Integer.class)).isZero();
     }
 
-    // --- authorization ---
-
     @Test
     void anonymousCallsAreRefused() throws Exception {
         mvc.perform(get("/api/linked-accounts")).andExpect(status().isUnauthorized());
@@ -402,14 +392,11 @@ class LinkedAccountsApiTests {
         mvc.perform(delete("/api/linked-accounts/1").cookie(session)).andExpect(status().isForbidden());
     }
 
-    // --- helpers ---
-
     private long profileOf(String email) {
         return jdbc.queryForObject("select p.id from profiles p join users u on u.id = p.user_id where u.email = ?",
                 Long.class, email);
     }
 
-    /** What a sync does: snapshot the work, then record it with its source and account. */
     private long synced(long profileId, long accountId, String externalId) {
         long mediaId = snapshots.snapshot(
                 new CatalogEntry(MediaCategory.MOVIE, "FAKE", externalId, "Work " + externalId, 2000, null, false)).id();
@@ -423,7 +410,6 @@ class LinkedAccountsApiTests {
                 where i.profile_id = ? and m.external_id = ?""", Long.class, profileId, externalId);
     }
 
-    /** The sources of the item, or null when the item no longer exists. */
     private List<String> sourcesOf(long profileId, String externalId) {
         List<Long> ids = jdbc.queryForList("""
                 select i.id from collection_items i join media_items m on m.id = i.media_item_id

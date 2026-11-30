@@ -10,9 +10,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Slows down password guessing: after {@code maxFailures} failed sign-ins for the same key
- * (the normalized e-mail) inside {@code window}, further attempts are refused until the oldest
- * failure leaves the window. A success clears the key. In memory: one API instance (ADR 0007).
+ * Limita tentativas de senha por chave (o e-mail): estourou o máximo na janela, recusa. Em memória: uma
+ * instância da API.
  */
 public class LoginThrottle {
 
@@ -27,7 +26,6 @@ public class LoginThrottle {
         this.clock = clock;
     }
 
-    /** Time to wait before trying again, or empty if an attempt is allowed now. */
     public Optional<Duration> retryAfter(String key) {
         Deque<Instant> recent = failures.get(key);
         if (recent == null) {

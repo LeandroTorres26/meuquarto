@@ -1,13 +1,11 @@
-// The solid the room is made of: a box in room units, drawn as up to five CSS faces. Pure data and
-// pure functions (no React, no DOM), so the geometry is unit tested. Axes as in the prototype
-// (docs/design/telas/quarto.html): x to the right, y up, z toward the viewer; 1 unit = 1 CSS px.
+// Caixa em unidades do quarto, desenhada como até cinco faces CSS. Funções puras.
+// Eixos: x para a direita, y para cima, z para o espectador; 1 unidade = 1 px CSS.
 
 export type Face = "front" | "back" | "right" | "left" | "top";
 
-/** What a face shows besides its color: an image (a cover), a gradient, a frame, rounded corners. */
 export type FaceTexture = {
   background?: string;
-  /** Only an https cover from the API (safeImageUrl), never raw provider markup. */
+  /** Só capa https da API (safeImageUrl), nunca HTML cru do provedor. */
   image?: string;
   border?: string;
   borderRadius?: string;
@@ -21,11 +19,8 @@ export type Box = {
   z0: number;
   z1: number;
   color: string;
-  /** Id of the selectable object this box belongs to ("" for decoration). Becomes `data-g`. */
   group: string;
-  /** Draw only these faces (a flat frame on a wall needs no back). */
   only?: readonly Face[];
-  /** Flat faces ignore the per-face shading (screens, rugs, light pools). */
   flat?: boolean;
   textures?: Partial<Record<Face, FaceTexture>>;
 };
@@ -33,7 +28,6 @@ export type Box = {
 export type Bounds3 = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
 export type Point3 = { x: number; y: number; z: number };
 
-/** Shading of each face when the lamp is on (the top is the lit one). */
 export const FACE_SHADE: Record<Face, number> = {
   front: 0.06,
   back: 0.3,
@@ -41,19 +35,13 @@ export const FACE_SHADE: Record<Face, number> = {
   left: 0.12,
   top: 0,
 };
-/** Extra darkness over every face when the lamp ("Abajur") is off. */
 export const LAMP_OFF_DIM = 0.3;
 const MAX_SHADE = 0.85;
 
-/**
- * Authoring size of the world: every length drawn to the DOM is this many times the room unit, and the
- * camera scales the world down by the same factor (camera.ts). A browser rasterizes a 3D face at its
- * CSS size and then magnifies the bitmap when the world is scaled up, which pixelates the covers; drawn
- * 3x larger and scaled down, a face is never magnified (zoom 3.5 still shows it at about 1.2x).
- */
+/** Tamanho de autoria do mundo: o DOM é desenhado 3x maior e a câmera reduz (camera.ts),
+para o navegador não ampliar o bitmap e pixelar as capas. */
 export const RASTER_SCALE = 3;
 
-/** Multiplies every `px` length of a CSS value (transform, border, gradient stops) by RASTER_SCALE. */
 export function scalePx(css: string): string {
   return css.replace(
     /(-?\d*\.?\d+)px/g,
@@ -70,11 +58,9 @@ export type FaceGeometry = {
   left: number;
   top: number;
   transform: string;
-  /** Alpha of the dark overlay (0 to 0.85). */
   shade: number;
 };
 
-/** Where the box sits, relative to the world origin (the prototype's `translate3d`). */
 export function boxTransform(box: Box): string {
   const cx = (box.x0 + box.x1) / 2;
   const cy = (box.y0 + box.y1) / 2;
@@ -82,7 +68,6 @@ export function boxTransform(box: Box): string {
   return `translate3d(${cx}px,${-cy}px,${cz}px)`;
 }
 
-/** The faces to draw for a box, each placed around the box center. */
 export function faceGeometry(box: Box, lampOn: boolean): FaceGeometry[] {
   const w = box.x1 - box.x0;
   const h = box.y1 - box.y0;
@@ -128,7 +113,6 @@ export function boundsOf(boxes: readonly Box[]): Bounds3 {
   return b;
 }
 
-/** Number of CSS faces (divs) a set of boxes renders to. */
 export function faceCount(boxes: readonly Box[]): number {
   return boxes.reduce((sum, box) => sum + (box.only ? box.only.length : FACES.length), 0);
 }

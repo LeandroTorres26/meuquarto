@@ -12,7 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** BR-06 ("Agora" shows the latest synced item unless the owner pinned or hid it) with no Spring and no database. */
+/** BR-06: o "Agora" mostra o último item sincronizado, salvo se o dono fixou ou escondeu. */
 class BR06NowBlockTest {
 
     private static final long PROFILE = 7;
@@ -89,8 +89,6 @@ class BR06NowBlockTest {
                     .isEqualTo(category != MediaCategory.SERIES && category != MediaCategory.GAME);
         }
     }
-
-    // --- the owner's choice (NowEntry) ---
 
     @Test
     void pinningAnotherCategorysItemIsRefused() {

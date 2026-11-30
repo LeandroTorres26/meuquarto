@@ -11,11 +11,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Saves the metadata of a work into {@code media_items} (ADR 0006), one row per canonical key (BR-04).
- * Used when a user adds an item (#23). Metadata comes from the catalog, never from the request, so a
- * client cannot plant its own title or image URL.
- */
+/** Grava os metadados de uma obra em media_items. Vêm do catálogo, nunca da requisição: o cliente não planta título nem imagem. */
 @Service
 public class MediaSnapshots {
 
@@ -28,7 +24,6 @@ public class MediaSnapshots {
         this.registry = registry;
     }
 
-    /** Looks the work up in its canonical catalog and snapshots it; empty if the catalog does not know it. */
     @Transactional
     public Optional<Snapshot> snapshotFromCatalog(MediaCategory category, String externalId) {
         return registry.forCategory(category)
@@ -36,17 +31,12 @@ public class MediaSnapshots {
                 .map(this::snapshot);
     }
 
-    /** A catalog writing its own entry (manual add): canonical, so it inserts or refreshes the row. */
     @Transactional
     public Snapshot snapshot(CatalogEntry entry) {
         return snapshot(entry, MetadataSource.catalog(entry));
     }
 
-    /**
-     * Inserts the entry, or updates the row with the same canonical key according to who writes (BR-04):
-     * the canonical catalog refreshes title, year and image; any other source only fills the nulls of an
-     * existing row. The returned snapshot shows what is stored, not what was offered.
-     */
+    /** BR-04: o catálogo canônico atualiza título, ano e imagem; outra fonte só preenche campos nulos. */
     @Transactional
     public Snapshot snapshot(CatalogEntry entry, MetadataSource source) {
         items.upsert(entry.category().name(), entry.provider(), entry.externalId(), entry.title(), entry.year(),

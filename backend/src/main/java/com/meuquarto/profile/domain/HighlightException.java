@@ -3,23 +3,19 @@ package com.meuquarto.profile.domain;
 import com.meuquarto.shared.domain.DomainException;
 import com.meuquarto.shared.domain.ErrorKind;
 
-/** A highlight rule was broken; {@link #problem()} says which one, and it is also the API error code. */
+/** Subclasse de DomainException: regra de destaque violada; problem() é o código do erro. */
 public final class HighlightException extends DomainException {
 
     public enum Problem {
-        /** BR-02: the list already holds {@link HighlightList#LIMIT} highlights. A state conflict, not a bad input. */
+        /** BR-02: a lista já está no limite de destaques (conflito de estado, não entrada inválida). */
         HIGHLIGHT_LIMIT_REACHED(ErrorKind.CONFLICT),
-        /** The item is not in the owner's collection (missing or someone else's: same answer on purpose). */
+        /** Item de outro dono ou inexistente: mesma resposta de propósito. */
         NOT_IN_COLLECTION(ErrorKind.NOT_FOUND),
-        /** A hidden item is out of the visible collection, so it cannot be highlighted. */
         ITEM_HIDDEN(ErrorKind.CONFLICT),
-        /** A category list only takes items of its category. */
         CATEGORY_MISMATCH(ErrorKind.INVALID),
-        /** BR-07: a work appears once per highlight list. */
+        /** BR-07: uma obra aparece uma vez por lista. */
         ALREADY_HIGHLIGHTED(ErrorKind.CONFLICT),
-        /** The highlight does not exist or belongs to someone else. */
         HIGHLIGHT_NOT_FOUND(ErrorKind.NOT_FOUND),
-        /** The new order is not exactly the current set of highlights of the list. */
         INVALID_ORDER(ErrorKind.INVALID);
 
         private final ErrorKind kind;

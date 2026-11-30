@@ -19,17 +19,11 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Deezer, the canonical catalog of music (ADR 0005). No key. The work is the <em>album</em>; the artist
- * travels apart as a link hint. The album search has no release date, so the year is null there and comes
- * from {@link #fetch}. {@code explicit_lyrics} is not adult content (BR-08), so {@code adult} is false.
- * Deezer reports errors with status 200 and an {@code error} object; that counts as a failure.
- */
+/** Catálogo canônico de música; a obra é o álbum. O Deezer responde erro com status 200 e um objeto error, tratado como falha. */
 public final class DeezerCatalog extends HttpCatalogProvider {
 
     public static final String ID = "DEEZER";
     static final String BASE_URL = "https://api.deezer.com";
-    /** The only hosts a cover image may come from (Deezer's image CDN). */
     static final Set<String> IMAGE_HOSTS =
             Set.of("cdn-images.dzcdn.net", "e-cdns-images.dzcdn.net", "cdnt-images.dzcdn.net");
 
@@ -44,12 +38,11 @@ public final class DeezerCatalog extends HttpCatalogProvider {
 
     private final String baseUrl;
 
-    /** What production uses: the real Deezer API, answers cached for ten minutes. */
     public DeezerCatalog(Clock clock) {
         this(HttpCatalogProvider.newClient(), clock, Duration.ofMinutes(10), BASE_URL, REQUEST_TIMEOUT);
     }
 
-    /** For tests only (a local stub server); the address is never read from configuration or from a user. */
+    /** Só para testes (servidor local); o endereço nunca vem de configuração nem do usuário. */
     DeezerCatalog(HttpClient client, Clock clock, Duration cacheTtl, String baseUrl, Duration timeout) {
         super(client, clock, cacheTtl, timeout);
         this.baseUrl = baseUrl;
@@ -122,13 +115,12 @@ public final class DeezerCatalog extends HttpCatalogProvider {
         }
         String artist = album.path("artist").path("name").asString("").strip();
         String title = name.length() > MAX_TITLE ? name.substring(0, MAX_TITLE) : name;
-        // The artist and the album name are stored apart (FR-10a link hints), so the title stays the album name.
+        // artista e álbum ficam separados (dicas de link, FR-10a): o título é o nome do álbum
         return Optional.of(new CatalogEntry(category, ID, Long.toString(id), title,
                 year(album.path("release_date").asString("")), cover(album.path("cover_medium").asString("")), false,
                 LinkHints.ofAlbum(artist, name)));
     }
 
-    /** "2001-03-07" gives 2001; a missing or odd date gives null. */
     private static Integer year(String date) {
         if (date.length() >= 4 && date.substring(0, 4).chars().allMatch(Character::isDigit)) {
             int year = Integer.parseInt(date.substring(0, 4));
@@ -137,7 +129,7 @@ public final class DeezerCatalog extends HttpCatalogProvider {
         return null;
     }
 
-    /** Only an https image on a Deezer CDN host, without user info, port or fragment; otherwise no cover. */
+    /** Só imagem https em host da CDN do Deezer, sem user info, porta nem fragmento; senão sem capa. */
     private static String cover(String raw) {
         if (raw.isEmpty() || raw.length() > MAX_IMAGE_URL) {
             return null;

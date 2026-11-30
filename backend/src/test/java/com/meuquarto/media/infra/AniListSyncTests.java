@@ -29,12 +29,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * The real {@link AniListProvider} through the whole stack against a real PostgreSQL: the same object is
- * the catalog behind the search endpoint and the source behind link and sync (BR-04, BR-10). Only the
- * endpoint is replaced, by a local stub server; the stub is a test-only constructor, never configuration.
- * The class sits in the {@code infra} package to reach that constructor.
- */
+/** O AniList real de ponta a ponta com PostgreSQL real; só o endpoint é trocado por um stub local. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, AniListSyncTests.Stubs.class})
@@ -46,7 +41,7 @@ class AniListSyncTests {
     @TestConfiguration
     static class Stubs {
 
-        /** First in both registries, ahead of the production bean that points at the real host. */
+        /** Vem antes do bean de produção, que aponta para o host real. */
         @Bean
         @Order(Ordered.HIGHEST_PRECEDENCE)
         AniListProvider stubbedAniList() {
@@ -81,11 +76,11 @@ class AniListSyncTests {
     @Test
     void aManualSyncFillsTheCollectionFromTheListsWithTheAniListCanonicalKey() throws Exception {
         Cookie session = signUp("a@example.com", "ana");
-        long account = link(session, "Ana_L"); // normalized to lowercase on the way in
+        long account = link(session, "Ana_L");
 
         sync(session, account).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
-                .andExpect(jsonPath("$.itemsCount").value(8)); // planning, dropped, adult and custom-list entries skipped
+                .andExpect(jsonPath("$.itemsCount").value(8));
 
         assertThat(jdbc.queryForObject("select username from linked_accounts", String.class)).isEqualTo("ana_l");
         assertThat(jdbc.queryForList("select source from collection_item_sources", String.class))
@@ -100,7 +95,7 @@ class AniListSyncTests {
         assertThat(jdbc.queryForObject("select count(*) from synced_entries where activity_type = 'IN_PROGRESS'", Integer.class))
                 .isEqualTo(3);
         assertThat(jdbc.queryForObject("select title from media_items where external_id = '154587'", String.class))
-                .isEqualTo("Sousou no Frieren"); // romaji
+                .isEqualTo("Sousou no Frieren");
         assertThat(jdbc.queryForObject("select image_url from media_items where external_id = '154587'", String.class))
                 .startsWith("https://s4.anilist.co/");
         assertThat(jdbc.queryForObject("select image_url from media_items where external_id = '100'", String.class)).isNull();
@@ -138,7 +133,7 @@ class AniListSyncTests {
 
         sync(session, account).andExpect(status().isOk());
 
-        assertThat(count("collection_items")).isEqualTo(8); // Frieren once, plus the other seven
+        assertThat(count("collection_items")).isEqualTo(8);
         assertThat(jdbc.queryForObject("select count(*) from media_items where external_id = '154587'", Integer.class)).isEqualTo(1);
     }
 
@@ -149,7 +144,7 @@ class AniListSyncTests {
         mvc.perform(get("/api/catalog/search").cookie(session).param("category", "ANIME").param("q", "bebop"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available").value(true))
-                .andExpect(jsonPath("$.results.length()").value(4)) // the adult and the broken ones are gone
+                .andExpect(jsonPath("$.results.length()").value(4))
                 .andExpect(jsonPath("$.results[0].provider").value("ANILIST"))
                 .andExpect(jsonPath("$.results[0].category").value("ANIME"))
                 .andExpect(jsonPath("$.results[0].externalId").value("1"))
@@ -209,8 +204,6 @@ class AniListSyncTests {
         assertThat(count("linked_accounts")).isZero();
         assertThat(STUB.requests).isEmpty();
     }
-
-    // --- helpers ---
 
     private Cookie signUp(String email, String slug) throws Exception {
         return mvc.perform(post("/api/auth/signup").with(RealCsrf.token(mvc)).contentType(MediaType.APPLICATION_JSON)
