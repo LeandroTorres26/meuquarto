@@ -8,6 +8,8 @@ import { SessionLogo } from "@/components/SessionLogo";
 import { PanelNav } from "@/components/PanelNav";
 import { ProfileEditorScreen } from "@/components/profile/ProfileEditorScreen";
 import { fetchOwnProfile } from "@/lib/collection-server";
+import { previewItems } from "@/lib/profile-view";
+import { getPublicProfile } from "@/lib/public-profile";
 import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Seu perfil, painel do meuquarto" };
@@ -15,7 +17,12 @@ export const metadata: Metadata = { title: "Seu perfil, painel do meuquarto" };
 async function Perfil() {
   const session = await getSession();
   if (!session) redirect("/entrar");
-  const profile = await fetchOwnProfile();
+  const [profile, publicProfile] = await Promise.all([
+    fetchOwnProfile(),
+    session.slug ? getPublicProfile(session.slug) : null,
+  ]);
+  // A prévia do tema usa as obras que o perfil público mostra; sem elas, os exemplos.
+  const preview = publicProfile?.kind === "ok" ? previewItems(publicProfile.profile, 3) : [];
 
   return (
     <>
@@ -26,7 +33,7 @@ async function Perfil() {
         </p>
       </div>
       {profile ? (
-        <ProfileEditorScreen initial={profile} />
+        <ProfileEditorScreen initial={profile} previewItems={preview} />
       ) : (
         <p className="t-sm" role="alert">
           Não foi possível carregar seu perfil agora (o servidor pode estar reiniciando).{" "}

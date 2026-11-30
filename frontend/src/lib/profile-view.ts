@@ -268,6 +268,19 @@ export function isProfileEmpty(profile: Pick<PublicProfileData, "favorites" | "c
   return profile.favorites.length === 0 && visibleSections(profile.categories).length === 0;
 }
 
+/** As primeiras obras na ordem em que o perfil mostra: favoritos, depois cada categoria (sem repetir). */
+export function previewItems(
+  profile: Pick<PublicProfileData, "favorites" | "categories">,
+  count: number,
+): PublicItem[] {
+  const ordered = [
+    ...profile.favorites,
+    ...visibleSections(profile.categories).flatMap((s) => s.items),
+  ];
+  const seen = new Set<number>();
+  return ordered.filter((item) => !seen.has(item.ref) && seen.add(item.ref)).slice(0, count);
+}
+
 /** Id do item como a API quer: só dígitos, no máximo 18. */
 export function parseItemRef(raw: string | null | undefined): string | null {
   return raw && /^\d{1,18}$/.test(raw) ? raw : null;
