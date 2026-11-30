@@ -183,3 +183,19 @@
   place-items: center;
   color: var(--ink-muted);
 }
+
+.loading-state {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+  color: var(--ink-muted);
+}
+.loading-state__spinner {
+  width: var(--space-6);
+  height: var(--space-6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-state__spinner {
+    animation: none;
+  }
+}

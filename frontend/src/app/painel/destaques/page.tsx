@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { DestaquesScreen } from "@/components/collection/DestaquesScreen";
@@ -11,7 +10,9 @@ import {
   fetchHighlights,
 } from "@/lib/collection-server";
 import { getSession } from "@/lib/session";
-import { Logo } from "@/components/Logo";
+import { LoadingState } from "@/components/LoadingState";
+import { PanelBackLink } from "@/components/PanelBackLink";
+import { SessionLogo } from "@/components/SessionLogo";
 
 export const metadata: Metadata = { title: "Destaques e coleção, painel do meuquarto" };
 
@@ -54,7 +55,7 @@ export default function DestaquesPage({
 }) {
   return (
     <DestaquesShell>
-      <Suspense fallback={<p className="t-sm">Carregando…</p>}>
+      <Suspense fallback={<LoadingState />}>
         <Destaques params={searchParams} />
       </Suspense>
     </DestaquesShell>
@@ -67,26 +68,16 @@ function DestaquesShell({ children }: { children: ReactNode }) {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" />
-          <Suspense fallback={null}>
-            <ProfileLink />
-          </Suspense>
+          <SessionLogo />
         </div>
       </header>
       <div className="wrap pshell">
         <PanelNav current="Destaques" />
-        <main className="pmain">{children}</main>
+        <main className="pmain">
+          <PanelBackLink />
+          {children}
+        </main>
       </div>
     </div>
-  );
-}
-
-async function ProfileLink() {
-  const session = await getSession();
-  if (!session?.slug) return null;
-  return (
-    <Link href={`/${session.slug}`} className="mq-btn mq-btn--ghost mq-btn--sm">
-      Ver meu perfil
-    </Link>
   );
 }

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/LoadingState";
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -80,9 +81,7 @@ export default function RoomPage({ params }: Props) {
     <Suspense
       fallback={
         <div className="page room" aria-busy="true">
-          <p className="t-sm" role="status" style={{ padding: "var(--l4)" }}>
-            Carregando o quarto…
-          </p>
+          <LoadingState label="Carregando o quarto" />
         </div>
       }
     >
