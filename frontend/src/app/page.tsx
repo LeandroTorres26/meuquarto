@@ -5,7 +5,7 @@ import { ExampleShelf } from "@/components/landing/ExampleShelf";
 import { CookieNotice } from "@/components/CookieNotice";
 import { CategoryTag } from "@/components/profile/CategoryTag";
 import { siteUrl } from "@/lib/public-profile";
-import { Logo } from "@/components/Logo";
+import { SessionLogo } from "@/components/SessionLogo";
 
 const TITLE = "meuquarto: seu gosto num quarto só";
 const DESCRIPTION =
@@ -41,7 +41,7 @@ export default function Landing() {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" id="site-home" />
+          <SessionLogo id="site-home" />
           <SessionActions />
         </div>
       </header>

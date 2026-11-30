@@ -1,5 +1,7 @@
-import { DoorOpen } from "lucide-react";
+import { DoorOpen, Pencil, Star } from "lucide-react";
 import Link from "next/link";
+import { ForOwner } from "@/components/SessionSlots";
+import { HIGHLIGHTS_HREF, PANEL_HREF } from "@/lib/viewer-state";
 import { countLabel, visibleSections, type PublicProfileData } from "@/lib/profile-view";
 import { CategoryTag } from "./CategoryTag";
 import { CopyLinkButton } from "./CopyLinkButton";
@@ -48,6 +50,16 @@ export function ProfileHeader({ profile }: { profile: PublicProfileData }) {
             <DoorOpen className="icon" aria-hidden="true" />
             Ver quarto
           </Link>
+          <ForOwner ownerSlug={profile.slug}>
+            <Link href={HIGHLIGHTS_HREF} prefetch={false} className="mq-btn mq-btn--secondary">
+              <Star className="icon" aria-hidden="true" />
+              Destaques
+            </Link>
+            <Link href={PANEL_HREF} prefetch={false} className="mq-btn mq-btn--primary">
+              <Pencil className="icon" aria-hidden="true" />
+              Editar perfil
+            </Link>
+          </ForOwner>
         </div>
         <PlatformLinks
           ownerSlug={profile.slug}

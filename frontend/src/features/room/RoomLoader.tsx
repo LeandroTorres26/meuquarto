@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/LoadingState";
 import dynamic from "next/dynamic";
 import type { ComponentProps } from "react";
 
@@ -9,9 +10,7 @@ const RoomScene = dynamic(() => import("./RoomScene"), {
   ssr: false,
   loading: () => (
     <div className="page room" aria-busy="true">
-      <p className="t-sm" role="status" style={{ padding: "var(--l4)" }}>
-        Carregando o quarto…
-      </p>
+      <LoadingState label="Carregando o quarto" />
     </div>
   ),
 });

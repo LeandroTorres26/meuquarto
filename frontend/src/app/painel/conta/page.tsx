@@ -6,7 +6,9 @@ import { DeleteAccountForm } from "@/components/DeleteAccountForm";
 import { LogoutButton } from "@/components/LogoutButton";
 import { PanelNav } from "@/components/PanelNav";
 import { getSession } from "@/lib/session";
-import { Logo } from "@/components/Logo";
+import { LoadingState } from "@/components/LoadingState";
+import { PanelBackLink } from "@/components/PanelBackLink";
+import { SessionLogo } from "@/components/SessionLogo";
 
 export const metadata: Metadata = { title: "Conta, painel do meuquarto" };
 
@@ -49,13 +51,14 @@ export default function AccountPage() {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" />
+          <SessionLogo />
         </div>
       </header>
       <div className="wrap pshell">
         <PanelNav current="Conta" />
         <main className="pmain" style={{ maxWidth: 640 }}>
-          <Suspense fallback={<p className="t-sm">Carregando…</p>}>
+          <PanelBackLink />
+          <Suspense fallback={<LoadingState />}>
             <Account />
           </Suspense>
         </main>
