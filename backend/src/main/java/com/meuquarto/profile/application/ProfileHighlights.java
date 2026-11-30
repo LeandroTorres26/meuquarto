@@ -115,7 +115,7 @@ public class ProfileHighlights {
     /** Writers of one profile's lists go through the profile row lock, so the limit check cannot be raced. */
     private long lockedProfileIdOf(long userId) {
         long profileId = profileIdOf(userId);
-        Profile profile = profiles.lockById(profileId).orElseThrow(() -> new HighlightException(Problem.NOT_IN_COLLECTION));
+        profiles.lockById(profileId).orElseThrow(() -> new HighlightException(Problem.NOT_IN_COLLECTION));
         return profileId;
     }
 
