@@ -11,13 +11,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.meuquarto.media.application.MediaSnapshots;
+import com.meuquarto.media.domain.ActivityEntry;
 import com.meuquarto.media.domain.ActivityProvider;
+import com.meuquarto.media.domain.ActivitySnapshot;
+import com.meuquarto.media.domain.ActivityType;
 import com.meuquarto.media.domain.CatalogEntry;
 import com.meuquarto.profile.application.ProfileCollection;
 import com.meuquarto.shared.domain.MediaCategory;
 import com.meuquarto.support.RealCsrf;
 import com.meuquarto.support.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +77,7 @@ class LinkedAccountsApiTests {
 
     @AfterEach
     void cleanUp() {
+        ((FakeActivityProvider) provider).reset();
         jdbc.update("delete from users");
         jdbc.update("delete from spring_session");
     }
@@ -110,10 +115,46 @@ class LinkedAccountsApiTests {
                 .andExpect(jsonPath("$.profileUrl").value("https://letterboxd.com/leandro_01/"))
                 .andExpect(jsonPath("$.syncs").value(true))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.lastSyncedAt").doesNotExist())
+                .andExpect(jsonPath("$.lastSyncedAt").isString())
                 .andExpect(jsonPath("$.lastError").doesNotExist());
 
         assertThat(jdbc.queryForObject("select count(*) from linked_accounts", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void linkingRunsTheFirstSyncAtOnceAndTheResponseShowsIt() throws Exception {
+        Cookie session = signUp("a@example.com", "leandro");
+        CatalogEntry movie = new CatalogEntry(MediaCategory.MOVIE, "FAKE", "603", "Matrix", 1999, null, false);
+        FakeActivityProvider fake = (FakeActivityProvider) provider;
+        fake.activity.put("leandro", new ActivitySnapshot(List.of(
+                new ActivityEntry(movie, ActivityType.FINISHED, Instant.parse("2026-01-10T20:00:00Z")))));
+
+        link(session, "LETTERBOXD", "leandro").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.lastSyncedAt").isString())
+                .andExpect(jsonPath("$.nextManualSyncAt").isString());
+
+        assertThat(fake.fetched).containsExactly("leandro");
+        assertThat(jdbc.queryForObject("select count(*) from collection_items", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select status || ':' || items_count from sync_runs", String.class))
+                .isEqualTo("SUCCESS:1");
+    }
+
+    @Test
+    void aProviderFailureOnTheFirstSyncStillLinksAndRecordsTheFailure() throws Exception {
+        Cookie session = signUp("a@example.com", "leandro");
+        FakeActivityProvider fake = (FakeActivityProvider) provider;
+        fake.failing.add("leandro");
+
+        link(session, "LETTERBOXD", "leandro").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("ERROR"))
+                .andExpect(jsonPath("$.lastError").value("PROVIDER_UNAVAILABLE"))
+                .andExpect(jsonPath("$.lastSyncedAt").doesNotExist());
+
+        assertThat(jdbc.queryForObject("select count(*) from linked_accounts", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select status || ':' || error from sync_runs", String.class))
+                .isEqualTo("FAILED:PROVIDER_UNAVAILABLE");
+        assertThat(jdbc.queryForObject("select count(*) from collection_items", Integer.class)).isZero();
     }
 
     @Test
@@ -221,6 +262,7 @@ class LinkedAccountsApiTests {
                 .andExpect(jsonPath("$.lastSyncedAt").doesNotExist())
                 .andExpect(jsonPath("$.profileUrl").value(containsString("Leandro.T-01")));
 
+        assertThat(jdbc.queryForObject("select count(*) from sync_runs", Integer.class)).isZero();
         assertThat(checks()).isEqualTo(checksBefore);
         mvc.perform(get("/api/linked-accounts").cookie(session)).andExpect(jsonPath("$.length()").value(1));
     }

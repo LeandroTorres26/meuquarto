@@ -40,6 +40,7 @@ interface ActivityProvider { Category category(); ProviderId id();
 ## Sync
 - `@Scheduled` job every 15 min picks `linked_accounts` with `last_synced_at` older than 6 h, bounded batch, per-provider rate limiter.
 - Manual sync endpoint enforces the 15 min cooldown (BR-03).
+- Linking an account (`LinkedAccounts.link`) calls `SyncService.syncNow` once the account is saved, so the first import does not wait for the scheduler; its failure never undoes the link.
 - Each run is recorded in `sync_runs` (status, counts, error). Failures back off exponentially per account.
 - Path to a queue later: job body already an idempotent `SyncAccountCommand`.
 

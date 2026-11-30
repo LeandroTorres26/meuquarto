@@ -13,6 +13,8 @@ import com.meuquarto.media.infra.LinkedAccountRepository;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,28 +23,35 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LinkedAccounts {
 
+    private static final Logger log = LoggerFactory.getLogger(LinkedAccounts.class);
+
     private final LinkedAccountRepository accounts;
     private final ActivityRegistry registry;
     private final AccountOwners owners;
+    private final SyncService sync;
     private final Clock clock = Clock.systemUTC();
 
-    public LinkedAccounts(LinkedAccountRepository accounts, ActivityRegistry registry, AccountOwners owners) {
+    public LinkedAccounts(LinkedAccountRepository accounts, ActivityRegistry registry, AccountOwners owners,
+            SyncService sync) {
         this.accounts = accounts;
         this.registry = registry;
         this.owners = owners;
+        this.sync = sync;
     }
 
     /**
      * Ordem por segurança: regras de formato antes de qualquer rede, e a chamada de rede fora da transação.
-     * Plataforma só de link (ADR 0023) tem só o formato checado.
+     * Plataforma só de link (ADR 0023) tem só o formato checado e não sincroniza.
+     * Depois de vincular, roda o primeiro sync na hora; falha dele não desfaz o vínculo.
      */
     public LinkedAccount link(long userId, ProviderId providerId, String rawUsername) {
         long profileId = profileIdOf(userId);
         String username = providerId.linkOnly()
                 ? linkOnlyUsername(providerId, rawUsername, profileId)
                 : checkedUsername(providerId, rawUsername, profileId);
+        LinkedAccount linked;
         try {
-            return accounts.saveAndFlush(LinkedAccount.link(profileId, providerId, username, clock.instant()));
+            linked = accounts.saveAndFlush(LinkedAccount.link(profileId, providerId, username, clock.instant()));
         } catch (DataIntegrityViolationException race) {
             // duas requisições juntas: a constraint única (profile, provider) decide quem ganha
             if (accounts.existsByProfileIdAndProvider(profileId, providerId)) {
@@ -50,6 +59,17 @@ public class LinkedAccounts {
             }
             throw race;
         }
+        return providerId.linkOnly() ? linked : firstSync(userId, linked);
+    }
+
+    /** O sync registra a própria falha; um erro inesperado aqui também não pode derrubar o vínculo. */
+    private LinkedAccount firstSync(long userId, LinkedAccount linked) {
+        try {
+            sync.syncNow(userId, linked.id());
+        } catch (RuntimeException e) {
+            log.warn("first sync after linking {} aborted: {}", linked.provider(), e.getClass().getSimpleName());
+        }
+        return accounts.findById(linked.id()).orElse(linked);
     }
 
     private String linkOnlyUsername(ProviderId providerId, String rawUsername, long profileId) {

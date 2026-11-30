@@ -27,7 +27,7 @@ Source: `docs/briefing.md` + planning session (2026-10-12). Deadline: end of Nov
 ### Integrations
 - FR-12 Link an external account by public username (ADR 0023). Platforms that sync: Letterboxd (RSS), AniList (GraphQL, anime + manga), MyAnimeList (API v2 with the project's client ID, anime + manga, mapped to the AniList catalog), Last.fm (JSON API with the project's key; recent listening must be public), Goodreads (RSS); validate that the account exists and is public. Link-only platforms (lists not read): Steam, Backloggd, Trakt, StoryGraph; validate the username format only.
 - FR-12a The public profile (S4) links to every linked account, in a fixed platform order, built from the username and a fixed URL template per platform (never a URL typed by the user); the links open in a new tab.
-- FR-13 Scheduled sync (every ~6 h) plus manual "sync now" button (BR-03).
+- FR-13 Scheduled sync (every ~6 h) plus manual "sync now" button (BR-03). Linking a syncing platform runs its first sync right away; a provider failure there does not undo the link and is recorded like any failed sync.
 - FR-14 Show sync status per account (last success, last error).
 - FR-15 "Agora" block: one item per category, automatic from sync, with manual override or hide (BR-06). Built (#35): `GET /api/now`, `PUT /api/now/{category}` (`mode` AUTOMATIC, PINNED with `collectionItemId`, or HIDDEN) and `now` in the public profile. Séries and games are manual only (no platform feeds them).
 - FR-16 Unlink an account: items that came only from it leave the collection, except those the owner highlighted or noted, which become manual.
