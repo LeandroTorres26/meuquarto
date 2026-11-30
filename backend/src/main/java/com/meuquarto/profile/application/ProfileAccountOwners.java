@@ -34,7 +34,8 @@ class ProfileAccountOwners implements AccountOwners {
 
     @Override
     public void recordSyncedItem(long profileId, long linkedAccountId, String provider, MediaCategory category,
-            long mediaItemId, Instant occurredAt) {
-        collection.recordSyncedItem(profileId, category, mediaItemId, provider, linkedAccountId, occurredAt);
+            long mediaItemId, Instant occurredAt, boolean inProgress) {
+        collection.recordSyncedItem(profileId, category, mediaItemId, provider, linkedAccountId, occurredAt,
+                inProgress);
     }
 }

@@ -64,11 +64,11 @@ public class PublicProfileController {
     public record PlatformLinkResponse(String platform, String url) {}
 
     public record NowResponse(long ref, MediaCategory category, String title, String artist, Integer year,
-            String imageUrl, String source, Instant at) {
+            String imageUrl, String source, Instant at, boolean inProgress) {
 
         static NowResponse of(PublicProfile.NowItem item) {
             return new NowResponse(item.ref(), item.category(), item.title(), item.artist(), item.year(),
-                    item.imageUrl(), item.source(), item.at());
+                    item.imageUrl(), item.source(), item.at(), item.inProgress());
         }
     }
 

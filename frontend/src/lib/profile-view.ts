@@ -27,6 +27,7 @@ export type PublicNowItem = {
   imageUrl: string | null;
   source: string;
   at: string | null;
+  inProgress: boolean;
 };
 export type PublicProfileData = {
   slug: string;

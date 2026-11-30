@@ -56,6 +56,9 @@ public class CollectionItem {
     @Column(name = "last_activity_at", nullable = false)
     private Instant lastActivityAt;
 
+    @Column(name = "in_progress", nullable = false)
+    private boolean inProgress;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "collection_item_sources", joinColumns = @JoinColumn(name = "collection_item_id"))
     @BatchSize(size = 50)
@@ -66,16 +69,17 @@ public class CollectionItem {
     }
 
     private CollectionItem(long profileId, long mediaItemId, MediaCategory category, ItemSource first, Instant now) {
-        this(profileId, mediaItemId, category, first, now, now);
+        this(profileId, mediaItemId, category, first, now, now, false);
     }
 
     private CollectionItem(long profileId, long mediaItemId, MediaCategory category, ItemSource first, Instant now,
-            Instant lastActivityAt) {
+            Instant lastActivityAt, boolean inProgress) {
         this.profileId = profileId;
         this.mediaItemId = mediaItemId;
         this.category = category;
         this.addedAt = now;
         this.lastActivityAt = lastActivityAt;
+        this.inProgress = inProgress;
         this.sources.add(first);
     }
 
@@ -85,14 +89,14 @@ public class CollectionItem {
 
     public static CollectionItem foundBySync(long profileId, long mediaItemId, MediaCategory category,
             String provider, Long linkedAccountId, Instant now) {
-        return foundBySync(profileId, mediaItemId, category, provider, linkedAccountId, now, now);
+        return foundBySync(profileId, mediaItemId, category, provider, linkedAccountId, now, now, false);
     }
 
     /** Usa a hora da atividade na plataforma, não a do sync. */
     public static CollectionItem foundBySync(long profileId, long mediaItemId, MediaCategory category,
-            String provider, Long linkedAccountId, Instant occurredAt, Instant now) {
+            String provider, Long linkedAccountId, Instant occurredAt, Instant now, boolean inProgress) {
         return new CollectionItem(profileId, mediaItemId, category, ItemSource.synced(provider, linkedAccountId, now),
-                now, occurredAt);
+                now, occurredAt, inProgress);
     }
 
     /** BR-07: adicionar de novo é o mesmo item, nunca outra linha; vira manual e, se oculto, volta a aparecer. */
@@ -100,18 +104,24 @@ public class CollectionItem {
         addSourceIfMissing(ItemSource.manual(now));
         hidden = false;
         lastActivityAt = now;
+        inProgress = false;
     }
 
     /** O sync viu a obra de novo: nunca muda hidden (item oculto continua oculto). */
     public void seenBySync(String provider, Long linkedAccountId, Instant now) {
-        seenBySync(provider, linkedAccountId, now, now);
+        seenBySync(provider, linkedAccountId, now, now, false);
     }
 
-    /** A última atividade só avança, então repetir uma atividade antiga não muda nada. */
-    public void seenBySync(String provider, Long linkedAccountId, Instant occurredAt, Instant now) {
+    /**
+     * A última atividade só avança, então repetir uma atividade antiga não muda nada; "em andamento" é o da
+     * atividade mais recente (BR-06).
+     */
+    public void seenBySync(String provider, Long linkedAccountId, Instant occurredAt, Instant now,
+            boolean inProgress) {
         addSourceIfMissing(ItemSource.synced(provider, linkedAccountId, now));
         if (occurredAt.isAfter(lastActivityAt)) {
             lastActivityAt = occurredAt;
+            this.inProgress = inProgress;
         }
     }
 
@@ -199,6 +209,10 @@ public class CollectionItem {
 
     public Instant lastActivityAt() {
         return lastActivityAt;
+    }
+
+    public boolean inProgress() {
+        return inProgress;
     }
 
     public Set<ItemSource> sources() {

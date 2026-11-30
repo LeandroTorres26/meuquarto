@@ -1,5 +1,5 @@
 import { CATEGORY_META, safeImageUrl, type PublicNowItem } from "@/lib/profile-view";
-import { NOW_VERB, nowStatus } from "@/lib/now";
+import { nowStatus, nowVerb } from "@/lib/now";
 import { CategoryIcon } from "./CategoryIcon";
 
 /** `serverNow` vem pronto para o tempo relativo ser calculado uma vez, no servidor. O bloco some se nenhuma entrada restar. */
@@ -34,7 +34,7 @@ export function NowBlock({ items, serverNow }: { items: PublicNowItem[]; serverN
               <div className="grow">
                 <p className="mq-now__kicker">
                   <span className="mq-now__lamp" aria-hidden="true" />
-                  {NOW_VERB[item.category]}
+                  {nowVerb(item.category, item.inProgress)}
                 </p>
                 <p className="mq-now__title">
                   <a
