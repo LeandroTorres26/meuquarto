@@ -55,7 +55,7 @@ export function ProfileHeader({ profile }: { profile: PublicProfileData }) {
               <Star className="icon" aria-hidden="true" />
               Destaques
             </Link>
-            <Link href={PANEL_HREF} prefetch={false} className="mq-btn mq-btn--primary">
+            <Link href={PANEL_HREF} prefetch={false} className="mq-btn mq-btn--secondary">
               <Pencil className="icon" aria-hidden="true" />
               Editar perfil
             </Link>
