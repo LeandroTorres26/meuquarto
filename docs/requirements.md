@@ -49,7 +49,7 @@ The store and paid plans are not part of the P2. These requirements and rules ar
 | BR-03 | A linked account cannot be synced again within 15 min of the previous sync; the scheduler picks accounts older than 6 h. |
 | BR-04 | The same work from different sources is one `media_item` (canonical key: category + canonical catalog + external id). |
 | BR-05 | (roadmap, out of the P2, ADR 0024) A premium theme can only be applied if the user owns it; purchases are permanent. Removed with the store: all four themes are free and the backend only checks that the theme id exists (`THEME_UNKNOWN`). |
-| BR-06 | "Agora" shows the latest synced item per category unless the user pinned or hid it. |
+| BR-06 | "Agora" shows the latest synced item per category unless the user pinned or hid it. The verb is in the present tense (Assistindo, Lendo, Jogando, Ouvindo) only while the latest activity is in progress, and in the past tense (Assistiu, Leu, Jogou, Ouviu) otherwise; a pinned item keeps the present tense. |
 | BR-07 | A work appears once per collection (synced and manual merge into one item) and once per highlight list. |
 | BR-08 | Adult-flagged items are never shown on the public profile in P2. |
 | BR-09 | (roadmap, out of the P2, ADR 0024) A purchase is granted only after a verified Stripe webhook, idempotent per event id. |
