@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/LoadingState";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -109,9 +110,7 @@ function ProfileSkeleton() {
   return (
     <div className="profile-top" aria-busy="true">
       <div className="wrap profile-top__in">
-        <p className="t-sm" role="status">
-          Carregando perfil…
-        </p>
+        <LoadingState label="Carregando perfil" />
       </div>
     </div>
   );

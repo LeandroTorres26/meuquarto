@@ -26,7 +26,7 @@ public record PublicProfile(String slug, String displayName, String bio, String 
             String imageUrl, String note) {}
 
     public record NowItem(long ref, MediaCategory category, String title, String artist, Integer year,
-            String imageUrl, String source, Instant at) {}
+            String imageUrl, String source, Instant at, boolean inProgress) {}
 
     public record Detail(PublicItem item, List<Origin> origin, List<Link> links) {}
 

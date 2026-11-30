@@ -123,9 +123,15 @@ class NowApiTests {
     }
 
     private long synced(String slug, MediaCategory category, String externalId, Instant occurredAt) {
+        return synced(slug, category, externalId, occurredAt, false);
+    }
+
+    private long synced(String slug, MediaCategory category, String externalId, Instant occurredAt,
+            boolean inProgress) {
         long profileId = profileOf(slug);
         long mediaId = snapshots.snapshot(entry(category, externalId)).id();
-        collection.recordSyncedItem(profileId, category, mediaId, "LETTERBOXD", accountOf(profileId), occurredAt);
+        collection.recordSyncedItem(profileId, category, mediaId, "LETTERBOXD", accountOf(profileId), occurredAt,
+                inProgress);
         return jdbc.queryForObject("select id from collection_items where profile_id = ? and media_item_id = ?",
                 Long.class, profileId, mediaId);
     }
@@ -229,6 +235,30 @@ class NowApiTests {
         change(session, "MOVIE", "AUTOMATIC", null).andExpect(status().isOk());
 
         publicProfile("leandro").andExpect(jsonPath("$.now[0].title").value("Title kept"));
+    }
+
+    @Test
+    void theAutomaticItemIsInProgressOnlyWhenTheLatestActivityIs_BR06() throws Exception {
+        Cookie session = signUp("a@example.com", "leandro");
+        synced("leandro", MediaCategory.MOVIE, "done", T1, false);
+        synced("leandro", MediaCategory.BOOK, "reading", T1, true);
+
+        publicProfile("leandro").andExpect(jsonPath("$.now[0].category").value("MOVIE"))
+                .andExpect(jsonPath("$.now[0].inProgress").value(false))
+                .andExpect(jsonPath("$.now[1].category").value("BOOK"))
+                .andExpect(jsonPath("$.now[1].inProgress").value(true));
+        overview(session).andExpect(jsonPath("$[0].shown.inProgress").value(false))
+                .andExpect(jsonPath("$[?(@.category == 'BOOK')].shown.inProgress").value(true));
+    }
+
+    @Test
+    void aPinnedItemKeepsThePresentTense_BR06() throws Exception {
+        Cookie session = signUp("a@example.com", "leandro");
+        synced("leandro", MediaCategory.MOVIE, "auto", T2, false);
+        long mine = addByHand(session, "MOVIE", "mine");
+
+        change(session, "MOVIE", "PINNED", mine).andExpect(jsonPath("$.shown.inProgress").value(true));
+        publicProfile("leandro").andExpect(jsonPath("$.now[0].inProgress").value(true));
     }
 
     @Test

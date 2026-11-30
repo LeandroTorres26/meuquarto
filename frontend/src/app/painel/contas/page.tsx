@@ -10,7 +10,9 @@ import { PanelNav } from "@/components/PanelNav";
 import { inProviderOrder, isLinkable, nowMs, unlinkedProviders } from "@/lib/linked-accounts";
 import { fetchLinkedAccounts, fetchProviderAvailability } from "@/lib/linked-accounts-server";
 import { getSession } from "@/lib/session";
-import { Logo } from "@/components/Logo";
+import { LoadingState } from "@/components/LoadingState";
+import { PanelBackLink } from "@/components/PanelBackLink";
+import { SessionLogo } from "@/components/SessionLogo";
 
 export const metadata: Metadata = { title: "Contas vinculadas, painel do meuquarto" };
 
@@ -94,13 +96,14 @@ export default function LinkedAccountsPage() {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" />
+          <SessionLogo />
         </div>
       </header>
       <div className="wrap pshell">
         <PanelNav current="Contas vinculadas" />
         <main className="pmain">
-          <Suspense fallback={<p className="t-sm">Carregando…</p>}>
+          <PanelBackLink />
+          <Suspense fallback={<LoadingState />}>
             <LinkedAccounts />
           </Suspense>
         </main>

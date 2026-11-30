@@ -13,6 +13,7 @@ export type NowShown = {
   imageUrl: string | null;
   source: string;
   at: string | null;
+  inProgress: boolean;
 };
 
 export type NowEntry = {
@@ -33,6 +34,20 @@ export const NOW_VERB: Record<Category, string> = {
   GAME: "Jogando",
   MUSIC: "Ouvindo",
 };
+
+export const NOW_VERB_PAST: Record<Category, string> = {
+  MOVIE: "Assistiu",
+  SERIES: "Assistiu",
+  ANIME: "Assistiu",
+  MANGA: "Leu",
+  BOOK: "Leu",
+  GAME: "Jogou",
+  MUSIC: "Ouviu",
+};
+
+/** Presente só para obra em andamento; o resto fica no passado (BR-06). */
+export const nowVerb = (category: Category, inProgress: boolean): string =>
+  inProgress ? NOW_VERB[category] : NOW_VERB_PAST[category];
 
 export const AUTO_PLATFORM: Record<Category, string | null> = {
   MOVIE: "LETTERBOXD",

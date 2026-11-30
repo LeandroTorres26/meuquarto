@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { currentSession } from "@/lib/session";
-import { HIGHLIGHTS_HREF, PANEL_HREF, profileHref, viewerState } from "@/lib/viewer-state";
+import { PANEL_HREF, profileHref, viewerState } from "@/lib/viewer-state";
 
 // Chamadas para ação que dependem da sessão. As páginas são pré-renderizadas: cada uma fica em
 // <Suspense> e o HTML em cache só guarda o placeholder, nunca um botão que depende de quem olha.
@@ -36,21 +36,9 @@ async function TopBarButtons({ ownerSlug }: { ownerSlug: OwnerSlug }) {
       </>
     );
   }
-  if (state === "own") {
-    return (
-      <>
-        <Link href={HIGHLIGHTS_HREF} prefetch={false} className="mq-btn mq-btn--ghost mq-btn--sm">
-          Destaques
-        </Link>
-        <Link href={PANEL_HREF} prefetch={false} className="mq-btn mq-btn--primary mq-btn--sm">
-          Editar perfil
-        </Link>
-      </>
-    );
-  }
   return (
     <>
-      {session?.slug ? (
+      {state === "other" && session?.slug ? (
         <Link
           href={profileHref(session.slug)}
           prefetch={false}

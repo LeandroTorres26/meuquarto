@@ -82,7 +82,7 @@ public class ProfileCollection {
     @Transactional
     public void recordSyncedItem(long profileId, MediaCategory category, long mediaItemId, String provider,
             Long linkedAccountId) {
-        recordSyncedItem(profileId, category, mediaItemId, provider, linkedAccountId, clock.instant());
+        recordSyncedItem(profileId, category, mediaItemId, provider, linkedAccountId, clock.instant(), false);
     }
 
     /**
@@ -91,16 +91,16 @@ public class ProfileCollection {
      */
     @Transactional
     public void recordSyncedItem(long profileId, MediaCategory category, long mediaItemId, String provider,
-            Long linkedAccountId, Instant occurredAt) {
+            Long linkedAccountId, Instant occurredAt, boolean inProgress) {
         Profile profile = profiles.lockById(profileId).orElseThrow(() -> new CollectionException(Problem.ITEM_NOT_FOUND));
         Instant now = clock.instant();
         Optional<CollectionItem> existing = items.findByProfileIdAndMediaItemId(profileId, mediaItemId);
         if (existing.isPresent()) {
-            existing.get().seenBySync(provider, linkedAccountId, occurredAt, now);
+            existing.get().seenBySync(provider, linkedAccountId, occurredAt, now, inProgress);
             items.saveAndFlush(existing.get());
         } else {
             items.saveAndFlush(CollectionItem.foundBySync(profileId, mediaItemId, category, provider, linkedAccountId,
-                    occurredAt, now));
+                    occurredAt, now, inProgress));
         }
     }
 

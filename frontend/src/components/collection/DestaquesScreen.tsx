@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/LoadingState";
 import { Plus, Search, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertBox } from "@/components/AlertBox";
@@ -550,9 +551,7 @@ export function DestaquesScreen({
                 ))}
               </ul>
             ) : list.status === "loading" ? (
-              <p className="t-sm" role="status">
-                Carregando…
-              </p>
+              <LoadingState />
             ) : list.status === "ready" ? (
               <div className="cat-empty">
                 <p className="t-sm" role="status">

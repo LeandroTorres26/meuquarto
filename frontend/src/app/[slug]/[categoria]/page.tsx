@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/LoadingState";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
@@ -198,9 +199,7 @@ export default function CategoryListingPage(props: Props) {
       fallback={
         <ProfileShell ownerSlug={props.params.then((p) => p.slug)}>
           <div className="wrap" aria-busy="true" style={{ paddingTop: "var(--page-top)" }}>
-            <p className="t-sm" role="status">
-              Carregando coleção…
-            </p>
+            <LoadingState label="Carregando coleção" />
           </div>
         </ProfileShell>
       }

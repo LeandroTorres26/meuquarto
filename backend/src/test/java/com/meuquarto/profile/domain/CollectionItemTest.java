@@ -91,6 +91,18 @@ class CollectionItemTest {
     }
 
     @Test
+    void br06InProgressFollowsTheLatestSyncedActivity() {
+        CollectionItem item = CollectionItem.foundBySync(1, 10, MediaCategory.BOOK, "GOODREADS", 5L, T0, T0, true);
+        assertThat(item.inProgress()).isTrue();
+
+        item.seenBySync("GOODREADS", 5L, T1, T1, false);
+        assertThat(item.inProgress()).isFalse();
+
+        item.seenBySync("GOODREADS", 5L, T0, T1, true); // atividade antiga não muda nada
+        assertThat(item.inProgress()).isFalse();
+    }
+
+    @Test
     void fr09AHiddenItemStaysHiddenWhenASyncSeesItAgain() {
         CollectionItem item = syncedItem();
         item.hide();

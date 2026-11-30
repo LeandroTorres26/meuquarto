@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Logo } from "@/components/Logo";
+import { LoadingState } from "@/components/LoadingState";
+import { PanelBackLink } from "@/components/PanelBackLink";
+import { SessionLogo } from "@/components/SessionLogo";
 import { PanelNav } from "@/components/PanelNav";
 import { ProfileEditorScreen } from "@/components/profile/ProfileEditorScreen";
 import { fetchOwnProfile } from "@/lib/collection-server";
@@ -40,30 +42,18 @@ export default function PerfilPage() {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" />
-          <Suspense fallback={null}>
-            <ProfileLink />
-          </Suspense>
+          <SessionLogo />
         </div>
       </header>
       <div className="wrap pshell">
         <PanelNav current="Perfil" />
         <main className="pmain">
-          <Suspense fallback={<p className="t-sm">Carregando…</p>}>
+          <PanelBackLink />
+          <Suspense fallback={<LoadingState />}>
             <Perfil />
           </Suspense>
         </main>
       </div>
     </div>
-  );
-}
-
-async function ProfileLink() {
-  const session = await getSession();
-  if (!session?.slug) return null;
-  return (
-    <Link href={`/${session.slug}`} className="mq-btn mq-btn--ghost mq-btn--sm">
-      Ver meu perfil
-    </Link>
   );
 }

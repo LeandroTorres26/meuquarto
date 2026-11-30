@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/LoadingState";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertBox } from "@/components/AlertBox";
@@ -267,11 +268,7 @@ function PickerPanel({
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      {picker.status === "loading" && (
-        <p className="t-sm" role="status">
-          Carregando…
-        </p>
-      )}
+      {picker.status === "loading" && <LoadingState />}
       {picker.status === "error" && <AlertBox>Não foi possível carregar a coleção agora.</AlertBox>}
       {picker.status === "ready" && items.length === 0 && (
         <p className="t-sm" role="status">

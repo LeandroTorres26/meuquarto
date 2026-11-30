@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/components/Logo";
+import { SessionLogo } from "@/components/SessionLogo";
 import { SessionActions } from "@/components/SessionActions";
 import { LEGAL_UPDATED_ISO, LEGAL_UPDATED_LABEL } from "@/lib/legal";
 
@@ -15,7 +15,7 @@ export function LegalLayout({ current, title, children }: Props) {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" />
+          <SessionLogo />
           <SessionActions />
         </div>
       </header>

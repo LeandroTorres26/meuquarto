@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { Logo } from "@/components/Logo";
+import { LoadingState } from "@/components/LoadingState";
+import { PanelBackLink } from "@/components/PanelBackLink";
+import { SessionLogo } from "@/components/SessionLogo";
 import { AgoraScreen } from "@/components/now/AgoraScreen";
 import { PanelNav } from "@/components/PanelNav";
 import { fetchNow } from "@/lib/collection-server";
@@ -32,7 +33,7 @@ async function Agora() {
 export default function AgoraPage() {
   return (
     <AgoraShell>
-      <Suspense fallback={<p className="t-sm">Carregando…</p>}>
+      <Suspense fallback={<LoadingState />}>
         <Agora />
       </Suspense>
     </AgoraShell>
@@ -45,26 +46,16 @@ function AgoraShell({ children }: { children: ReactNode }) {
     <div className="page">
       <header className="topbar">
         <div className="wrap topbar__in">
-          <Logo href="/" />
-          <Suspense fallback={null}>
-            <ProfileLink />
-          </Suspense>
+          <SessionLogo />
         </div>
       </header>
       <div className="wrap pshell">
         <PanelNav current="Agora" />
-        <main className="pmain">{children}</main>
+        <main className="pmain">
+          <PanelBackLink />
+          {children}
+        </main>
       </div>
     </div>
-  );
-}
-
-async function ProfileLink() {
-  const session = await getSession();
-  if (!session?.slug) return null;
-  return (
-    <Link href={`/${session.slug}`} className="mq-btn mq-btn--ghost mq-btn--sm">
-      Ver meu perfil
-    </Link>
   );
 }
