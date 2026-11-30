@@ -76,11 +76,11 @@ The code and the kind (our own enum `ErrorKind { INVALID, CONFLICT, TOO_MANY }`)
 Each object in the room knows how to place itself and what happens on click; the scene iterates `List<RoomObject>`.
 
 ## Consequences
-- Every course topic (inheritance, `super(...)`, `protected`, `@Override`, abstract class, `final`, interface with `default` and `static`, generics, polymorphism) has a real, small example in the project, with a study guide: `docs/poo-no-projeto.md`.
+- Every course topic (inheritance, `super(...)`, `protected`, `@Override`, abstract class, `final`, interface with `default` and `static`, generics, polymorphism) has a real, small example in the project.
 - Behavior is unchanged: error codes, HTTP statuses and `Retry-After` stay as they were (existing API tests verify them). `InvalidSlugException` now extends `DomainException` instead of `IllegalArgumentException`; nothing caught the old type.
 - More small classes (one per rule). Accepted: each is trivial to read and to test without Spring.
 - The ArchUnit rules stay green: `shared` depends on no module, `domain` depends on no other layer. The nested exceptions `Accounts.TooManyAttemptsException` and `ProfileAccounts.SlugUnavailableException` became top-level classes in their `application` packages.
-- Features that match a hierarchy must follow this design (see `CLAUDE.md`), and `docs/poo-no-projeto.md` is updated in the same PR whenever a hierarchy is added or changed.
+- Features that match a hierarchy must follow this design (see `CLAUDE.md`).
 
 ## Alternatives considered
 - Keep one handler per exception and `if`s for validation: works, but shows nothing of the course content.

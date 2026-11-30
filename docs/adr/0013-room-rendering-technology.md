@@ -106,4 +106,3 @@ export abstract class RoomObject {
 - `buildRoom(highlights)` returns `RoomObject[]`. `RoomScene` iterates the list and calls `boxes()`, `anchor()` and `onSelect()` through the base type, never checking the subclass. What an empty category shows is decided in #43 with the S5 copy.
 - `RoomObject` imports nothing from React, Next or a 3D library, so a later switch to WebGL only replaces `BoxView` and `Stage`.
 - Tests (Vitest, named after the behavior): `softPitch` stays within 22 to 34, `fitToArea` does not depend on yaw, every `Shelf` box stays inside the room, `buildRoom` returns one object per category, `RecordPlayer.onSelect` selects and starts the sleeve animation. Keyboard behavior (Tab reaches every label, Esc clears) goes in the PR's manual checklist unless the owner accepts a DOM testing dev dependency.
-- `docs/poo-no-projeto.md` gets a short `RoomObject` section in the same PR as the code (CLAUDE.md).
